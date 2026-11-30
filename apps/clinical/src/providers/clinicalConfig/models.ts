@@ -68,7 +68,7 @@ export interface PatientSearchConfig {
 
 export interface PractitionerIdentifierConfig {
   system: string;
-  displayLabel?: string;
+  translationKey?: string;
 }
 
 export interface ClinicalConfig {

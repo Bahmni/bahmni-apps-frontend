@@ -225,7 +225,7 @@
           "minLength": 1,
           "description": "FHIR identifier system URL used to select the identifier from Practitioner.identifier"
         },
-        "displayLabel": {
+        "translationKey": {
           "type": "string",
           "description": "i18n key for the label shown next to the identifier in print templates. When omitted, no label is passed in the print context and the print template applies its own default (PROVIDER_LICENSE_NUMBER)"
         }

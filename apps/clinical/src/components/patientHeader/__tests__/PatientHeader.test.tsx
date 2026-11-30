@@ -208,13 +208,13 @@ describe('PatientHeader Component', () => {
   });
 
   describe('Print renderContext practitioner identifier config (BAH-4850)', () => {
-    test('includes practitionerIdentifierSystem and practitionerIdentifierLabel when configured', () => {
+    test('includes practitionerIdentifierSystem and practitionerIdentifierTranslationKey when configured', () => {
       mockedUseClinicalConfig.mockReturnValue({
         clinicalConfig: {
           ...baseClinicalConfig,
           practitionerIdentifierConfig: {
             system: 'http://fhir.bahmni.org/identifier/provider-license',
-            displayLabel: 'PROVIDER_LICENSE_NUMBER',
+            translationKey: 'PROVIDER_LICENSE_NUMBER',
           },
         },
         isLoading: false,
@@ -227,12 +227,12 @@ describe('PatientHeader Component', () => {
         expect.objectContaining({
           practitionerIdentifierSystem:
             'http://fhir.bahmni.org/identifier/provider-license',
-          practitionerIdentifierLabel: 'PROVIDER_LICENSE_NUMBER',
+          practitionerIdentifierTranslationKey: 'PROVIDER_LICENSE_NUMBER',
         }),
       );
     });
 
-    test('includes only practitionerIdentifierSystem when displayLabel is not configured', () => {
+    test('includes only practitionerIdentifierSystem when translationKey is not configured', () => {
       mockedUseClinicalConfig.mockReturnValue({
         clinicalConfig: {
           ...baseClinicalConfig,
@@ -249,7 +249,9 @@ describe('PatientHeader Component', () => {
         'practitionerIdentifierSystem',
         'http://example.org/lic',
       );
-      expect(renderContext).not.toHaveProperty('practitionerIdentifierLabel');
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
     });
 
     test('omits both practitioner identifier keys when system is missing', () => {
@@ -257,7 +259,7 @@ describe('PatientHeader Component', () => {
         clinicalConfig: {
           ...baseClinicalConfig,
           practitionerIdentifierConfig: {
-            displayLabel: 'PROVIDER_LICENSE_NUMBER',
+            translationKey: 'PROVIDER_LICENSE_NUMBER',
           },
         },
         isLoading: false,
@@ -268,7 +270,9 @@ describe('PatientHeader Component', () => {
 
       const renderContext = getRenderContext();
       expect(renderContext).not.toHaveProperty('practitionerIdentifierSystem');
-      expect(renderContext).not.toHaveProperty('practitionerIdentifierLabel');
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
     });
 
     test('omits both practitioner identifier keys when config is absent', () => {
@@ -276,7 +280,9 @@ describe('PatientHeader Component', () => {
 
       const renderContext = getRenderContext();
       expect(renderContext).not.toHaveProperty('practitionerIdentifierSystem');
-      expect(renderContext).not.toHaveProperty('practitionerIdentifierLabel');
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
       expect(renderContext).toHaveProperty('patientUUID', 'patient-uuid');
     });
   });
