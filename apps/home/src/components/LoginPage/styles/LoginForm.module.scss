@@ -1,0 +1,59 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  @include type-style("heading-05");
+
+  margin: 0;
+  color: $text-primary;
+}
+
+.subtitle {
+  @include type-style("body-01");
+
+  margin-block: $spacing-03 $spacing-07;
+  color: $text-secondary;
+}
+
+// Carbon notifications cap their width and carry their own margin; inside the
+// card they span the full width instead.
+.notification {
+  max-inline-size: none;
+  inline-size: 100%;
+  margin-block-end: $spacing-06;
+}
+
+// Failures that aren't about the credentials (network, server) have no field to
+// attach to, so they read as plain red text above the button.
+.errorText {
+  @include type-style("helper-text-01");
+
+  margin-block-end: $spacing-05;
+  color: $text-error;
+}
+
+.field {
+  margin-block-end: $spacing-06;
+}
+
+.submit {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-block-start: $spacing-05;
+}
+
+.privacy {
+  @include type-style("helper-text-01");
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  margin-block-start: $spacing-06;
+  color: $text-secondary;
+}

@@ -1,0 +1,65 @@
+@use "@carbon/react/scss/breakpoint" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  background-color: $layer;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: $spacing-10 $spacing-05;
+
+  @include breakpoint-down(md) {
+    padding-block: $spacing-06;
+  }
+}
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  padding: $spacing-08;
+  background-color: $background;
+  border: 1px solid $border-subtle-01;
+
+  @include breakpoint-down(md) {
+    padding: $spacing-06 $spacing-05;
+  }
+}
+
+// Keeps the card the size of the form while the session check runs, so the
+// layout does not jump when the form replaces the spinner.
+.cardChecking {
+  min-block-size: 30rem;
+}
+
+// While a login request is in flight the form stays mounted - so the entered
+// values survive a rejected attempt - but is hidden behind the spinner.
+.formHidden {
+  visibility: hidden;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.help {
+  @include type-style("body-compact-01");
+
+  margin-block-start: $spacing-06;
+  color: $text-secondary;
+  text-align: center;
+}

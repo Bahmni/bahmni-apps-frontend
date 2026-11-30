@@ -134,9 +134,19 @@ export function deleteCookie(name: string, path: string = '/'): void {
  * Sets a cookie with the given name and value
  * @param name The name of the cookie to set
  * @param value The value of the cookie
+ * @param options.expiresInDays Days until the cookie expires; omit for a
+ * session cookie
  */
-export function setCookie(name: string, value: string): void {
-  document.cookie = `${name}=${value}; path=/;`;
+export function setCookie(
+  name: string,
+  value: string,
+  options?: { expiresInDays?: number },
+): void {
+  const expires =
+    options?.expiresInDays === undefined
+      ? ''
+      : ` expires=${new Date(Date.now() + options.expiresInDays * 24 * 60 * 60 * 1000).toUTCString()};`;
+  document.cookie = `${name}=${value}; path=/;${expires}`;
 }
 
 export const isStringEmpty = (input?: string): boolean => {

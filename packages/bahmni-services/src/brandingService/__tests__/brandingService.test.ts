@@ -1,0 +1,123 @@
+import { get } from '../../api';
+import { getLoginBranding } from '../brandingService';
+import { WHITE_LABEL_URL } from '../constants';
+
+jest.mock('../../api', () => ({
+  get: jest.fn(),
+}));
+
+const DEFAULTS = {
+  logo: undefined,
+  bottomLogos: [],
+  showHeaderText: false,
+  showTitleText: false,
+  helpLinkUrl: undefined,
+};
+
+describe('brandingService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should read the v2 whiteLabel.json, skipping the login redirect', async () => {
+    (get as jest.Mock).mockResolvedValue({});
+
+    await getLoginBranding();
+
+    expect(WHITE_LABEL_URL).toBe(
+      '/bahmni_config/openmrs/apps/home/v2/whiteLabel.json',
+    );
+    expect(get).toHaveBeenCalledWith(WHITE_LABEL_URL, {
+      skipAuthRedirect: true,
+    });
+  });
+
+  it('should normalize a full config', async () => {
+    (get as jest.Mock).mockResolvedValue({
+      loginPage: {
+        logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
+        bottomLogos: ['/a.png', '/b.png'],
+        showHeaderText: true,
+        showTitleText: true,
+      },
+      helpLink: { url: 'https://help.example.org' },
+    });
+
+    await expect(getLoginBranding()).resolves.toEqual({
+      logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
+      bottomLogos: ['/a.png', '/b.png'],
+      showHeaderText: true,
+      showTitleText: true,
+      helpLinkUrl: 'https://help.example.org',
+    });
+  });
+
+  it('should default whatever a partial config leaves out', async () => {
+    (get as jest.Mock).mockResolvedValue({
+      loginPage: { logo: '/logo.png' },
+    });
+
+    await expect(getLoginBranding()).resolves.toEqual({
+      ...DEFAULTS,
+      logo: '/logo.png',
+    });
+  });
+
+  it('should ignore values of the wrong type', async () => {
+    (get as jest.Mock).mockResolvedValue({
+      loginPage: {
+        logo: 42,
+        bottomLogos: ['/ok.png', 7, ''],
+        showHeaderText: 'yes',
+        showTitleText: 1,
+      },
+      helpLink: { url: '  ' },
+    });
+
+    await expect(getLoginBranding()).resolves.toEqual({
+      ...DEFAULTS,
+      bottomLogos: ['/ok.png'],
+    });
+  });
+
+  it('should treat a non-array bottomLogos and non-object sections as absent', async () => {
+    (get as jest.Mock).mockResolvedValue({
+      loginPage: { bottomLogos: '/a.png' },
+      helpLink: 'https://help.example.org',
+    });
+
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+
+  it('should resolve with defaults when the file is missing (404)', async () => {
+    (get as jest.Mock).mockRejectedValue(new Error('Not Found'));
+
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+
+  it('should resolve with defaults on a network error', async () => {
+    (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
+
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+
+  it.each([
+    ['an HTML string', '<html></html>'],
+    ['null', null],
+    ['an array', []],
+    ['a number', 3],
+  ])('should resolve with defaults when the body is %s', async (_, body) => {
+    (get as jest.Mock).mockResolvedValue(body);
+
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+
+  it('should not share state between calls', async () => {
+    (get as jest.Mock).mockRejectedValue(new Error('Not Found'));
+
+    const first = await getLoginBranding();
+    first.bottomLogos.push('/mutated.png');
+
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+});

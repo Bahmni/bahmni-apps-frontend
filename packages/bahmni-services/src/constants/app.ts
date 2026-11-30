@@ -13,6 +13,9 @@ export const BAHMNI_APP_BASE_PATH = '/bahmni-v2';
 // `BrowserRouter`, which already applies the `BAHMNI_APP_BASE_PATH` basename.
 export const HOME_ROUTE_PATH = '/home';
 export const BAHMNI_HOME_PATH = BAHMNI_APP_BASE_PATH + HOME_ROUTE_PATH;
+// Router-relative route of the React login page, for the same reason as
+// HOME_ROUTE_PATH.
+export const LOGIN_ROUTE_PATH = HOME_ROUTE_PATH + '/login';
 export const SESSION_URL = OPENMRS_REST_V1 + '/session';
 export const VISIT_LOCATION_UUID =
   OPENMRS_REST_V1 + '/bahmnicore/visitLocation/';
