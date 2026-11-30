@@ -111,8 +111,9 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
 
   const practitionerIdentifierSystem =
     clinicalConfig?.practitionerIdentifierConfig?.system;
-  const practitionerIdentifierLabel =
-    clinicalConfig?.practitionerIdentifierConfig?.displayLabel;
+  const practitionerIdentifierLabel = practitionerIdentifierSystem
+    ? clinicalConfig?.practitionerIdentifierConfig?.displayLabel
+    : undefined;
 
   const renderContext = useMemo(
     () => ({
