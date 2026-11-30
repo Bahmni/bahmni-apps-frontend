@@ -4,6 +4,13 @@ export interface ImagingStudy {
   status: string;
 }
 
+export interface CancellationDetails {
+  readonly reason?: string;
+  readonly note?: string;
+  readonly cancelledBy?: string;
+  readonly cancelledOn?: string;
+}
+
 export interface RadiologyInvestigationViewModel {
   readonly id: string;
   readonly testName: string;
@@ -15,6 +22,8 @@ export interface RadiologyInvestigationViewModel {
   readonly basedOn?: string[];
   readonly imagingStudies?: ImagingStudy[];
   readonly note?: string;
+  /** True for orders billed as part of a care service package (CSP). */
+  readonly billingExempt?: boolean;
   readonly reportIds?: string[];
   readonly reportedBy?: string;
   readonly reportedDate?: string;

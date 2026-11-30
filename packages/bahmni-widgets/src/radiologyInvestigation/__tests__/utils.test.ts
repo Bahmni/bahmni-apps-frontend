@@ -14,6 +14,7 @@ import {
   getRadiologyPriority,
   sortRadiologyInvestigationsByPriority,
   filterRadiologyInvestionsReplacementEntries,
+  toCancellationDetails,
   createRadiologyInvestigationViewModels,
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
@@ -77,14 +78,15 @@ describe('radiologyInvestigation utilities', () => {
   });
 
   describe('filterRadiologyInvestionsReplacementEntries', () => {
-    it('should filter out both replacing and replaced entries', () => {
+    it('should drop the cancellation record and keep the cancelled order', () => {
       const filtered = filterRadiologyInvestionsReplacementEntries(
         mockRadiologyInvestigationsForFiltering,
       );
 
-      expect(filtered).toHaveLength(1);
-      expect(filtered[0].id).toBe('9c847638-295b-4e3e-933d-47d5cad34faf');
-      expect(filtered[0].testName).toBe('X-Ray - Standalone');
+      expect(filtered.map((investigation) => investigation.id)).toEqual([
+        '271f2b4f-a239-418b-ba9e-f23014093df3',
+        '9c847638-295b-4e3e-933d-47d5cad34faf',
+      ]);
     });
 
     it('should handle investigations without any replacements', () => {
@@ -104,13 +106,15 @@ describe('radiologyInvestigation utilities', () => {
       expect(filtered).toEqual([]);
     });
 
-    it('should handle chain of replacements', () => {
+    it('should drop every entry that replaces another in a chain', () => {
       const filtered = filterRadiologyInvestionsReplacementEntries(
         mockRadiologyChainReplacement,
       );
 
-      expect(filtered).toHaveLength(1);
-      expect(filtered[0].id).toBe('standalone');
+      expect(filtered.map((investigation) => investigation.id)).toEqual([
+        'chain-1',
+        'standalone',
+      ]);
     });
   });
 
@@ -371,6 +375,105 @@ describe('radiologyInvestigation utilities', () => {
       expect(primaryGroup).toBeDefined();
       expect(primaryGroup?.linkedOrders).toHaveLength(1);
       expect(primaryGroup?.linkedOrders?.[0].id).toBe('linked-1');
+    });
+  });
+
+  describe('toCancellationDetails', () => {
+    const record = (overrides: Record<string, unknown> = {}) =>
+      ({
+        resourceType: 'ServiceRequest',
+        id: 'cancel-record',
+        status: 'completed',
+        intent: 'order',
+        subject: { reference: 'Patient/1' },
+        ...overrides,
+      }) as never;
+
+    it('reads the reason, note, who cancelled and when from the cancellation record', () => {
+      const details = toCancellationDetails(
+        record({
+          reasonCode: [{ text: 'Order no longer required' }],
+          note: [{ text: 'ordered twice' }],
+          requester: { display: 'Super Man' },
+          authoredOn: '2026-11-27T12:10:48+00:00',
+        }),
+      );
+
+      expect(details).toEqual({
+        reason: 'Order no longer required',
+        note: 'ordered twice',
+        cancelledBy: 'Super Man',
+        cancelledOn: '2026-11-27T12:10:48+00:00',
+      });
+    });
+
+    it('falls back to the coding display when the reason has no text', () => {
+      const details = toCancellationDetails(
+        record({
+          reasonCode: [
+            { coding: [{ code: 'r-1', display: 'Duplicate order' }] },
+          ],
+        }),
+      );
+
+      expect(details?.reason).toBe('Duplicate order');
+    });
+
+    it('leaves out the fields the record does not carry', () => {
+      const details = toCancellationDetails(
+        record({ reasonCode: [{ text: 'Duplicate order' }] }),
+      );
+
+      expect(details).toEqual({ reason: 'Duplicate order' });
+    });
+
+    it.each([
+      ['no record', undefined],
+      ['a record with no details', record()],
+    ])('returns undefined for %s', (_label, input) => {
+      expect(toCancellationDetails(input)).toBeUndefined();
+    });
+  });
+
+  describe('createRadiologyInvestigationViewModels billing exempt', () => {
+    const url = 'http://fhir.bahmni.org/ext/service-request/isbillingexempt';
+
+    const modelFor = (extension?: object[]) =>
+      createRadiologyInvestigationViewModels({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [
+          {
+            resource: {
+              resourceType: 'ServiceRequest',
+              id: 'order-1',
+              status: 'active',
+              intent: 'order',
+              subject: { reference: 'Patient/1' },
+              code: { text: 'Chest X-Ray' },
+              priority: 'routine',
+              requester: { display: 'Dr Test' },
+              occurrencePeriod: { start: '2026-11-25T10:00:00Z' },
+              ...(extension && { extension }),
+            },
+          },
+        ],
+      } as never)[0];
+
+    it('flags a boolean true extension', () => {
+      expect(modelFor([{ url, valueBoolean: true }]).billingExempt).toBe(true);
+    });
+
+    it('flags a string "true" extension', () => {
+      expect(modelFor([{ url, valueString: 'true' }]).billingExempt).toBe(true);
+    });
+
+    it.each([
+      ['false', [{ url, valueBoolean: false }]],
+      ['another extension', [{ url: 'http://x/other', valueBoolean: true }]],
+      ['no extension', undefined],
+    ])('does not flag %s', (_label, extension) => {
+      expect(modelFor(extension).billingExempt).toBeUndefined();
     });
   });
 });

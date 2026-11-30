@@ -1,10 +1,14 @@
-import { getPriorityByOrder, filterReplacementEntries } from '@bahmni/services';
+import { getPriorityByOrder } from '@bahmni/services';
 import {
   ServiceRequest,
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
-import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
+import {
+  CancellationDetails,
+  RadiologyInvestigationViewModel,
+  ImagingStudy,
+} from './models';
 
 /**
  * Priority order for radiology investigation priorities (case insensitive)
@@ -12,6 +16,16 @@ import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
  * Used for sorting radiology investigations by priority: stat → routine
  */
 export const PRIORITY_ORDER = ['stat', 'routine'];
+
+export const BILLING_EXEMPT_EXTENSION_URL =
+  'http://fhir.bahmni.org/ext/service-request/isbillingexempt';
+
+const isBillingExempt = (order: ServiceRequest): boolean =>
+  order.extension?.some(
+    (extension) =>
+      extension.url === BILLING_EXEMPT_EXTENSION_URL &&
+      (extension.valueBoolean === true || extension.valueString === 'true'),
+  ) ?? false;
 
 /**
  * Maps radiology investigation priority to numeric priority for sorting
@@ -38,20 +52,42 @@ export const sortRadiologyInvestigationsByPriority = (
 };
 
 /**
- * Filters out radiology investigations that have replacement relationships
- * Removes both the replacing entry (has replaces field) and the replaced entries (referenced in replaces)
- * This prevents duplicate entries from showing in the UI where one investigation replaces another
+ * Removes the cancellation records from the list, keeping the cancelled orders.
+ * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
+ * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
  * @param investigations - Array of formatted radiology investigations
- * @returns Filtered array without replacement-related entries
+ * @returns Filtered array without the cancellation records
  */
 export const filterRadiologyInvestionsReplacementEntries = (
   investigations: RadiologyInvestigationViewModel[],
 ): RadiologyInvestigationViewModel[] => {
-  return filterReplacementEntries(
-    investigations,
-    (investigation) => investigation.id,
-    (investigation) => investigation.replaces,
+  return investigations.filter(
+    (investigation) => !investigation.replaces?.length,
   );
+};
+
+/**
+ * Reads the cancellation details from the record that cancelled an order (the ServiceRequest that
+ * replaces it): the reason (reasonCode), the note, who cancelled it (requester) and when (authoredOn).
+ * @param record - The cancellation ServiceRequest
+ * @returns The details, or undefined when the record carries none
+ */
+export const toCancellationDetails = (
+  record?: ServiceRequest,
+): CancellationDetails | undefined => {
+  if (!record) return undefined;
+  const reasonCode = record.reasonCode?.[0];
+  const reason = reasonCode?.text ?? reasonCode?.coding?.[0]?.display;
+  const note = record.note?.[0]?.text;
+  const cancelledBy = record.requester?.display;
+  const cancelledOn = record.authoredOn;
+  if (!reason && !note && !cancelledBy && !cancelledOn) return undefined;
+  return {
+    ...(reason && { reason }),
+    ...(note && { note }),
+    ...(cancelledBy && { cancelledBy }),
+    ...(cancelledOn && { cancelledOn }),
+  };
 };
 
 const extractServiceRequests = (
@@ -219,6 +255,7 @@ export function createRadiologyInvestigationViewModels(
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(basedOn && basedOn.length > 0 && { basedOn }),
       ...(note && { note }),
+      ...(isBillingExempt(order) && { billingExempt: true }),
       ...(imagingStudiesViewModels.length > 0 && {
         imagingStudies: imagingStudiesViewModels,
       }),
