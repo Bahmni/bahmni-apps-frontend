@@ -62,7 +62,7 @@ describe('stopMedications input control', () => {
     expect(getStopMedicationsControl()!.validate()).toBe(false);
   });
 
-  it('validate() sets STOP_MEDICATION_*_REQUIRED error keys', () => {
+  it('validate() sets the date key and the generic reason key', () => {
     const store = useStopMedicationStore.getState();
     store.setMedicationToStop({
       resourceType: 'MedicationRequest',
@@ -77,7 +77,7 @@ describe('stopMedications input control', () => {
 
     const { errors } = useStopMedicationStore.getState();
     expect(errors.stopDate).toBe('STOP_MEDICATION_DATE_REQUIRED');
-    expect(errors.stopReason).toBe('STOP_MEDICATION_REASON_REQUIRED');
+    expect(errors.stopReason).toBe('CANCEL_ORDER_REASON_REQUIRED');
   });
 
   it('hasData() returns true when medicationToStop is set', () => {
@@ -172,7 +172,7 @@ describe('cancelVaccination input control', () => {
     expect(getCancelVaccinationControl()!.validate()).toBe(false);
   });
 
-  it('validate() sets CANCEL_VACCINATION_REASON_REQUIRED, not STOP_MEDICATION_REASON_REQUIRED', () => {
+  it('validate() sets the generic CANCEL_ORDER_REASON_REQUIRED key', () => {
     const store = useStopMedicationStore.getState();
     store.setMedicationToStop({
       resourceType: 'MedicationRequest',
@@ -186,7 +186,7 @@ describe('cancelVaccination input control', () => {
     getCancelVaccinationControl()!.validate();
 
     const { errors } = useStopMedicationStore.getState();
-    expect(errors.stopReason).toBe('CANCEL_VACCINATION_REASON_REQUIRED');
+    expect(errors.stopReason).toBe('CANCEL_ORDER_REASON_REQUIRED');
   });
 
   it('hasData() returns true when medicationToStop is set', () => {

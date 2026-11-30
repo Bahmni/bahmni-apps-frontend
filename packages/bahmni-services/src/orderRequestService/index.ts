@@ -1,1 +1,7 @@
-export { getServiceRequests } from './orderRequestService';
+export {
+  getServiceRequests,
+  getServiceRequestById,
+  getActiveLinkedServiceRequests,
+  getCancellationRecord,
+  cancelServiceRequest,
+} from './orderRequestService';

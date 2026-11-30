@@ -1,0 +1,66 @@
+import { cancelServiceRequest } from '@bahmni/services';
+import { useStopMedicationStore } from '../stores/stopMedicationsStore';
+
+export const CANCEL_ORDER_ERROR_KEYS = {
+  ALREADY_COMPLETED: 'CANCEL_ORDER_ALREADY_COMPLETED_ERROR',
+  ALREADY_CANCELLED: 'CANCEL_ORDER_ALREADY_CANCELLED_ERROR',
+  GENERIC: 'CANCEL_ORDER_ERROR',
+} as const;
+
+// Prefixes the backend puts at the start of its rejection message.
+const COMPLETED_MARKERS = [
+  'CANCEL_ALL_TASKS_COMPLETED',
+  'CANCEL_REPORT_SUBMITTED',
+];
+const CANCELLED_MARKER = 'ORDER_CANCELLED';
+
+const errorText = (error: unknown): string => {
+  const err = error as {
+    message?: string;
+    cause?: { response?: { data?: unknown } };
+    response?: { data?: unknown };
+  };
+  const data = err?.cause?.response?.data ?? err?.response?.data;
+  const body =
+    typeof data === 'string' ? data : data ? JSON.stringify(data) : '';
+  return `${body} ${err?.message ?? ''}`;
+};
+
+/**
+ * Turns a failed cancellation into an Error whose message is a translation key,
+ * which the consultation pad translates and shows as the error toast.
+ */
+export const toCancelOrderError = (error: unknown): Error => {
+  const text = errorText(error);
+  if (COMPLETED_MARKERS.some((marker) => text.includes(marker))) {
+    return new Error(CANCEL_ORDER_ERROR_KEYS.ALREADY_COMPLETED, {
+      cause: error,
+    });
+  }
+  if (text.includes(CANCELLED_MARKER)) {
+    return new Error(CANCEL_ORDER_ERROR_KEYS.ALREADY_CANCELLED, {
+      cause: error,
+    });
+  }
+  return new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC, { cause: error });
+};
+
+/** Cancels the order held in the store with a direct FHIR write, with no encounter. */
+export async function submitCancelOrder(): Promise<void> {
+  const {
+    medicationToStop: order,
+    stopReason,
+    note,
+  } = useStopMedicationStore.getState();
+  if (!order?.id || !stopReason) return;
+  try {
+    await cancelServiceRequest(
+      order.id,
+      stopReason.uuid,
+      stopReason.display,
+      note,
+    );
+  } catch (error) {
+    throw toCancelOrderError(error);
+  }
+}

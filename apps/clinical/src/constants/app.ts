@@ -23,6 +23,8 @@ export const CLINICAL_V2_CONFIG_BASE_URL =
 
 export const CDSS_SERVER_CONFIG_URL = `${CLINICAL_V2_CONFIG_BASE_URL}/cdss-servers.json`;
 
+export const CANCEL_ORDER_INPUT_CONTROL_KEY = 'cancelOrder';
+
 export const STOP_REASON_VALUESET_TITLE = 'Stopped Order Reason';
 export const STOP_REASON_VALUESET_URL =
   OPENMRS_FHIR_R4 +

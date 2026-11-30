@@ -436,7 +436,13 @@ export {
   type VitalFlowSheetConceptDetail,
 } from './vitalFlowSheetService';
 
-export { getServiceRequests } from './orderRequestService';
+export {
+  getServiceRequests,
+  getServiceRequestById,
+  getActiveLinkedServiceRequests,
+  getCancellationRecord,
+  cancelServiceRequest,
+} from './orderRequestService';
 export {
   getPatientPrograms,
   getPatientProgramsPage,

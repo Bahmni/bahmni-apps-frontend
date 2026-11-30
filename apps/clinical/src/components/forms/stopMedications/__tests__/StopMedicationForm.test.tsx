@@ -219,7 +219,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByPlaceholderText('STOP_MEDICATION_NOTE_PLACEHOLDER'),
+        screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
     });
 
@@ -416,7 +416,7 @@ describe('StopMedicationForm', () => {
       });
 
       const textarea = screen.getByPlaceholderText(
-        'STOP_MEDICATION_NOTE_PLACEHOLDER',
+        'CANCEL_ORDER_NOTE_PLACEHOLDER',
       );
       fireEvent.change(textarea, { target: { value: 'Hello' } });
 
@@ -439,7 +439,7 @@ describe('StopMedicationForm', () => {
       });
 
       const textarea = screen.getByPlaceholderText(
-        'STOP_MEDICATION_NOTE_PLACEHOLDER',
+        'CANCEL_ORDER_NOTE_PLACEHOLDER',
       );
       const over100 = 'A'.repeat(101);
       fireEvent.change(textarea, { target: { value: over100 } });
@@ -460,7 +460,7 @@ describe('StopMedicationForm', () => {
       });
 
       const textarea = screen.getByPlaceholderText(
-        'STOP_MEDICATION_NOTE_PLACEHOLDER',
+        'CANCEL_ORDER_NOTE_PLACEHOLDER',
       );
       const exactly100 = 'B'.repeat(100);
       fireEvent.change(textarea, { target: { value: exactly100 } });
@@ -704,7 +704,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByPlaceholderText('STOP_MEDICATION_NOTE_PLACEHOLDER'),
+        screen.queryByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).not.toBeInTheDocument();
     });
 
@@ -740,7 +740,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByPlaceholderText('STOP_MEDICATION_NOTE_PLACEHOLDER'),
+        screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
     });
   });
@@ -771,7 +771,7 @@ describe('StopMedicationForm', () => {
       screen.queryByTestId('stop-medication-reason-dropdown'),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByPlaceholderText('STOP_MEDICATION_NOTE_PLACEHOLDER'),
+      screen.queryByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
     ).not.toBeInTheDocument();
   });
 
@@ -915,7 +915,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByPlaceholderText('STOP_MEDICATION_NOTE_PLACEHOLDER'),
+        screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
     });
 
@@ -1105,43 +1105,42 @@ describe('StopMedicationForm', () => {
         />,
       );
 
-    it('renders CANCEL_VACCINATION_FORM_TITLE instead of STOP_MEDICATION_FORM_TITLE', async () => {
+    it('renders the common CANCEL_ORDER_FORM_TITLE', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
+      expect(screen.getByText('CANCEL_ORDER_FORM_TITLE')).toBeInTheDocument();
       expect(
-        screen.getByText('CANCEL_VACCINATION_FORM_TITLE'),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByText('STOP_MEDICATION_FORM_TITLE'),
+        screen.queryByText('CANCEL_VACCINATION_FORM_TITLE'),
       ).not.toBeInTheDocument();
     });
 
-    it('renders the date label as CANCEL_VACCINATION_DATE_LABEL and disables the date input', async () => {
+    it('does not show the stop date', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
       expect(
-        screen.getByText('CANCEL_VACCINATION_DATE_LABEL'),
-      ).toBeInTheDocument();
-      expect(screen.getByTestId('stop-medication-date-input')).toBeDisabled();
+        screen.queryByTestId('stop-medication-date-input'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('CANCEL_ORDER_DATE_LABEL'),
+      ).not.toBeInTheDocument();
     });
 
-    it('does not disable the date input in stop-medication mode', async () => {
+    it('shows the stop date in stop-medication mode', async () => {
       await act(async () => {
         renderForm({
           action: { type: 'delete', resources: [mockMedicationRequest] },
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-date-input'),
-      ).not.toBeDisabled();
+      expect(screen.getByTestId('stop-medication-date-input')).toBeEnabled();
+      expect(screen.getByText('CANCEL_ORDER_DATE_LABEL')).toBeInTheDocument();
     });
 
-    it('refreshes stopDate to today on mount so the disabled date input is prepopulated', async () => {
+    it('does not set a stop date on mount in cancel vaccination mode', async () => {
       const setStopDate = jest.fn();
       mockUseStopMedicationStore.mockReturnValue(
         makeStoreMock({ setStopDate }) as any,
@@ -1151,7 +1150,7 @@ describe('StopMedicationForm', () => {
         renderCancelForm();
       });
 
-      expect(setStopDate).toHaveBeenCalledWith(expect.any(Date));
+      expect(setStopDate).not.toHaveBeenCalled();
     });
 
     it('does not refresh stopDate on mount in stop-medication mode', async () => {
@@ -1169,46 +1168,38 @@ describe('StopMedicationForm', () => {
       expect(setStopDate).not.toHaveBeenCalled();
     });
 
-    it('passes CANCEL_VACCINATION_REASON_LABEL as both titleText and label of the reason dropdown', async () => {
+    it('passes CANCEL_ORDER_REASON_LABEL as both titleText and label of the reason dropdown', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
       expect(capturedDropdownProps?.titleText).toBe(
-        'CANCEL_VACCINATION_REASON_LABEL',
+        'CANCEL_ORDER_REASON_LABEL',
       );
-      expect(capturedDropdownProps?.label).toBe(
-        'CANCEL_VACCINATION_REASON_LABEL',
-      );
+      expect(capturedDropdownProps?.label).toBe('CANCEL_ORDER_REASON_LABEL');
     });
 
-    it('renders the CANCEL_VACCINATION_ADD_NOTE link text before a note is added', async () => {
+    it('renders the CANCEL_ORDER_ADD_NOTE link text before a note is added', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
       expect(
         screen.getByTestId('stop-medication-add-note-link'),
-      ).toHaveTextContent('CANCEL_VACCINATION_ADD_NOTE');
+      ).toHaveTextContent('CANCEL_ORDER_ADD_NOTE');
     });
 
-    it("initializes DatePicker ref with today's date in cancel vaccination mode to prevent placeholder on first render", async () => {
-      const pastDate = new Date('2025-01-01');
-      mockUseStopMedicationStore.mockReturnValue(
-        makeStoreMock({ stopDate: pastDate }) as any,
-      );
-
+    it('still renders the form tile without the date picker', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
-      const dateInput = screen.getByTestId('stop-medication-date-input');
-      expect(dateInput).toBeInTheDocument();
-      expect(dateInput).toBeDisabled();
-
       expect(
         screen.getByTestId('stop-medication-form-tile'),
       ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('stop-medication-date-picker'),
+      ).not.toBeInTheDocument();
     });
 
     it("initializes DatePicker ref with store's stopDate in stop-medication mode", async () => {

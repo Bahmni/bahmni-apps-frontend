@@ -297,7 +297,7 @@ describe('useStopMedicationStore', () => {
         'STOP_MEDICATION_DATE_REQUIRED',
       );
       expect(result.current.errors.stopReason).toBe(
-        'STOP_MEDICATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
     });
 
@@ -387,7 +387,7 @@ describe('useStopMedicationStore', () => {
       expect(isValid!).toBe(true);
     });
 
-    it('should use STOP_MEDICATION_*_REQUIRED error keys when inputControlKey is "stopMedications"', () => {
+    it('should use the date key and the generic reason key when inputControlKey is "stopMedications"', () => {
       const { result } = renderHook(() => useStopMedicationStore());
 
       act(() => {
@@ -405,11 +405,11 @@ describe('useStopMedicationStore', () => {
         'STOP_MEDICATION_DATE_REQUIRED',
       );
       expect(result.current.errors.stopReason).toBe(
-        'STOP_MEDICATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
     });
 
-    it('should use CANCEL_VACCINATION_REASON_REQUIRED when inputControlKey is "cancelVaccination"', () => {
+    it('should use the same generic reason key when inputControlKey is "cancelVaccination"', () => {
       const { result } = renderHook(() => useStopMedicationStore());
 
       act(() => {
@@ -424,8 +424,54 @@ describe('useStopMedicationStore', () => {
 
       expect(isValid!).toBe(false);
       expect(result.current.errors.stopReason).toBe(
-        'CANCEL_VACCINATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
+    });
+
+    it('should require a reason for a service request being cancelled', () => {
+      const { result } = renderHook(() => useStopMedicationStore());
+
+      act(() => {
+        result.current.setMedicationToStop({
+          resourceType: 'ServiceRequest',
+          id: 'order-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/patient-uuid-1' },
+        });
+      });
+
+      let isValid: boolean;
+      act(() => {
+        isValid = result.current.validate();
+      });
+
+      expect(isValid!).toBe(false);
+      expect(result.current.errors.stopReason).toBe(
+        'CANCEL_ORDER_REASON_REQUIRED',
+      );
+    });
+
+    it('should accept a service request that has a reason', () => {
+      const { result } = renderHook(() => useStopMedicationStore());
+
+      act(() => {
+        result.current.setMedicationToStop({
+          resourceType: 'ServiceRequest',
+          id: 'order-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/patient-uuid-1' },
+        });
+        result.current.setStopReason({ uuid: 'r-1', display: 'Duplicate' });
+      });
+
+      let isValid: boolean;
+      act(() => {
+        isValid = result.current.validate();
+      });
+
+      expect(isValid!).toBe(true);
     });
 
     it('should default to STOP_MEDICATION_*_REQUIRED error keys when inputControlKey is unset', () => {

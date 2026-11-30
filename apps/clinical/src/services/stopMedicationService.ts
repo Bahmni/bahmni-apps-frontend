@@ -71,7 +71,9 @@ export function createStopMedicationEntry(
     ? MedicationStatus.Cancelled
     : MedicationStatus.Stopped;
 
-  const stopDate = `${state.stopDate.getFullYear()}-${String(state.stopDate.getMonth() + 1).padStart(2, '0')}-${String(state.stopDate.getDate()).padStart(2, '0')}`;
+  // A vaccination has no date to choose: it is cancelled as of now.
+  const dateStopped = isCancelVaccination ? new Date() : state.stopDate;
+  const stopDate = `${dateStopped.getFullYear()}-${String(dateStopped.getMonth() + 1).padStart(2, '0')}-${String(dateStopped.getDate()).padStart(2, '0')}`;
 
   const resource: MedicationRequest = {
     resourceType: 'MedicationRequest',

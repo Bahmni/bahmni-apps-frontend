@@ -2,10 +2,8 @@ import {
   Column,
   DatePicker,
   DatePickerInput,
-  Dropdown,
   Grid,
-  Link,
-  TextAreaWClose,
+  InlineNotification,
   Tile,
 } from '@bahmni/design-system';
 import {
@@ -15,10 +13,9 @@ import {
   useTranslation,
   type ConsultationEventPayload,
 } from '@bahmni/services';
-import { CANCEL_VACCINATION_INPUT_CONTROL_KEY } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
-import { MedicationRequest } from 'fhir/r4';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { MedicationRequest, ServiceRequest } from 'fhir/r4';
+import React, { useEffect, useMemo, useRef } from 'react';
 
 import { STOP_REASON_VALUESET_TITLE } from '../../../constants/app';
 import {
@@ -33,6 +30,7 @@ import {
 import { useStopMedicationStore } from '../../../stores/stopMedicationsStore';
 import { MEDICATIONS_CONFIG_URL } from '../medicationRequest/constants';
 import medicationConfigSchema from '../medicationRequest/schema.json';
+import StopReasonAndNote from './StopReasonAndNote';
 import styles from './styles/StopMedicationForm.module.scss';
 
 interface StopMedicationFormProps {
@@ -43,49 +41,42 @@ interface StopMedicationFormProps {
 const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
   ({ encounterSessionStartContext, inputControlConfig }) => {
     const { t } = useTranslation();
-    const isCancelVaccination =
-      inputControlConfig?.type === CANCEL_VACCINATION_INPUT_CONTROL_KEY;
-    const stopMedication =
+    const order =
       encounterSessionStartContext?.action?.type === 'delete'
         ? (encounterSessionStartContext.action.resources?.[0] as
             | MedicationRequest
+            | ServiceRequest
             | undefined)
         : undefined;
+    const isServiceRequest = order?.resourceType === 'ServiceRequest';
+    const controlType = inputControlConfig?.type ?? 'stopMedications';
+
     const {
       stopDate,
-      stopReason,
-      note,
       errors,
       fieldConfig,
       setStopDate,
-      setStopReason,
-      setNote,
       setMedicationToStop,
       setFieldConfig,
       setInputControlKey,
     } = useStopMedicationStore();
 
-    const [hasNote, setHasNote] = useState(
-      !!note || fieldConfig.note?.isMandatory === true,
-    );
-
     // Stable ref for the DatePicker `value` prop — prevents the controlled-value cycle
     // where Carbon calls fp.setDate(value) on every Zustand update and clears the input
     // when the user re-selects the same date that is already in the store.
-    const initialStopDateRef = useRef(
-      isCancelVaccination ? new Date() : stopDate,
-    );
-    const prevMedicationIdRef = useRef<string | undefined>(stopMedication?.id);
+    const initialStopDateRef = useRef(stopDate);
+    const prevOrderIdRef = useRef<string | undefined>(order?.id);
     // Update synchronously during render so the DatePicker re-initialises to today
     // whenever a different medication is being stopped.
-    if (prevMedicationIdRef.current !== stopMedication?.id) {
-      prevMedicationIdRef.current = stopMedication?.id;
+    if (prevOrderIdRef.current !== order?.id) {
+      prevOrderIdRef.current = order?.id;
       initialStopDateRef.current = stopDate;
     }
 
     const { data: medicationConfig } = useQuery({
       queryKey: ['medicationConfig'],
       staleTime: 0,
+      enabled: !isServiceRequest,
       queryFn: async () => {
         const [jsonConfig, metadata] = await Promise.all([
           getConfig<MedicationJSONConfig>(
@@ -98,49 +89,53 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       },
     });
 
-    const conceptSetUuid =
-      (inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
-        | string
-        | undefined) ?? STOP_REASON_VALUESET_TITLE;
+    // Orders read their reasons only from the configured concept set. Medications fall back to the
+    // stopped-order reasons.
+    const conceptSetUuid = isServiceRequest
+      ? (inputControlConfig?.metadata?.cancelOrderReasonConceptSet as
+          | string
+          | undefined)
+      : ((inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
+          | string
+          | undefined) ?? STOP_REASON_VALUESET_TITLE);
 
     const { data: conceptStopReasons } = useQuery({
-      queryKey: ['stopReasons', conceptSetUuid],
-      queryFn: () => fetchStopReasons(conceptSetUuid),
-      enabled: true,
+      queryKey: [
+        isServiceRequest ? 'cancelOrderReasons' : 'stopReasons',
+        conceptSetUuid,
+      ],
+      queryFn: () => fetchStopReasons(conceptSetUuid!),
+      enabled: !!conceptSetUuid,
     });
 
     useEffect(() => {
-      if (stopMedication) {
-        setMedicationToStop(stopMedication);
+      if (order) {
+        setMedicationToStop(order);
       }
-    }, [stopMedication, setMedicationToStop]);
+    }, [order, setMedicationToStop]);
 
+    //todo : check this
     useEffect(() => {
-      setInputControlKey(inputControlConfig?.type ?? 'stopMedications');
-    }, [inputControlConfig?.type, setInputControlKey]);
+      setInputControlKey(controlType);
+    }, [controlType, setInputControlKey]);
 
+    // todo : do we need this?
     useEffect(() => {
       if (medicationConfig?.stopMedicationFields) {
         setFieldConfig(medicationConfig.stopMedicationFields);
       }
     }, [medicationConfig?.stopMedicationFields, setFieldConfig]);
 
-    useEffect(() => {
-      if (isCancelVaccination) {
-        setStopDate(new Date());
-      }
-    }, [isCancelVaccination, setStopDate]);
-
     const { data: orderDates } = useQuery({
-      queryKey: ['orderDates', stopMedication?.id],
+      queryKey: ['orderDates', order?.id],
       queryFn: () =>
         get<{ effectiveStartDate: string; effectiveStopDate: string }>(
-          `/openmrs/ws/rest/v1/order/${stopMedication!.id}?v=custom:(effectiveStartDate,effectiveStopDate)`,
+          `/openmrs/ws/rest/v1/order/${order!.id}?v=custom:(effectiveStartDate,effectiveStopDate)`,
         ),
-      enabled: !!stopMedication?.id,
+      enabled: !!order?.id && !isServiceRequest,
     });
 
-    const isScheduled = stopMedication?.status === 'on-hold';
+    const isScheduled = !isServiceRequest && order?.status === 'on-hold';
     const minStopDate = useMemo(() => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -153,42 +148,64 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       return today;
     }, []);
 
-    if (!stopMedication) {
+    if (!order) {
       return null;
     }
 
-    const medicationName = stopMedication.medicationReference?.display ?? '';
+    const itemName =
+      order.resourceType === 'ServiceRequest'
+        ? (order.code?.text ?? '')
+        : (order.medicationReference?.display ?? '');
 
-    // Use concept-based reasons from API; fall back to config-based strings
-    const stopReasons: StopReason[] =
-      conceptStopReasons && conceptStopReasons.length > 0
-        ? conceptStopReasons
-        : (medicationConfig?.stopReasons ?? []).map((r) => ({
-            uuid: r,
-            display: r,
-          }));
+    // Use concept-based reasons from API. Only medications fall back to config-based strings.
+    let reasons: StopReason[] = conceptStopReasons ?? [];
+    if (!isServiceRequest && reasons.length === 0) {
+      reasons = (medicationConfig?.stopReasons ?? []).map((r) => ({
+        uuid: r,
+        display: r,
+      }));
+    }
 
-    const isStopDateVisible = fieldConfig.stopDate?.isVisible !== false;
-    const isStopReasonVisible = fieldConfig.stopReason?.isVisible !== false;
-    const isNoteVisible = fieldConfig.note?.isVisible !== false;
+    const isStopDateVisible =
+      controlType === 'stopMedications' &&
+      fieldConfig.stopDate?.isVisible !== false;
 
     return (
       <Tile
         className={styles.stopMedicationFormTile}
         data-testid="stop-medication-form-tile"
       >
-        <div className={styles.formTitle}>
-          {t(
-            isCancelVaccination
-              ? 'CANCEL_VACCINATION_FORM_TITLE'
-              : 'STOP_MEDICATION_FORM_TITLE',
-          )}
-        </div>
+        <div className={styles.formTitle}>{t('CANCEL_ORDER_FORM_TITLE')}</div>
 
         <Grid condensed={false}>
           <Column sm={4} md={8} lg={16}>
-            <p className={styles.medicationName}>{medicationName}</p>
+            <p className={styles.medicationName}>{itemName}</p>
           </Column>
+
+          {/* Placeholder warnings: shown for every order until they are wired to the order's
+              linked orders and tasks. */}
+          {isServiceRequest && (
+            <Column sm={4} md={8} lg={16}>
+              <InlineNotification
+                testId="cancel-order-warning-linked-orders"
+                className={styles.warning}
+                kind="warning"
+                lowContrast
+                hideCloseButton
+                title={t('CANCEL_ORDER_LINKED_ORDERS_TITLE')}
+                subtitle={t('CANCEL_ORDER_LINKED_ORDERS_MESSAGE')}
+              />
+              <InlineNotification
+                testId="cancel-order-warning-task-initiated"
+                className={styles.warning}
+                kind="warning"
+                lowContrast
+                hideCloseButton
+                title={t('CANCEL_ORDER_TASK_INITIATED_TITLE')}
+                subtitle={t('CANCEL_ORDER_TASK_INITIATED_MESSAGE')}
+              />
+            </Column>
+          )}
 
           {isStopDateVisible && (
             <Column sm={2} md={4} lg={8} className={styles.column}>
@@ -208,13 +225,8 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
                 <DatePickerInput
                   id="stop-medication-date"
                   data-testid="stop-medication-date-input"
-                  labelText={t(
-                    isCancelVaccination
-                      ? 'CANCEL_VACCINATION_DATE_LABEL'
-                      : 'STOP_MEDICATION_DATE_LABEL',
-                  )}
+                  labelText={t('CANCEL_ORDER_DATE_LABEL')}
                   placeholder="dd/mm/yyyy"
-                  disabled={isCancelVaccination}
                   size="sm"
                   invalid={!!errors.stopDate}
                   invalidText={t(errors.stopDate ?? '')}
@@ -223,93 +235,7 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
             </Column>
           )}
 
-          {isStopReasonVisible && (
-            <Column sm={2} md={4} lg={8} className={styles.column}>
-              <Dropdown
-                id="stop-medication-reason"
-                data-testid="stop-medication-reason-dropdown"
-                titleText={t(
-                  isCancelVaccination
-                    ? 'CANCEL_VACCINATION_REASON_LABEL'
-                    : 'STOP_MEDICATION_REASON_LABEL',
-                )}
-                label={t(
-                  isCancelVaccination
-                    ? 'CANCEL_VACCINATION_REASON_LABEL'
-                    : 'STOP_MEDICATION_REASON_LABEL',
-                )}
-                items={stopReasons}
-                itemToString={(item: StopReason) => (item ? item.display : '')}
-                selectedItem={
-                  stopReasons.find((r) => r.uuid === stopReason?.uuid) ?? null
-                }
-                onChange={({
-                  selectedItem,
-                }: {
-                  selectedItem: StopReason | null;
-                }) => {
-                  // Allow deselection if same item clicked
-                  if (selectedItem?.uuid === stopReason?.uuid) {
-                    setStopReason(null);
-                  } else {
-                    setStopReason(selectedItem ?? null);
-                  }
-                }}
-                size="sm"
-                invalid={!!errors.stopReason}
-                invalidText={t(errors.stopReason ?? '')}
-              />
-            </Column>
-          )}
-
-          {isNoteVisible && (
-            <Column sm={4} md={8} lg={16} className={styles.noteColumn}>
-              {!hasNote && (
-                <Link
-                  href="#"
-                  data-testid="stop-medication-add-note-link"
-                  onClick={(e: React.MouseEvent) => {
-                    e.preventDefault();
-                    setHasNote(true);
-                  }}
-                >
-                  {t(
-                    isCancelVaccination
-                      ? 'CANCEL_VACCINATION_ADD_NOTE'
-                      : 'STOP_MEDICATION_ADD_NOTE',
-                  )}
-                </Link>
-              )}
-              {hasNote && (
-                <TextAreaWClose
-                  id="stop-medication-note"
-                  data-testid="stop-medication-note"
-                  labelText={t(
-                    isCancelVaccination
-                      ? 'CANCEL_VACCINATION_NOTE_LABEL'
-                      : 'STOP_MEDICATION_NOTE_LABEL',
-                  )}
-                  placeholder={t(
-                    isCancelVaccination
-                      ? 'CANCEL_VACCINATION_NOTE_PLACEHOLDER'
-                      : 'STOP_MEDICATION_NOTE_PLACEHOLDER',
-                  )}
-                  value={note}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                    if (e.target.value.length <= 100) {
-                      setNote(e.target.value);
-                    }
-                  }}
-                  onClose={() => {
-                    setHasNote(false);
-                    setNote('');
-                  }}
-                  enableCounter
-                  maxCount={100}
-                />
-              )}
-            </Column>
-          )}
+          <StopReasonAndNote reasons={reasons} />
         </Grid>
       </Tile>
     );

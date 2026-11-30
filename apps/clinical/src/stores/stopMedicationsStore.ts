@@ -1,5 +1,4 @@
-import { CANCEL_VACCINATION_INPUT_CONTROL_KEY } from '@bahmni/widgets';
-import { MedicationRequest } from 'fhir/r4';
+import { MedicationRequest, ServiceRequest } from 'fhir/r4';
 import { create } from 'zustand';
 import { StopMedicationConfig } from '../models/medicationConfig';
 import { StopReason } from '../services/stopMedicationService';
@@ -8,7 +7,7 @@ export interface StopMedicationState {
   stopDate: Date;
   stopReason: StopReason | null;
   note: string;
-  medicationToStop: MedicationRequest | null;
+  medicationToStop: MedicationRequest | ServiceRequest | null;
   fieldConfig: StopMedicationConfig;
   errors: Record<string, string>;
   inputControlKey: string;
@@ -16,7 +15,9 @@ export interface StopMedicationState {
   setStopDate: (date: Date) => void;
   setStopReason: (reason: StopReason | null) => void;
   setNote: (note: string) => void;
-  setMedicationToStop: (medication: MedicationRequest | null) => void;
+  setMedicationToStop: (
+    medication: MedicationRequest | ServiceRequest | null,
+  ) => void;
   setFieldConfig: (config: StopMedicationConfig) => void;
   setInputControlKey: (key: string) => void;
   validate: () => boolean;
@@ -64,7 +65,9 @@ export const useStopMedicationStore = create<StopMedicationState>(
       });
     },
 
-    setMedicationToStop: (medication: MedicationRequest | null) => {
+    setMedicationToStop: (
+      medication: MedicationRequest | ServiceRequest | null,
+    ) => {
       set({ medicationToStop: medication });
     },
 
@@ -89,8 +92,6 @@ export const useStopMedicationStore = create<StopMedicationState>(
       const state = get();
       if (!state.medicationToStop) return true;
 
-      const isCancelVaccination =
-        state.inputControlKey === CANCEL_VACCINATION_INPUT_CONTROL_KEY;
       const errors: Record<string, string> = {};
       const config = state.fieldConfig;
       let isValid = true;
@@ -109,9 +110,7 @@ export const useStopMedicationStore = create<StopMedicationState>(
         config.stopReason?.isMandatory &&
         !state.stopReason
       ) {
-        errors.stopReason = isCancelVaccination
-          ? 'CANCEL_VACCINATION_REASON_REQUIRED'
-          : 'STOP_MEDICATION_REASON_REQUIRED';
+        errors.stopReason = 'CANCEL_ORDER_REASON_REQUIRED';
         isValid = false;
       }
 
