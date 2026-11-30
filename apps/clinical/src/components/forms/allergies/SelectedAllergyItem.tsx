@@ -77,9 +77,9 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
         <Grid data-testid={`selected-allergy-item-grid-${entryId}`}>
           <Column
             sm={4}
-            md={5}
-            lg={8}
-            xlg={8}
+            md={8}
+            lg={16}
+            xlg={16}
             className={styles.selectedAllergyTitle}
           >
             <span data-testid={`allergy-display-name-${entryId}`}>
@@ -101,9 +101,9 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
           </Column>
           <Column
             sm={4}
-            md={3}
-            lg={3}
-            xlg={3}
+            md={4}
+            lg={8}
+            xlg={8}
             className={styles.selectedAllergySeverity}
           >
             <Dropdown
@@ -127,27 +127,35 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
           <Column
             sm={4}
             md={4}
-            lg={4}
-            xlg={4}
+            lg={8}
+            xlg={8}
             className={styles.selectedAllergyReactions}
           >
-            <FilterableMultiSelect
-              key={entryId}
-              id={`allergy-reactions-multiselect-${entryId}`}
-              data-testid={`allergy-reactions-multiselect-${entryId}`}
-              type="default"
-              titleText={t('ALLERGY_REACTIONS_LABEL')}
-              placeholder={t('ALLERGY_SELECT_REACTIONS')}
-              items={reactionConcepts}
-              selectedItems={selectedReactions}
-              itemToString={(item) => (item as Coding)?.display ?? ''}
-              onChange={(data) => {
-                updateReactions(entryId, data.selectedItems as Coding[]);
-              }}
-              invalid={hasReactionsError}
-              invalidText={t(errors.reactions!)}
-              autoAlign
-            />
+            <div
+              title={
+                selectedReactions.length > 0
+                  ? selectedReactions.map((r) => r.display).join(', ')
+                  : undefined
+              }
+            >
+              <FilterableMultiSelect
+                key={entryId}
+                id={`allergy-reactions-multiselect-${entryId}`}
+                data-testid={`allergy-reactions-multiselect-${entryId}`}
+                type="default"
+                titleText={t('ALLERGY_REACTIONS_LABEL')}
+                placeholder={t('ALLERGY_SELECT_REACTIONS')}
+                items={reactionConcepts}
+                selectedItems={selectedReactions}
+                itemToString={(item) => (item as Coding)?.display ?? ''}
+                onChange={(data) => {
+                  updateReactions(entryId, data.selectedItems as Coding[]);
+                }}
+                invalid={hasReactionsError}
+                invalidText={t(errors.reactions!)}
+                autoAlign
+              />
+            </div>
           </Column>
         </Grid>
         {isNonCoded && (

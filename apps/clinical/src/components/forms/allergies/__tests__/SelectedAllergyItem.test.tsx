@@ -112,6 +112,27 @@ describe('SelectedAllergyItem', () => {
       expect(dropdown).toHaveAttribute('title', 'Mild');
     });
 
+    test('sets title on reactions wrapper listing selected reactions', () => {
+      const allergy = {
+        ...mockAllergy,
+        selectedReactions: mockReactionConcepts,
+      };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const wrapper = screen
+        .getByRole('combobox', { name: /Reactions/i })
+        .closest('div[title]');
+      expect(wrapper).toHaveAttribute('title', 'REACTION_HIVES, REACTION_RASH');
+    });
+
+    test('does not set title on reactions wrapper when no reactions selected', () => {
+      const allergy = { ...mockAllergy, selectedReactions: [] };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const multiselect = screen.getByRole('combobox', { name: /Reactions/i });
+      expect(multiselect.closest('div[title]')).toBeNull();
+    });
+
     test('renders reactions multiselect with selected values', () => {
       render(<SelectedAllergyItem {...defaultProps} />);
 
