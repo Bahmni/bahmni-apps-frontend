@@ -7,11 +7,115 @@ import {
 } from '../constants/app';
 import { getErrorKind } from '../errorHandling';
 import { SessionResponse } from '../privilegeService/models';
-import { deleteCookie, getCookieByName, decodeCookieValue } from '../utils';
+import {
+  deleteCookie,
+  getCookieByName,
+  decodeCookieValue,
+  setCookie,
+} from '../utils';
+import {
+  BAHMNI_USER_COOKIE_EXPIRY_DAYS,
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+} from './constants';
+import { LoginCredentials, LoginSessionResponse } from './models';
 
 // The client has no global request timeout, so without one here a stalled
 // logout call would hang indefinitely instead of surfacing a timeout error.
 const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
+
+// OpenMRS decodes the Basic credentials as UTF-8, but btoa only accepts
+// Latin-1, so a name or password with accented or non-Latin characters would
+// throw (or be mangled) if passed to it directly. Percent-encoding yields the
+// UTF-8 bytes, which are then turned back into one Latin-1 character each.
+const toBase64 = (value: string): string =>
+  btoa(
+    encodeURIComponent(value).replace(/%([0-9A-F]{2})/g, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    ),
+  );
+
+// With skipAuthRedirect the api client still rethrows non-redirected errors as
+// a plain Error wrapping the axios error, so the HTTP status sits on `cause`
+// rather than on the thrown error itself.
+const isUnauthorizedError = (error: unknown): boolean =>
+  getErrorKind(error) === 'unauthorized' ||
+  (error instanceof Error && getErrorKind(error.cause) === 'unauthorized');
+
+/**
+ * Logs the user in against the OpenMRS session endpoint with HTTP Basic
+ * credentials and records the username in the bahmni.user cookie.
+ *
+ * Wrong credentials do not come back as a 401: OpenMRS answers 200 with
+ * `authenticated: false`. A 401 only occurs when the browser still sends an
+ * expired JSESSIONID, which the server rejects even for correct credentials.
+ * Both are reported as the same invalid-credentials error.
+ * @returns The session payload, with `authenticated: true`
+ * @throws Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY) when the credentials are
+ * rejected; any other failure (network, 5xx) propagates unchanged
+ */
+export const login = async ({
+  username,
+  password,
+}: LoginCredentials): Promise<LoginSessionResponse> => {
+  // Clears a session left over from an earlier visit first. Without this, an
+  // expired JSESSIONID in the browser makes the server answer 401 "Session
+  // timed out" even for correct credentials, and only a second attempt works.
+  // Failure is ignored: with nothing to clear the call is a no-op, and a
+  // failed clean-up must not block a login that might still succeed.
+  try {
+    await del(SESSION_URL, { skipAuthRedirect: true });
+  } catch {
+    // intentionally ignored
+  }
+
+  let session: LoginSessionResponse;
+  try {
+    session = await get<LoginSessionResponse>(
+      `${SESSION_URL}?v=custom:(uuid)`,
+      {
+        headers: {
+          Authorization: `Basic ${toBase64(`${username}:${password}`)}`,
+        },
+        skipAuthRedirect: true,
+      },
+    );
+  } catch (error) {
+    if (isUnauthorizedError(error)) {
+      throw new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY);
+    }
+    throw error;
+  }
+
+  if (session?.authenticated !== true) {
+    throw new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY);
+  }
+
+  // Stored as JSON, then URL-encoded (bahmni.user reads as %22superman%22), so
+  // the Angular apps and decodeCookieValue read it the same way.
+  setCookie(
+    BAHMNI_USER_COOKIE_NAME,
+    encodeURIComponent(JSON.stringify(username)),
+    { expiresInDays: BAHMNI_USER_COOKIE_EXPIRY_DAYS },
+  );
+  return session;
+};
+
+/**
+ * Whether the browser already holds an authenticated OpenMRS session, so the
+ * login page can skip itself. Never throws: any failure counts as "not logged
+ * in", and the request opts out of the 401 redirect because it runs on the
+ * login page itself.
+ */
+export const isSessionAuthenticated = async (): Promise<boolean> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+    });
+    return session?.authenticated === true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Logs the user out by invalidating the server-side session first, then clearing

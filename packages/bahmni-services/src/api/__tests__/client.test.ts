@@ -246,6 +246,68 @@ describe('Axios Client', () => {
         expect(globalThis.location.href).toBe('/bahmni/home/index.html#/login');
       });
 
+      it('should not redirect a 401 when the request opts out with skipAuthRedirect', async () => {
+        const mockError = {
+          response: { status: 401 },
+          config: { skipAuthRedirect: true },
+          isAxiosError: true,
+        };
+
+        (axios.isAxiosError as unknown as jest.Mock) = jest
+          .fn()
+          .mockReturnValue(true);
+
+        const responseInterceptor = (client.interceptors.response as any)
+          .handlers[0];
+
+        await expect(responseInterceptor.rejected(mockError)).rejects.toThrow(
+          'Test error message',
+        );
+        expect(globalThis.location.href).toBe('');
+      });
+
+      it('should keep the original 401 as the cause when skipAuthRedirect is set', async () => {
+        const mockError = {
+          response: { status: 401 },
+          config: { skipAuthRedirect: true },
+          isAxiosError: true,
+        };
+
+        (axios.isAxiosError as unknown as jest.Mock) = jest
+          .fn()
+          .mockReturnValue(true);
+
+        const responseInterceptor = (client.interceptors.response as any)
+          .handlers[0];
+
+        const thrown = await responseInterceptor
+          .rejected(mockError)
+          .catch((e: Error) => e);
+
+        expect(thrown).toBeInstanceOf(Error);
+        expect(thrown.cause).toBe(mockError);
+      });
+
+      it('should still redirect a 401 when the request config does not set skipAuthRedirect', async () => {
+        const mockError = {
+          response: { status: 401 },
+          config: { url: '/openmrs/ws/rest/v1/session' },
+          isAxiosError: true,
+        };
+
+        (axios.isAxiosError as unknown as jest.Mock) = jest
+          .fn()
+          .mockReturnValue(true);
+
+        const responseInterceptor = (client.interceptors.response as any)
+          .handlers[0];
+
+        await expect(responseInterceptor.rejected(mockError)).rejects.toBe(
+          mockError,
+        );
+        expect(globalThis.location.href).toBe('/bahmni/home/index.html#/login');
+      });
+
       it('should parse blob error response body and pass parsed data to getFormattedError', async () => {
         const errorBody = {
           error: { message: "User doesn't have Get Patient Photo privilege" },

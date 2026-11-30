@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { EOC_LOCKED_ERROR_KEY, getFormattedError } from '../errorHandling';
 import { dispatchEocLocked } from '../events/eocLockedEvent';
 import { BINARY_RESPONSE_TYPES, LOGIN_PATH } from './constants';
@@ -8,6 +8,20 @@ import {
   isTemplateServiceApi,
   getResponseUrl,
 } from './utils';
+
+/**
+ * Request options accepted by the api helpers: Axios' own config plus a
+ * per-request opt-out of the 401 -> login redirect. For calls made on (or
+ * about) the login page itself, where a 401 is an expected answer and
+ * redirecting would loop the user back to where they already are.
+ *
+ * Declared here instead of augmenting axios' AxiosRequestConfig: a merge must
+ * repeat that interface's `<D = any>` type parameter, which the repo's lint
+ * rules forbid.
+ */
+export interface ApiRequestConfig extends AxiosRequestConfig {
+  skipAuthRedirect?: boolean;
+}
 
 const client: AxiosInstance = axios.create();
 
@@ -41,7 +55,11 @@ client.interceptors.response.use(
     }
   },
   async function (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !(error.config as ApiRequestConfig | undefined)?.skipAuthRedirect
+    ) {
       globalThis.location.href = LOGIN_PATH;
       throw error;
     }
