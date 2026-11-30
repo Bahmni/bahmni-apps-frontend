@@ -226,7 +226,7 @@
         },
         "displayLabel": {
           "type": "string",
-          "description": "i18n key for the label shown next to the identifier in print templates. Defaults to PROVIDER_LICENSE_NUMBER"
+          "description": "i18n key for the label shown next to the identifier in print templates. When omitted, no label is passed in the print context and the print template applies its own default (PROVIDER_LICENSE_NUMBER)"
         }
       }
     },
