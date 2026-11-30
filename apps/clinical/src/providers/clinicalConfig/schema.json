@@ -214,7 +214,7 @@
         }
       }
     },
-    "practitionerIdentifierConfig": {
+    "practitionerIdentifier": {
       "type": "object",
       "description": "Configuration for the practitioner identifier (e.g. license number) shown in print templates",
       "required": ["system"],

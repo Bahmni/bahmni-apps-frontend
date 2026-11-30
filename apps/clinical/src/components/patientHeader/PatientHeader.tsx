@@ -110,9 +110,9 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
   const visitUuid = activeVisit?.id ?? lastVisit?.id;
 
   const practitionerIdentifierSystem =
-    clinicalConfig?.practitionerIdentifierConfig?.system;
+    clinicalConfig?.practitionerIdentifier?.system;
   const practitionerIdentifierTranslationKey = practitionerIdentifierSystem
-    ? clinicalConfig?.practitionerIdentifierConfig?.translationKey
+    ? clinicalConfig?.practitionerIdentifier?.translationKey
     : undefined;
 
   const renderContext = useMemo(

@@ -212,7 +212,7 @@ describe('PatientHeader Component', () => {
       mockedUseClinicalConfig.mockReturnValue({
         clinicalConfig: {
           ...baseClinicalConfig,
-          practitionerIdentifierConfig: {
+          practitionerIdentifier: {
             system: 'http://fhir.bahmni.org/identifier/provider-license',
             translationKey: 'PROVIDER_LICENSE_NUMBER',
           },
@@ -236,7 +236,7 @@ describe('PatientHeader Component', () => {
       mockedUseClinicalConfig.mockReturnValue({
         clinicalConfig: {
           ...baseClinicalConfig,
-          practitionerIdentifierConfig: { system: 'http://example.org/lic' },
+          practitionerIdentifier: { system: 'http://example.org/lic' },
         },
         isLoading: false,
         error: null,
@@ -258,7 +258,7 @@ describe('PatientHeader Component', () => {
       mockedUseClinicalConfig.mockReturnValue({
         clinicalConfig: {
           ...baseClinicalConfig,
-          practitionerIdentifierConfig: {
+          practitionerIdentifier: {
             translationKey: 'PROVIDER_LICENSE_NUMBER',
           },
         },

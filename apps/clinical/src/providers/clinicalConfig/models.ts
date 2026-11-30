@@ -75,7 +75,7 @@ export interface ClinicalConfig {
   patientInformation: Record<string, unknown>;
   contextInformation?: ContextInformation;
   patientSearch?: PatientSearchConfig;
-  practitionerIdentifierConfig?: PractitionerIdentifierConfig;
+  practitionerIdentifier?: PractitionerIdentifierConfig;
   actions: Array<unknown>;
   dashboards: Array<Dashboard>;
   consultationPad: ConsultationPad;
