@@ -222,6 +222,7 @@
       "properties": {
         "system": {
           "type": "string",
+          "minLength": 1,
           "description": "FHIR identifier system URL used to select the identifier from Practitioner.identifier"
         },
         "displayLabel": {
