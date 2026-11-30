@@ -252,6 +252,25 @@ describe('PatientHeader Component', () => {
       expect(renderContext).not.toHaveProperty('practitionerIdentifierLabel');
     });
 
+    test('omits both practitioner identifier keys when system is missing', () => {
+      mockedUseClinicalConfig.mockReturnValue({
+        clinicalConfig: {
+          ...baseClinicalConfig,
+          practitionerIdentifierConfig: {
+            displayLabel: 'PROVIDER_LICENSE_NUMBER',
+          },
+        },
+        isLoading: false,
+        error: null,
+      } as any);
+
+      renderComponent();
+
+      const renderContext = getRenderContext();
+      expect(renderContext).not.toHaveProperty('practitionerIdentifierSystem');
+      expect(renderContext).not.toHaveProperty('practitionerIdentifierLabel');
+    });
+
     test('omits both practitioner identifier keys when config is absent', () => {
       renderComponent();
 
