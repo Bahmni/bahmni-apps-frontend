@@ -10,16 +10,41 @@
   background-color: $layer;
 }
 
+// One block - the warning when there is one, the card and the help line - that
+// centres in the space between the header and the footer. The help line's slot
+// always keeps its height, as in the design, so the card does not jump when the
+// help line turns up after the page loads. If the block is taller than the
+// space, it simply starts under the header and the page scrolls.
 .main {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  align-items: center;
+  justify-items: center;
   padding: $spacing-10 $spacing-05;
 
   @include breakpoint-down(md) {
     padding-block: $spacing-06;
   }
+}
+
+.centered {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+}
+
+// Sits above the card as its own box, as wide as the card. Carbon notifications
+// cap their width and carry their own margin, so both are set here.
+.notification {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-block-end: $spacing-06;
+}
+
+// 24px gap + 20px line.
+.helpSlot {
+  min-block-size: 2.75rem;
 }
 
 .card {
@@ -29,7 +54,7 @@
   max-inline-size: 30rem;
   padding: $spacing-08;
   background-color: $background;
-  border: 1px solid $border-subtle-01;
+  border: 1px solid $border-subtle-00;
 
   @include breakpoint-down(md) {
     padding: $spacing-06 $spacing-05;
@@ -37,9 +62,10 @@
 }
 
 // Keeps the card the size of the form while the session check runs, so the
-// layout does not jump when the form replaces the spinner.
+// layout does not jump when the form replaces the spinner. 31.375rem is the
+// height of the form card (border box) at its default.
 .cardChecking {
-  min-block-size: 30rem;
+  min-block-size: 31.375rem;
 }
 
 // While a login request is in flight the form stays mounted - so the entered
@@ -57,9 +83,10 @@
 }
 
 .help {
-  @include type-style("body-compact-01");
+  @include type-style("body-01");
 
   margin-block-start: $spacing-06;
+  letter-spacing: 0;
   color: $text-secondary;
   text-align: center;
 }

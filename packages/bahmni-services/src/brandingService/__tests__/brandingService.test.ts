@@ -12,6 +12,7 @@ const DEFAULTS = {
   showHeaderText: false,
   showTitleText: false,
   helpLinkUrl: undefined,
+  adminLinkUrl: undefined,
 };
 
 describe('brandingService', () => {
@@ -41,6 +42,7 @@ describe('brandingService', () => {
         showTitleText: true,
       },
       helpLink: { url: 'https://help.example.org' },
+      adminLink: { url: 'mailto:admin@example.org' },
     });
 
     await expect(getLoginBranding()).resolves.toEqual({
@@ -49,6 +51,7 @@ describe('brandingService', () => {
       showHeaderText: true,
       showTitleText: true,
       helpLinkUrl: 'https://help.example.org',
+      adminLinkUrl: 'mailto:admin@example.org',
     });
   });
 
@@ -72,6 +75,7 @@ describe('brandingService', () => {
         showTitleText: 1,
       },
       helpLink: { url: '  ' },
+      adminLink: { url: 42 },
     });
 
     await expect(getLoginBranding()).resolves.toEqual({
@@ -84,6 +88,7 @@ describe('brandingService', () => {
     (get as jest.Mock).mockResolvedValue({
       loginPage: { bottomLogos: '/a.png' },
       helpLink: 'https://help.example.org',
+      adminLink: 'https://admin.example.org',
     });
 
     await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
@@ -93,6 +98,7 @@ describe('brandingService', () => {
     const configWith = (logo: unknown, helpUrl: unknown) => ({
       loginPage: { logo, bottomLogos: [logo, '/ok.png'] },
       helpLink: { url: helpUrl },
+      adminLink: { url: helpUrl },
     });
 
     it.each([
@@ -109,6 +115,7 @@ describe('brandingService', () => {
       expect(result.logo).toBe(url);
       expect(result.bottomLogos).toEqual([url, '/ok.png']);
       expect(result.helpLinkUrl).toBe(url);
+      expect(result.adminLinkUrl).toBe(url);
     });
 
     it.each([
@@ -127,19 +134,39 @@ describe('brandingService', () => {
       expect(result.logo).toBeUndefined();
       expect(result.bottomLogos).toEqual(['/ok.png']);
       expect(result.helpLinkUrl).toBeUndefined();
+      expect(result.adminLinkUrl).toBeUndefined();
     });
 
     it.each(['mailto:support@example.org', 'tel:+911234567890'])(
-      'should allow %s as the help link only',
+      'should allow %s as the help and admin links only',
       async (url) => {
         (get as jest.Mock).mockResolvedValue(configWith(url, url));
 
         const result = await getLoginBranding();
 
         expect(result.helpLinkUrl).toBe(url);
+        expect(result.adminLinkUrl).toBe(url);
         expect(result.logo).toBeUndefined();
       },
     );
+  });
+
+  it('should read the help guide and admin links independently', async () => {
+    (get as jest.Mock).mockResolvedValueOnce({
+      helpLink: { url: 'https://help.example.org' },
+    });
+    await expect(getLoginBranding()).resolves.toEqual({
+      ...DEFAULTS,
+      helpLinkUrl: 'https://help.example.org',
+    });
+
+    (get as jest.Mock).mockResolvedValueOnce({
+      adminLink: { url: 'mailto:admin@example.org' },
+    });
+    await expect(getLoginBranding()).resolves.toEqual({
+      ...DEFAULTS,
+      adminLinkUrl: 'mailto:admin@example.org',
+    });
   });
 
   it('should resolve with defaults when the file is missing (404)', async () => {

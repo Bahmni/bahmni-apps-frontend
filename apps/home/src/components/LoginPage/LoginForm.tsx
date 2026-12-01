@@ -1,18 +1,7 @@
-import {
-  Button,
-  InlineNotification,
-  PasswordInput,
-  RequiredAsterisk,
-  TextInput,
-} from '@bahmni/design-system';
-import {
-  formatBrowserDateTimeWithZone,
-  type LoginCredentials,
-  type ServerTimeZoneMismatch,
-  useTranslation,
-} from '@bahmni/services';
+import { Button, PasswordInput, TextInput } from '@bahmni/design-system';
+import { type LoginCredentials, useTranslation } from '@bahmni/services';
 import { Locked, Login } from '@carbon/icons-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './styles/LoginForm.module.scss';
 
 const USERNAME_FIELD_ID = 'login-username';
@@ -22,20 +11,10 @@ export type LoginError = 'invalidCredentials' | 'generic';
 export interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void;
   error: LoginError | null;
-  timeZoneMismatch: ServerTimeZoneMismatch | null;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({
-  onSubmit,
-  error,
-  timeZoneMismatch,
-}) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
   const { t } = useTranslation();
-  // Fixed when the warning appears, so the shown time doesn't tick on re-render.
-  const browserTime = useMemo(
-    () => (timeZoneMismatch ? formatBrowserDateTimeWithZone() : ''),
-    [timeZoneMismatch],
-  );
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [usernameRequired, setUsernameRequired] = useState(false);
@@ -76,21 +55,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       noValidate
       data-testid="login-form"
     >
-      {timeZoneMismatch && (
-        <InlineNotification
-          className={styles.notification}
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={t('HOME_LOGIN_TIMEZONE_WARNING_TITLE')}
-          subtitle={t('HOME_LOGIN_TIMEZONE_WARNING_MESSAGE', {
-            serverTime: timeZoneMismatch.serverTime,
-            localeTimeZone: browserTime,
-          })}
-          testId="login-timezone-warning"
-        />
-      )}
-
       <h1 className={styles.title}>{t('HOME_LOGIN_TITLE')}</h1>
       <p className={styles.subtitle}>{t('HOME_LOGIN_SUBTITLE')}</p>
 
@@ -104,7 +68,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           autoComplete="username"
           labelText={
             <>
-              {t('HOME_LOGIN_USERNAME_LABEL')} <RequiredAsterisk />
+              {t('HOME_LOGIN_USERNAME_LABEL')} <span aria-hidden="true">*</span>
             </>
           }
           value={username}
@@ -119,7 +83,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         />
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.passwordField}>
         <PasswordInput
           id="login-password"
           testId="login-password"
@@ -128,7 +92,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           autoComplete="current-password"
           labelText={
             <>
-              {t('HOME_LOGIN_PASSWORD_LABEL')} <RequiredAsterisk />
+              {t('HOME_LOGIN_PASSWORD_LABEL')} <span aria-hidden="true">*</span>
             </>
           }
           showPasswordLabel={t('HOME_LOGIN_SHOW_PASSWORD')}
@@ -143,19 +107,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             setPasswordRequired(false);
           }}
         />
+        {error && !usernameRequired && !passwordRequired && (
+          <p
+            className={styles.errorText}
+            role="alert"
+            data-testid="login-error-message"
+          >
+            {error === 'invalidCredentials'
+              ? t('HOME_LOGIN_ERROR_INVALID_CREDENTIALS')
+              : t('HOME_LOGIN_ERROR_GENERIC')}
+          </p>
+        )}
       </div>
-
-      {error && (
-        <p
-          className={styles.errorText}
-          role="alert"
-          data-testid="login-error-message"
-        >
-          {error === 'invalidCredentials'
-            ? t('HOME_LOGIN_ERROR_INVALID_CREDENTIALS')
-            : t('HOME_LOGIN_ERROR_GENERIC')}
-        </p>
-      )}
 
       <Button
         className={styles.submit}

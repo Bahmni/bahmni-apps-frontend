@@ -167,7 +167,6 @@ export {
   addMinutesToTime,
   convertTo24HourFormat,
   getTimeInMinutes,
-  formatBrowserDateTimeWithZone,
 } from './date';
 export { type Notification, notificationService } from './notification';
 export {

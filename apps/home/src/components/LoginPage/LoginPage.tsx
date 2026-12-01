@@ -1,4 +1,4 @@
-import { Link, Loading } from '@bahmni/design-system';
+import { InlineNotification, Loading } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router';
@@ -9,6 +9,7 @@ import { useSessionCheck } from '../../hooks/useSessionCheck';
 import { LoginFooter } from './LoginFooter';
 import { LoginForm } from './LoginForm';
 import { LoginHeader } from './LoginHeader';
+import { LoginHelp } from './LoginHelp';
 import styles from './styles/LoginPage.module.scss';
 
 export const LoginPage: React.FC = () => {
@@ -38,45 +39,45 @@ export const LoginPage: React.FC = () => {
     <div className={styles.page}>
       <LoginHeader logoUrl={branding?.logo} />
       <main className={styles.main}>
-        <div
-          className={`${styles.card} ${isCheckingSession ? styles.cardChecking : ''}`}
-          aria-busy={showSpinner}
-          data-testid="login-card"
-        >
-          {!isCheckingSession && (
-            <div className={isLoggingIn ? styles.formHidden : undefined}>
-              <LoginForm
-                onSubmit={login}
-                error={error}
-                timeZoneMismatch={timeZoneMismatch}
-              />
-            </div>
+        <div className={styles.centered}>
+          {timeZoneMismatch && !isCheckingSession && (
+            <InlineNotification
+              className={styles.notification}
+              kind="warning"
+              lowContrast
+              hideCloseButton
+              title={t('HOME_LOGIN_TIMEZONE_WARNING_TITLE')}
+              subtitle={t('HOME_LOGIN_TIMEZONE_WARNING_MESSAGE')}
+              testId="login-timezone-warning"
+            />
           )}
-          {showSpinner && (
-            <div className={styles.spinner}>
-              <Loading
-                withOverlay={false}
-                description={t('HOME_LOGIN_LOADING')}
-                testId="login-spinner"
-              />
-            </div>
-          )}
+          <div
+            className={`${styles.card} ${isCheckingSession ? styles.cardChecking : ''}`}
+            aria-busy={showSpinner}
+            data-testid="login-card"
+          >
+            {!isCheckingSession && (
+              <div className={isLoggingIn ? styles.formHidden : undefined}>
+                <LoginForm onSubmit={login} error={error} />
+              </div>
+            )}
+            {showSpinner && (
+              <div className={styles.spinner}>
+                <Loading
+                  withOverlay={false}
+                  description={t('HOME_LOGIN_LOADING')}
+                  testId="login-spinner"
+                />
+              </div>
+            )}
+          </div>
+          <div className={styles.helpSlot}>
+            <LoginHelp
+              helpLinkUrl={branding?.helpLinkUrl}
+              adminLinkUrl={branding?.adminLinkUrl}
+            />
+          </div>
         </div>
-        <p className={styles.help}>
-          {t('HOME_LOGIN_HELP_PROMPT')}{' '}
-          {branding?.helpLinkUrl ? (
-            <Link
-              href={branding.helpLinkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              testId="login-help-link"
-            >
-              {t('HOME_LOGIN_HELP_CONTACT')}
-            </Link>
-          ) : (
-            t('HOME_LOGIN_HELP_CONTACT')
-          )}
-        </p>
       </main>
       <LoginFooter />
     </div>

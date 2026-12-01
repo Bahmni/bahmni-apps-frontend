@@ -574,19 +574,3 @@ export function getTimeInMinutes(timeStr: string): number | null {
 }
 
 export const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}T/.test(value);
-
-/**
- * Formats a moment as the browser's local date/time followed by its long time
- * zone name, e.g. "6/15/2026, 10:00:00 AM Coordinated Universal Time". It is
- * shown beside the server time when the two clocks disagree, so it follows the
- * browser locale rather than the configured Bahmni date format. The legacy
- * login took the last word of Date.toString() instead, which cut a long zone
- * name down to "ime"; this keeps the whole name.
- */
-export function formatBrowserDateTimeWithZone(now: Date = new Date()): string {
-  // The long zone name is the one Date.toString() puts in trailing parentheses.
-  const zoneName =
-    /\(([^)]+)\)\s*$/.exec(now.toString())?.[1] ??
-    Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return `${now.toLocaleString()} ${zoneName}`;
-}
