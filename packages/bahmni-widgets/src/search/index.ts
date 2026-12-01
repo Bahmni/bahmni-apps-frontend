@@ -9,4 +9,24 @@ export {
 
 export type { SearchWidgetProps } from './models';
 
-export { CommonSearchWidget } from './commonSearch';
+export {
+  CommonSearchWidget,
+  SearchForm,
+  ResultsTable,
+  buildPayload,
+  resolveRows,
+  validateRows,
+  buildPaginationMeta,
+} from './commonSearch';
+export type {
+  SearchFormProps,
+  ResultsTableProps,
+  CriterionConfig,
+  CriterionRow,
+  CriterionValue,
+  ResultFieldConfig,
+  RowSelectMode,
+  SearchContextConfig,
+  SearchPayload,
+  SearchResponse,
+} from './commonSearch';

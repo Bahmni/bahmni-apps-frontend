@@ -74,6 +74,7 @@ export {
   type DataTablePaginationConfig,
   type DataTableSetDirection,
   type DataTableProps,
+  type DataTableRowSelectMode,
   type FilterType,
   type ManualPaginationConfig,
 } from './organisms/dataTable';

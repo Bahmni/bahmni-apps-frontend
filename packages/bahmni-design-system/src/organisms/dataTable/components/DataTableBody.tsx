@@ -1,14 +1,21 @@
-import { TableBody, TableCell, TableExpandRow, TableRow } from '@carbon/react';
+import {
+  TableBody,
+  TableCell,
+  TableExpandRow,
+  TableRow,
+  TableSelectRow,
+} from '@carbon/react';
 import { flexRender, type Row, type Table } from '@tanstack/react-table';
 import { Fragment, type ReactNode } from 'react';
 import styles from '../styles/DataTable.module.scss';
-import type { DataTableColumn } from '../types';
+import type { DataTableColumn, DataTableRowSelectMode } from '../types';
 import { DataTableGroupRow } from './DataTableGroupRow';
 
 interface DataTableBodyProps<T extends { id: string }> {
   table: Table<T>;
   columns: DataTableColumn<T>[];
   emptyStateMessage: ReactNode;
+  rowSelectMode?: DataTableRowSelectMode;
   renderExpandedContent?: (row: T) => ReactNode;
   shouldRowBeExpandable?: (row: T) => boolean;
 }
@@ -27,12 +34,14 @@ export const DataTableBody = <T extends { id: string }>({
   table,
   columns,
   emptyStateMessage,
+  rowSelectMode,
   renderExpandedContent,
   shouldRowBeExpandable,
 }: DataTableBodyProps<T>) => {
   const rows = table.getRowModel().rows;
   const expandable = !!renderExpandedContent;
-  const totalColumnCount = columns.length + (expandable ? 1 : 0);
+  const totalColumnCount =
+    columns.length + (expandable ? 1 : 0) + (rowSelectMode ? 1 : 0);
 
   if (rows.length === 0) {
     return (
@@ -65,12 +74,32 @@ export const DataTableBody = <T extends { id: string }>({
         const isExpandable =
           expandable && (shouldRowBeExpandable?.(row.original) ?? true);
         const isExpanded = row.getIsExpanded();
-        const cells = renderRowCells(row);
+        const cells = (
+          <>
+            {rowSelectMode && (
+              <TableSelectRow
+                id={`${row.id}-select`}
+                name="data-table-select"
+                radio={rowSelectMode === 'single'}
+                aria-label={`Select row ${row.id}`}
+                checked={row.getIsSelected()}
+                disabled={!row.getCanSelect()}
+                onSelect={row.getToggleSelectedHandler()}
+                data-testid={`table-select-${row.original.id}`}
+              />
+            )}
+            {renderRowCells(row)}
+          </>
+        );
         const testId = `table-row-${row.original.id}`;
 
         if (!expandable) {
           return (
-            <TableRow key={row.id} data-testid={testId}>
+            <TableRow
+              key={row.id}
+              data-testid={testId}
+              isSelected={row.getIsSelected()}
+            >
               {cells}
             </TableRow>
           );

@@ -9,13 +9,19 @@ import jsonata from 'jsonata';
 import {
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react';
-import { useUserPrivilege } from '../../../userPrivileges/useUserPrivilege';
+import { UserPrivilegeContext } from '../../../userPrivileges/UserPrivilegeContext';
 import { resolveNavigationURL } from '../../../utils/urlUtils';
-import { ActionConfig, CursorDirection, ResultFieldConfig } from '../models';
+import {
+  ActionConfig,
+  CursorDirection,
+  ResultFieldConfig,
+  RowSelectMode,
+} from '../models';
 import styles from '../styles/CommonSearchWidget.module.scss';
 import { needsDisplayKey, resultTransforms } from '../utils';
 
@@ -29,12 +35,14 @@ interface ResultsTablePagination {
   onSetChange: (direction: CursorDirection) => void;
 }
 
-interface ResultsTableProps {
+export interface ResultsTableProps {
   resultFields: ResultFieldConfig[];
   results: unknown[];
   actions?: ActionConfig[];
   cursorPagination?: ResultsTablePagination;
   totalCount?: number;
+  rowSelectMode?: RowSelectMode;
+  onRowSelect?: (rows: Record<string, unknown>[]) => void;
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
@@ -107,9 +115,12 @@ const ResultsTable = ({
   actions,
   cursorPagination,
   totalCount,
+  rowSelectMode,
+  onRowSelect,
 }: ResultsTableProps) => {
   const { t } = useTranslation();
-  const { userPrivileges } = useUserPrivilege();
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
 
@@ -230,6 +241,8 @@ const ResultsTable = ({
       }
       columns={columns}
       rows={rows}
+      rowSelectMode={rowSelectMode}
+      onRowSelectionChange={onRowSelect}
       renderCell={renderCell}
       errorStateMessage={errorStateMessage}
       emptyStateMessage={t('COMMON_SEARCH_NO_RESULTS')}

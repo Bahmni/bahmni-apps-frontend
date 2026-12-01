@@ -13,9 +13,9 @@ import {
 } from '../utils';
 import CriterionRowComponent from './CriterionRow';
 
-interface SearchFormProps {
+export interface SearchFormProps {
   config: SearchContextConfig[];
-  location: UserLocation;
+  location?: UserLocation;
   onSearch: (
     rows: CriterionRow[],
     context: SearchContextConfig,
@@ -128,7 +128,7 @@ const SearchForm = ({
           onChange={handleContextChange}
         />
       </div>
-      {activeContext.locationAware && (
+      {activeContext.locationAware && location && (
         <div className={styles.dropdownCol}>
           <Dropdown
             id="location-selector"

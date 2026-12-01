@@ -3,16 +3,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectAll,
 } from '@carbon/react';
 import { flexRender, type Table } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import styles from '../styles/DataTable.module.scss';
-import type { DataTableColumn } from '../types';
+import type { DataTableColumn, DataTableRowSelectMode } from '../types';
 
 interface DataTableHeaderRowProps<T extends { id: string }> {
   table: Table<T>;
   columns: DataTableColumn<T>[];
   expandable?: boolean;
+  rowSelectMode?: DataTableRowSelectMode;
   children?: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export const DataTableHeaderRow = <T extends { id: string }>({
   table,
   columns,
   expandable = false,
+  rowSelectMode,
   children,
 }: DataTableHeaderRowProps<T>) => {
   const widthByKey = new Map(
@@ -42,6 +45,17 @@ export const DataTableHeaderRow = <T extends { id: string }>({
             <TableExpandHeader>
               <span className={styles.visuallyHidden}>Expansion Header</span>
             </TableExpandHeader>
+          )}
+          {rowSelectMode === 'single' && <th scope="col" />}
+          {rowSelectMode === 'multi' && (
+            <TableSelectAll
+              id="data-table-select-all"
+              name="data-table-select-all"
+              aria-label="Select all rows"
+              checked={table.getIsAllRowsSelected()}
+              indeterminate={table.getIsSomeRowsSelected()}
+              onSelect={table.getToggleAllRowsSelectedHandler()}
+            />
           )}
           {headerGroup.headers.map((header) => {
             const canSort = header.column.getCanSort();

@@ -355,6 +355,7 @@ const CommonSearchWidget = ({ extensionParams }: SearchWidgetProps) => {
             results={currentSearchState.results}
             actions={currentSearchState.context.actions}
             totalCount={currentSearchState.totalCount}
+            rowSelectMode={currentSearchState.context.rowSelectMode}
             cursorPagination={{
               pageSize: currentSearchState.context.pageSize,
               batchSize: currentSearchState.context.batchSize,
