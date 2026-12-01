@@ -11,11 +11,12 @@ import { AppContextProvider } from '../AppContextProvider';
 jest.mock('@bahmni/services', () => ({
   getDefaultDateFormat: jest.fn(),
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
-  LOGIN_ROUTE_PATH: '/home/login',
+  LOGIN_ROUTE_PATH: jest.requireActual('@bahmni/services').LOGIN_ROUTE_PATH,
   validateSessionUser: jest.fn(),
 }));
 
 jest.mock('react-router', () => ({
+  ...jest.requireActual('react-router'),
   useParams: jest.fn(),
   useNavigate: jest.fn(),
   useLocation: jest.fn(),
@@ -145,6 +146,35 @@ describe('AppContextProvider', () => {
 
       expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
     });
+
+    it('matches the login route case-insensitively, like the router', () => {
+      mockUseLocation.mockReturnValue({ pathname: '/home/Login' });
+
+      render(
+        <AppContextProvider>
+          <div />
+        </AppContextProvider>,
+      );
+
+      expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
+    });
+
+    it.each(['/clinical/login', '/home/loginx', '/home/login/extra'])(
+      'still loads the default date format on %s',
+      async (pathname) => {
+        mockUseLocation.mockReturnValue({ pathname });
+
+        render(
+          <AppContextProvider>
+            <div />
+          </AppContextProvider>,
+        );
+
+        await waitFor(() => {
+          expect(mockGetDefaultDateFormat).toHaveBeenCalledTimes(1);
+        });
+      },
+    );
 
     it('loads the default date format once the user leaves the login page', async () => {
       const { rerender } = render(

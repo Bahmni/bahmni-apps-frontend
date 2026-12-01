@@ -2,6 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginForm, type LoginFormProps } from '../LoginForm';
 
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  formatBrowserDateTimeWithZone: () =>
+    '6/15/2026, 10:00:00 AM Coordinated Universal Time',
+}));
+
 const renderForm = (props: Partial<LoginFormProps> = {}) => {
   const onSubmit = jest.fn();
   const view = render(
@@ -150,46 +156,71 @@ describe('LoginForm', () => {
   });
 
   describe('invalid credentials', () => {
-    it('explains the failure once as red text and marks both fields invalid', () => {
+    // The server never says which of the two was wrong, so the form says so
+    // once and highlights neither field.
+    it('shows one alert message and does not mark either field invalid', () => {
       renderForm({ error: 'invalidCredentials' });
 
       expect(screen.getAllByText('Invalid username or password')).toHaveLength(
         1,
       );
-      expect(screen.getByText('Invalid username or password')).toHaveAttribute(
-        'id',
-        expect.stringContaining('login-password'),
+      expect(screen.getByTestId('login-error-message')).toHaveAttribute(
+        'role',
+        'alert',
       );
-      expect(
-        screen.queryByTestId('login-error-notification'),
-      ).not.toBeInTheDocument();
-      expect(usernameField()).toHaveAttribute('aria-invalid', 'true');
-      expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
-    });
-
-    it('clears only the edited field marker', async () => {
-      renderForm({ error: 'invalidCredentials' });
-      const user = userEvent.setup();
-
-      await user.type(passwordField(), 'x');
-
-      expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
-      expect(usernameField()).toHaveAttribute('aria-invalid', 'true');
-    });
-
-    it('marks the fields invalid again once the credentials are resubmitted and rejected again', async () => {
-      renderForm({ error: 'invalidCredentials' });
-      const user = userEvent.setup();
-      await user.type(usernameField(), 'superman');
-      await user.type(passwordField(), 'wrong');
       expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
+      expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
+    });
 
-      // The page keeps passing the same error until the new answer arrives, so
-      // a resubmit has to put the fields back to their rejected state.
+    it('keeps the field-level required messages when a field is also empty', async () => {
+      renderForm({ error: 'invalidCredentials' });
+      const user = userEvent.setup();
+
       await user.click(submit());
 
+      expect(screen.getByText('Username is required')).toBeInTheDocument();
+      expect(screen.getByText('Password is required')).toBeInTheDocument();
       expect(usernameField()).toHaveAttribute('aria-invalid', 'true');
       expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
+    });
+  });
+
+  describe('focus after a failed login', () => {
+    it.each(['invalidCredentials', 'generic'] as const)(
+      'moves focus to the username field when the error is %s',
+      (error) => {
+        const { rerender } = render(
+          <LoginForm
+            onSubmit={jest.fn()}
+            error={null}
+            timeZoneMismatch={null}
+          />,
+        );
+        passwordField().focus();
+
+        rerender(
+          <LoginForm
+            onSubmit={jest.fn()}
+            error={error}
+            timeZoneMismatch={null}
+          />,
+        );
+
+        expect(usernameField()).toHaveFocus();
+      },
+    );
+
+    it('does not steal focus while there is no error', () => {
+      const { rerender } = render(
+        <LoginForm onSubmit={jest.fn()} error={null} timeZoneMismatch={null} />,
+      );
+      passwordField().focus();
+
+      rerender(
+        <LoginForm onSubmit={jest.fn()} error={null} timeZoneMismatch={null} />,
+      );
+
+      expect(passwordField()).toHaveFocus();
     });
   });
 
@@ -200,26 +231,24 @@ describe('LoginForm', () => {
       expect(screen.getByTestId('login-error-message')).toHaveTextContent(
         'Unable to log in. Please try again.',
       );
-      expect(
-        screen.queryByTestId('login-error-notification'),
-      ).not.toBeInTheDocument();
       expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
     });
   });
 
   describe('time zone warning', () => {
-    it('shows the legacy warning text with both times', () => {
+    it('shows a short warning with both times', () => {
       renderForm({
         timeZoneMismatch: {
           serverTime: '06/15/26 03:30:00 PM IST',
-          browserTime: '6/15/2026, 10:00:00 AM Coordinated Universal Time',
+          serverOffsetMinutes: 330,
         },
       });
 
+      expect(screen.getByText('Time zone mismatch')).toBeInTheDocument();
       expect(
         screen.getByText(
-          "The server timezone (06/15/26 03:30:00 PM IST) is different from your browser's time/timezone (6/15/2026, 10:00:00 AM Coordinated Universal Time). This can cause some data or reports to appear incorrect. Please contact the administrator for further assistance.",
+          'The server time is 06/15/26 03:30:00 PM IST, but your browser time is 6/15/2026, 10:00:00 AM Coordinated Universal Time. Dates and reports may be wrong. Please contact your administrator.',
         ),
       ).toBeInTheDocument();
     });

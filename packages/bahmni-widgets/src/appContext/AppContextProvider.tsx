@@ -5,7 +5,7 @@ import {
   validateSessionUser,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
-import { useLocation } from 'react-router';
+import { matchPath, useLocation } from 'react-router';
 
 interface AppContextProviderProps {
   children: ReactNode;
@@ -21,7 +21,10 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
   // trying to log in on. Leaving the login page flips this flag, so the date
   // format is then loaded without needing a reload.
   const { pathname } = useLocation();
-  const isLoginPage = pathname.replace(/\/+$/, '') === LOGIN_ROUTE_PATH;
+  // matchPath applies the router's own rules (case-insensitive, optional
+  // trailing slash), so this agrees with what the route table renders.
+  const isLoginPage =
+    matchPath({ path: LOGIN_ROUTE_PATH, end: true }, pathname) !== null;
 
   useEffect(() => {
     if (isLoginPage) {

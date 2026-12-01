@@ -18,12 +18,6 @@ const parseOffsetMinutes = (offset: unknown): number | null => {
   return match[1] === '-' ? -minutes : minutes;
 };
 
-// Same text the legacy login showed: the long zone name that Date.toString()
-// puts in trailing parentheses, e.g. "India Standard Time".
-const getBrowserTimeZoneName = (now: Date): string =>
-  /\(([^)]+)\)\s*$/.exec(now.toString())?.[1] ??
-  Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 /**
  * Compares the server's UTC offset (from the proxy's /cgi-bin/systemdate)
  * with the browser's, as the legacy login did, so the login page can warn that
@@ -61,6 +55,6 @@ export const getServerTimeZoneMismatch = async (
 
   return {
     serverTime: typeof date === 'string' ? date : '',
-    browserTime: `${now.toLocaleString()} ${getBrowserTimeZoneName(now)}`,
+    serverOffsetMinutes,
   };
 };

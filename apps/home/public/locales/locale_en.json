@@ -15,17 +15,18 @@
   "HOME_LOGIN_HELP_PROMPT": "Need help logging in?",
   "HOME_LOGIN_HIDE_PASSWORD": "Hide password",
   "HOME_LOGIN_LOADING": "Loading",
-  "HOME_LOGIN_LOGO_ALT": "Logo",
+  "HOME_LOGIN_LOGO_ALT": "Bahmni EMR logo",
   "HOME_LOGIN_PASSWORD_LABEL": "Password",
   "HOME_LOGIN_PASSWORD_REQUIRED": "Password is required",
   "HOME_LOGIN_PRIVACY_NOTICE": "Protect patient privacy. Log out when you leave your workspace.",
   "HOME_LOGIN_SHOW_PASSWORD": "Show password",
   "HOME_LOGIN_SUBMIT": "Login",
   "HOME_LOGIN_SUBTITLE": "Enter your credentials to access your workspace.",
+  "HOME_LOGIN_TIMEZONE_WARNING_MESSAGE": "The server time is {{serverTime}}, but your browser time is {{localeTimeZone}}. Dates and reports may be wrong. Please contact your administrator.",
+  "HOME_LOGIN_TIMEZONE_WARNING_TITLE": "Time zone mismatch",
   "HOME_LOGIN_TITLE": "Login",
   "HOME_LOGIN_USERNAME_LABEL": "Username",
   "HOME_LOGIN_USERNAME_REQUIRED": "Username is required",
-  "HOME_LOGIN_WARNING_TITLE": "Warning",
   "HOME_NO_LOCATION_SELECTED": "No location selected",
   "HOME_NO_MODULES": "No modules available",
   "HOME_SELECT_LOCATION": "Select Location",
@@ -36,6 +37,5 @@
   "USER_GLOBAL_ACTION_GREETING": "Hi, {{name}}",
   "USER_GLOBAL_ACTION_LOADING": "Loading user menu",
   "USER_GLOBAL_ACTION_MENU": "User actions",
-  "USER_LOGOUT_GLOBAL_ACTION": "Logout",
-  "WARNING_SERVER_TIME_ZONE_MISMATCH": "The server timezone ({{serverTime}}) is different from your browser's time/timezone ({{localeTimeZone}}). This can cause some data or reports to appear incorrect. Please contact the administrator for further assistance."
+  "USER_LOGOUT_GLOBAL_ACTION": "Logout"
 }

@@ -5,10 +5,12 @@ import {
   login,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
 } from '@bahmni/services';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { queryClientConfig } from '../../../config/tanstackQuery';
 import { LoginPage } from '../LoginPage';
 
 expect.extend(toHaveNoViolations);
@@ -35,12 +37,14 @@ const renderPage = async () => {
   let view: ReturnType<typeof render> | undefined;
   await act(async () => {
     view = render(
-      <MemoryRouter initialEntries={['/login']}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<div data-testid="dashboard" />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient(queryClientConfig)}>
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<div data-testid="dashboard" />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   });
   return view as ReturnType<typeof render>;
@@ -163,7 +167,7 @@ describe('LoginPage', () => {
       expect(screen.getByText('Username is required')).toBeInTheDocument();
     });
 
-    it('shows the invalid credentials state and stays on the page when rejected', async () => {
+    it('shows one invalid-credentials message without marking either field, and stays on the page', async () => {
       (login as jest.Mock).mockRejectedValue(
         new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY),
       );
@@ -174,13 +178,31 @@ describe('LoginPage', () => {
       await fillAndSubmit(user, 'superman', 'wrong');
 
       expect(
-        await screen.findByText('Invalid username or password'),
-      ).toBeInTheDocument();
-      expect(usernameField()).toHaveAttribute('aria-invalid', 'true');
-      expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
+        await screen.findByTestId('login-error-message'),
+      ).toHaveTextContent('Invalid username or password');
+      expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
+      expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
       expect(screen.queryByTestId('dashboard')).toBeNull();
       expect(screen.queryByTestId('login-spinner')).toBeNull();
     });
+
+    it.each([
+      ['invalid credentials', new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY)],
+      ['another failure', new Error('Network Error')],
+    ])(
+      'returns keyboard focus to the username field after %s',
+      async (_, failure) => {
+        (login as jest.Mock).mockRejectedValue(failure);
+        const user = userEvent.setup();
+        await renderPage();
+        await waitForForm();
+
+        await fillAndSubmit(user, 'superman', 'wrong');
+        await screen.findByTestId('login-error-message');
+
+        expect(usernameField()).toHaveFocus();
+      },
+    );
 
     it('keeps the entered values after a rejected attempt', async () => {
       (login as jest.Mock).mockRejectedValue(
@@ -229,17 +251,15 @@ describe('LoginPage', () => {
   });
 
   describe('branding', () => {
-    it('shows the config logo when no logo is configured', async () => {
+    it('shows no logo when none is configured', async () => {
       await renderPage();
       await waitForForm();
 
-      expect(screen.getByRole('img', { name: 'Logo' })).toHaveAttribute(
-        'src',
-        '/bahmni_config/openmrs/apps/home/logo.png',
-      );
+      expect(screen.queryByRole('img', { name: 'Bahmni EMR logo' })).toBeNull();
+      expect(screen.getByRole('banner')).toBeInTheDocument();
     });
 
-    it('replaces the default logo with the configured one', async () => {
+    it('shows the configured logo', async () => {
       (getLoginBranding as jest.Mock).mockResolvedValue({
         ...DEFAULT_BRANDING,
         logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
@@ -248,7 +268,9 @@ describe('LoginPage', () => {
       await waitForForm();
 
       await waitFor(() =>
-        expect(screen.getByRole('img', { name: 'Logo' })).toHaveAttribute(
+        expect(
+          screen.getByRole('img', { name: 'Bahmni EMR logo' }),
+        ).toHaveAttribute(
           'src',
           '/bahmni_config/openmrs/apps/home/v2/logo.png',
         ),
@@ -293,7 +315,7 @@ describe('LoginPage', () => {
     it('shows the warning when the server and browser offsets differ', async () => {
       (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue({
         serverTime: '06/15/26 03:30:00 PM IST',
-        browserTime: '6/15/2026, 10:00:00 AM UTC',
+        serverOffsetMinutes: 330,
       });
       await renderPage();
       await waitForForm();

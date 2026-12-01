@@ -3,20 +3,21 @@ import React, { useState } from 'react';
 import styles from './styles/LoginHeader.module.scss';
 
 export interface LoginHeaderProps {
-  logoUrl: string;
+  /** From the branding config; without one the header shows only the tagline. */
+  logoUrl?: string;
 }
 
 export const LoginHeader: React.FC<LoginHeaderProps> = ({ logoUrl }) => {
   const { t } = useTranslation();
-  // A deployment without a config logo would otherwise show a broken-image
-  // icon. Remembering the failing URL, rather than a flag, lets a new logoUrl
+  // A configured logo that cannot be loaded would otherwise show a
+  // broken-image icon. Remembering the failing URL, rather than a flag, lets a new logoUrl
   // get its own attempt.
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
   return (
     <header className={styles.header} data-testid="login-header">
       <div className={styles.brand}>
-        {failedLogoUrl !== logoUrl && (
+        {logoUrl && failedLogoUrl !== logoUrl && (
           <>
             <img
               className={styles.logo}

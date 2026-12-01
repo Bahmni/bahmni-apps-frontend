@@ -47,35 +47,18 @@ describe('serverTimeService', () => {
     await expect(getServerTimeZoneMismatch(browserAt(0))).resolves.toBeNull();
   });
 
-  it('should report the server time and the browser time on a mismatch', async () => {
+  it('should report the server time and offset on a mismatch', async () => {
     (get as jest.Mock).mockResolvedValue({
       date: '06/15/26 03:30:00 PM IST',
       offset: '+0530',
     });
-    const now = browserAt(0);
 
-    const result = await getServerTimeZoneMismatch(now);
+    const result = await getServerTimeZoneMismatch(browserAt(0));
 
     expect(result).toEqual({
       serverTime: '06/15/26 03:30:00 PM IST',
-      browserTime: expect.stringContaining(now.toLocaleString()),
+      serverOffsetMinutes: 330,
     });
-  });
-
-  it('should name the browser time zone as the legacy login did', async () => {
-    (get as jest.Mock).mockResolvedValue({ date: 'x', offset: '+0530' });
-    const now = browserAt(0);
-    jest
-      .spyOn(now, 'toString')
-      .mockReturnValue(
-        'Mon Jun 15 2026 10:00:00 GMT+0000 (Coordinated Universal Time)',
-      );
-
-    const result = await getServerTimeZoneMismatch(now);
-
-    expect(result?.browserTime).toBe(
-      `${now.toLocaleString()} Coordinated Universal Time`,
-    );
   });
 
   it('should accept an offset written with a colon', async () => {

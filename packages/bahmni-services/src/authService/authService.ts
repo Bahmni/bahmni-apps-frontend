@@ -1,4 +1,4 @@
-import { delWithFullResponse, get } from '../api';
+import { del, delWithFullResponse, get } from '../api';
 import { LOGIN_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -20,8 +20,9 @@ import {
 import { LoginCredentials, LoginSessionResponse } from './models';
 
 // The client has no global request timeout, so without one here a stalled
-// logout call would hang indefinitely instead of surfacing a timeout error.
-const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
+// session call would hang indefinitely instead of surfacing a timeout error.
+// On the login page that would leave the user on a spinner or a hidden form.
+const SESSION_REQUEST_TIMEOUT_MS = 10000;
 
 // OpenMRS decodes the Basic credentials as UTF-8, but btoa only accepts
 // Latin-1, so a name or password with accented or non-Latin characters would
@@ -34,13 +35,6 @@ const toBase64 = (value: string): string =>
     ),
   );
 
-// With skipAuthRedirect the api client still rethrows non-redirected errors as
-// a plain Error wrapping the axios error, so the HTTP status sits on `cause`
-// rather than on the thrown error itself.
-const isUnauthorizedError = (error: unknown): boolean =>
-  getErrorKind(error) === 'unauthorized' ||
-  (error instanceof Error && getErrorKind(error.cause) === 'unauthorized');
-
 /**
  * Logs the user in against the OpenMRS session endpoint with HTTP Basic
  * credentials and records the username in the bahmni.user cookie.
@@ -51,7 +45,8 @@ const isUnauthorizedError = (error: unknown): boolean =>
  * Both are reported as the same invalid-credentials error.
  * @returns The session payload, with `authenticated: true`
  * @throws Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY) when the credentials are
- * rejected; any other failure (network, 5xx) propagates unchanged
+ * rejected; any other failure (network, 5xx) is rethrown with its message
+ * only, so the credentials in the request config do not travel with it
  */
 export const login = async ({
   username,
@@ -63,7 +58,10 @@ export const login = async ({
   // Failure is ignored: with nothing to clear the call is a no-op, and a
   // failed clean-up must not block a login that might still succeed.
   try {
-    await del(SESSION_URL, { skipAuthRedirect: true });
+    await del(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
   } catch {
     // intentionally ignored
   }
@@ -77,13 +75,17 @@ export const login = async ({
           Authorization: `Basic ${toBase64(`${username}:${password}`)}`,
         },
         skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
       },
     );
   } catch (error) {
-    if (isUnauthorizedError(error)) {
+    if (getErrorKind(error) === 'unauthorized') {
       throw new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY);
     }
-    throw error;
+    // The original error carries the request config on its `cause`, including
+    // the Authorization header with the base64 username:password. A fresh error
+    // keeps the message but cannot leak the credentials to whatever logs it.
+    throw new Error(error instanceof Error ? error.message : String(error));
   }
 
   if (session?.authenticated !== true) {
@@ -110,6 +112,7 @@ export const isSessionAuthenticated = async (): Promise<boolean> => {
   try {
     const session = await get<LoginSessionResponse>(SESSION_URL, {
       skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
     });
     return session?.authenticated === true;
   } catch {
@@ -128,7 +131,7 @@ export const logout = async (): Promise<void> => {
   let redirectUrl: string | undefined;
   try {
     const response = await delWithFullResponse(SESSION_URL, {
-      timeout: LOGOUT_REQUEST_TIMEOUT_MS,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
     });
     redirectUrl = response.headers?.location as string | undefined;
   } catch (error) {

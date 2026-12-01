@@ -1,3 +1,4 @@
+import { LOGIN_ROUTE_SEGMENT } from '@bahmni/services';
 import { lazy } from 'react';
 import { Navigate, Route } from 'react-router';
 import { AuthenticatedLayout } from '../components/AuthenticatedLayout';
@@ -39,7 +40,7 @@ export const routes: Routes = [
 // AuthenticatedLayout.
 export const publicRoutes: Routes = [
   {
-    path: '/login',
+    path: LOGIN_ROUTE_SEGMENT,
     component: LoginPage,
     name: 'Login',
   },

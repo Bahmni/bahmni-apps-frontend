@@ -1,4 +1,4 @@
-import { delWithFullResponse, get } from '../../api';
+import { del, delWithFullResponse, get } from '../../api';
 import { LOGIN_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -15,11 +15,12 @@ import {
 import { LOGIN_INVALID_CREDENTIALS_ERROR_KEY } from '../constants';
 
 jest.mock('../../api', () => ({
+  del: jest.fn(),
   delWithFullResponse: jest.fn(),
   get: jest.fn(),
 }));
 
-const del = delWithFullResponse as jest.Mock;
+const delFull = delWithFullResponse as jest.Mock;
 const sessionResponse = (location?: string) => ({
   data: {},
   headers: location ? { location } : {},
@@ -58,6 +59,7 @@ describe('authService', () => {
 
       expect(del).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
+        timeout: expect.any(Number),
       });
       expect((del as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
         (get as jest.Mock).mock.invocationCallOrder[0],
@@ -75,7 +77,10 @@ describe('authService', () => {
 
       expect(get).toHaveBeenCalledWith(
         `${SESSION_URL}?v=custom:(uuid)`,
-        expect.objectContaining({ skipAuthRedirect: true }),
+        expect.objectContaining({
+          skipAuthRedirect: true,
+          timeout: expect.any(Number),
+        }),
       );
     });
 
@@ -158,19 +163,44 @@ describe('authService', () => {
       );
     });
 
-    it('should propagate other errors unchanged and set no cookie', async () => {
-      const serverError = clientError(500);
-      (get as jest.Mock).mockRejectedValue(serverError);
+    it('should rethrow other errors with their message and set no cookie', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(500));
 
-      await expect(login(credentials)).rejects.toBe(serverError);
+      await expect(login(credentials)).rejects.toThrow('client message');
       expect(setCookie).not.toHaveBeenCalled();
     });
 
-    it('should propagate network errors unchanged', async () => {
-      const networkError = new Error('Network Error');
-      (get as jest.Mock).mockRejectedValue(networkError);
+    it('should rethrow network errors with their message', async () => {
+      (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
 
-      await expect(login(credentials)).rejects.toBe(networkError);
+      await expect(login(credentials)).rejects.toThrow('Network Error');
+    });
+
+    it('should not carry the request config, and so the credentials, on the rethrown error', async () => {
+      const authorization = `Basic ${Buffer.from('superman:s3cret').toString('base64')}`;
+      (get as jest.Mock).mockRejectedValue(
+        new Error('Request failed with status code 500', {
+          cause: {
+            isAxiosError: true,
+            response: { status: 500 },
+            config: { headers: { Authorization: authorization } },
+          },
+        }),
+      );
+
+      const error = await login(credentials).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).cause).toBeUndefined();
+      expect(
+        JSON.stringify(error, Object.getOwnPropertyNames(error)),
+      ).not.toContain(authorization);
+    });
+
+    it('should rethrow a non-Error rejection as an Error', async () => {
+      (get as jest.Mock).mockRejectedValue('boom');
+
+      await expect(login(credentials)).rejects.toThrow('boom');
     });
   });
 
@@ -185,6 +215,7 @@ describe('authService', () => {
       await expect(isSessionAuthenticated()).resolves.toBe(true);
       expect(get).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
+        timeout: expect.any(Number),
       });
     });
 
@@ -212,12 +243,12 @@ describe('authService', () => {
 
     describe('on success', () => {
       beforeEach(() => {
-        del.mockResolvedValue(sessionResponse());
+        delFull.mockResolvedValue(sessionResponse());
       });
 
       it('should invalidate the server-side session with a request timeout', async () => {
         await logout();
-        expect(del).toHaveBeenCalledWith(SESSION_URL, {
+        expect(delFull).toHaveBeenCalledWith(SESSION_URL, {
           timeout: expect.any(Number),
         });
       });
@@ -238,13 +269,13 @@ describe('authService', () => {
       const ssoLogoutUrl = 'https://idp.example.com/oauth2/logout';
 
       it('should redirect to the Location header url', async () => {
-        del.mockResolvedValue(sessionResponse(ssoLogoutUrl));
+        delFull.mockResolvedValue(sessionResponse(ssoLogoutUrl));
         await logout();
         expect(globalThis.location.href).toBe(ssoLogoutUrl);
       });
 
       it('should still clear login cookies before redirecting', async () => {
-        del.mockResolvedValue(sessionResponse(ssoLogoutUrl));
+        delFull.mockResolvedValue(sessionResponse(ssoLogoutUrl));
         await logout();
         expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_COOKIE_NAME);
         expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_LOCATION_COOKIE);
@@ -253,7 +284,7 @@ describe('authService', () => {
 
     describe('when the backend session call fails', () => {
       beforeEach(() => {
-        del.mockRejectedValue(new Error('Network error'));
+        delFull.mockRejectedValue(new Error('Network error'));
       });
 
       it('should reject with the error', async () => {
@@ -278,7 +309,7 @@ describe('authService', () => {
       };
 
       beforeEach(() => {
-        del.mockRejectedValue(unauthorizedError);
+        delFull.mockRejectedValue(unauthorizedError);
       });
 
       it('should reject with the error', async () => {
@@ -309,7 +340,7 @@ describe('authService', () => {
       (globalThis as { location: Partial<Location> }).location = {
         href: '',
       } as Location;
-      del.mockResolvedValue(sessionResponse());
+      delFull.mockResolvedValue(sessionResponse());
     });
 
     describe('when the session user still matches the logged-in user', () => {
@@ -320,7 +351,7 @@ describe('authService', () => {
         await validateSessionUser();
 
         expect(get).toHaveBeenCalledWith(SESSION_URL);
-        expect(del).not.toHaveBeenCalled();
+        expect(delFull).not.toHaveBeenCalled();
         expect(globalThis.location.href).toBe('');
       });
 
@@ -330,7 +361,7 @@ describe('authService', () => {
 
         await validateSessionUser();
 
-        expect(del).not.toHaveBeenCalled();
+        expect(delFull).not.toHaveBeenCalled();
       });
 
       it('should match a cookie value that is url encoded and quote wrapped', async () => {
@@ -339,7 +370,7 @@ describe('authService', () => {
 
         await validateSessionUser();
 
-        expect(del).not.toHaveBeenCalled();
+        expect(delFull).not.toHaveBeenCalled();
       });
     });
 
@@ -351,7 +382,7 @@ describe('authService', () => {
 
       it('should end the OpenMRS session', async () => {
         await validateSessionUser();
-        expect(del).toHaveBeenCalledWith(SESSION_URL, {
+        expect(delFull).toHaveBeenCalledWith(SESSION_URL, {
           timeout: expect.any(Number),
         });
       });
@@ -377,7 +408,7 @@ describe('authService', () => {
 
       await validateSessionUser();
 
-      expect(del).not.toHaveBeenCalled();
+      expect(delFull).not.toHaveBeenCalled();
       expect(globalThis.location.href).toBe('');
     });
 
@@ -387,7 +418,7 @@ describe('authService', () => {
 
       await validateSessionUser();
 
-      expect(del).not.toHaveBeenCalled();
+      expect(delFull).not.toHaveBeenCalled();
       expect(globalThis.location.href).toBe('');
     });
 
@@ -397,7 +428,7 @@ describe('authService', () => {
 
       await validateSessionUser();
 
-      expect(del).not.toHaveBeenCalled();
+      expect(delFull).not.toHaveBeenCalled();
       expect(globalThis.location.href).toBe('');
     });
 
@@ -407,7 +438,7 @@ describe('authService', () => {
       await validateSessionUser();
 
       expect(get).not.toHaveBeenCalled();
-      expect(del).not.toHaveBeenCalled();
+      expect(delFull).not.toHaveBeenCalled();
     });
 
     it('should not log anyone out when the session lookup fails', async () => {
@@ -416,7 +447,7 @@ describe('authService', () => {
 
       await expect(validateSessionUser()).resolves.toBeUndefined();
 
-      expect(del).not.toHaveBeenCalled();
+      expect(delFull).not.toHaveBeenCalled();
       expect(globalThis.location.href).toBe('');
     });
 

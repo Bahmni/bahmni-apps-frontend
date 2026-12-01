@@ -18,10 +18,41 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const toNonEmptyString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;
 
+const WEB_PROTOCOLS = ['http:', 'https:'];
+// A help link may also point at a person rather than a page.
+const HELP_LINK_PROTOCOLS = [...WEB_PROTOCOLS, 'mailto:', 'tel:'];
+
+// Resolving against a throwaway base gives relative and protocol-relative
+// values the base's http: protocol, while an explicit scheme such as
+// javascript:, data: or vbscript: keeps its own and is rejected. The parser
+// also strips leading whitespace and control characters, so those cannot be
+// used to slip a scheme past the check.
+const URL_BASE = 'http://branding.invalid';
+
+// The config is admin-edited, but it ends up in an href and an img src, so only
+// values with an expected protocol are used.
+const toSafeUrl = (
+  value: unknown,
+  allowedProtocols: string[] = WEB_PROTOCOLS,
+): string | undefined => {
+  const url = toNonEmptyString(value);
+  if (url === undefined) {
+    return undefined;
+  }
+  try {
+    return allowedProtocols.includes(new URL(url, URL_BASE).protocol)
+      ? url
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Reads the login page branding from the v2 whiteLabel.json, which keeps the
  * legacy shape: `loginPage.{logo,bottomLogos,showHeaderText,showTitleText}`
- * and `helpLink.url`.
+ * and `helpLink.url`. Logo and help link values are only used when they are
+ * relative or http(s) URLs (the help link may also be mailto: or tel:).
  *
  * Branding is cosmetic, so this never rejects: a missing file (404), a network
  * error, a body that is not a JSON object (a proxy may answer a missing file
@@ -44,14 +75,14 @@ export const getLoginBranding = async (): Promise<LoginBranding> => {
   const helpLink = isRecord(config.helpLink) ? config.helpLink : {};
 
   return {
-    logo: toNonEmptyString(loginPage.logo),
+    logo: toSafeUrl(loginPage.logo),
     bottomLogos: Array.isArray(loginPage.bottomLogos)
       ? loginPage.bottomLogos.filter(
-          (logo): logo is string => toNonEmptyString(logo) !== undefined,
+          (logo): logo is string => toSafeUrl(logo) !== undefined,
         )
       : [],
     showHeaderText: loginPage.showHeaderText === true,
     showTitleText: loginPage.showTitleText === true,
-    helpLinkUrl: toNonEmptyString(helpLink.url),
+    helpLinkUrl: toSafeUrl(helpLink.url, HELP_LINK_PROTOCOLS),
   };
 };

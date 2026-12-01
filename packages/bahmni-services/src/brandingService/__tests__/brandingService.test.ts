@@ -89,6 +89,59 @@ describe('brandingService', () => {
     await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
   });
 
+  describe('URL safety', () => {
+    const configWith = (logo: unknown, helpUrl: unknown) => ({
+      loginPage: { logo, bottomLogos: [logo, '/ok.png'] },
+      helpLink: { url: helpUrl },
+    });
+
+    it.each([
+      '/bahmni_config/openmrs/apps/home/v2/logo.png',
+      'logo.png',
+      'https://cdn.example.org/logo.png',
+      'http://cdn.example.org/logo.png',
+      '//cdn.example.org/logo.png',
+    ])('should keep the web or relative URL %s', async (url) => {
+      (get as jest.Mock).mockResolvedValue(configWith(url, url));
+
+      const result = await getLoginBranding();
+
+      expect(result.logo).toBe(url);
+      expect(result.bottomLogos).toEqual([url, '/ok.png']);
+      expect(result.helpLinkUrl).toBe(url);
+    });
+
+    it.each([
+      'javascript:alert(1)',
+      'JavaScript:alert(1)',
+      '  javascript:alert(1)',
+      '\tjava\nscript:alert(1)',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'vbscript:msgbox(1)',
+      'file:///etc/passwd',
+    ])('should drop the unsafe URL %j', async (url) => {
+      (get as jest.Mock).mockResolvedValue(configWith(url, url));
+
+      const result = await getLoginBranding();
+
+      expect(result.logo).toBeUndefined();
+      expect(result.bottomLogos).toEqual(['/ok.png']);
+      expect(result.helpLinkUrl).toBeUndefined();
+    });
+
+    it.each(['mailto:support@example.org', 'tel:+911234567890'])(
+      'should allow %s as the help link only',
+      async (url) => {
+        (get as jest.Mock).mockResolvedValue(configWith(url, url));
+
+        const result = await getLoginBranding();
+
+        expect(result.helpLinkUrl).toBe(url);
+        expect(result.logo).toBeUndefined();
+      },
+    );
+  });
+
   it('should resolve with defaults when the file is missing (404)', async () => {
     (get as jest.Mock).mockRejectedValue(new Error('Not Found'));
 
