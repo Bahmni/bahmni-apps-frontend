@@ -23,6 +23,7 @@ import {
   MedicationJSONConfig,
 } from '../../../models/medicationConfig';
 import type { InputControl as ClinicalInputControlConfig } from '../../../providers/clinicalConfig/models';
+import { getCancelOrderWarnings } from '../../../services/cancelOrderService';
 import {
   fetchStopReasons,
   StopReason,
@@ -108,6 +109,12 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       enabled: !!conceptSetUuid,
     });
 
+    const { data: warnings } = useQuery({
+      queryKey: ['cancelOrderWarnings', order?.id],
+      queryFn: () => getCancelOrderWarnings(order!.id!),
+      enabled: isServiceRequest && !!order?.id,
+    });
+
     useEffect(() => {
       if (order) {
         setMedicationToStop(order);
@@ -182,28 +189,30 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
             <p className={styles.medicationName}>{itemName}</p>
           </Column>
 
-          {/* Placeholder warnings: shown for every order until they are wired to the order's
-              linked orders and tasks. */}
-          {isServiceRequest && (
+          {(warnings?.hasLinkedOrders ?? warnings?.hasTaskInitiated) && (
             <Column sm={4} md={8} lg={16}>
-              <InlineNotification
-                testId="cancel-order-warning-linked-orders"
-                className={styles.warning}
-                kind="warning"
-                lowContrast
-                hideCloseButton
-                title={t('CANCEL_ORDER_LINKED_ORDERS_TITLE')}
-                subtitle={t('CANCEL_ORDER_LINKED_ORDERS_MESSAGE')}
-              />
-              <InlineNotification
-                testId="cancel-order-warning-task-initiated"
-                className={styles.warning}
-                kind="warning"
-                lowContrast
-                hideCloseButton
-                title={t('CANCEL_ORDER_TASK_INITIATED_TITLE')}
-                subtitle={t('CANCEL_ORDER_TASK_INITIATED_MESSAGE')}
-              />
+              {warnings.hasLinkedOrders && (
+                <InlineNotification
+                  testId="cancel-order-warning-linked-orders"
+                  className={styles.warning}
+                  kind="warning"
+                  lowContrast
+                  hideCloseButton
+                  title={t('CANCEL_ORDER_LINKED_ORDERS_TITLE')}
+                  subtitle={t('CANCEL_ORDER_LINKED_ORDERS_MESSAGE')}
+                />
+              )}
+              {warnings.hasTaskInitiated && (
+                <InlineNotification
+                  testId="cancel-order-warning-task-initiated"
+                  className={styles.warning}
+                  kind="warning"
+                  lowContrast
+                  hideCloseButton
+                  title={t('CANCEL_ORDER_TASK_INITIATED_TITLE')}
+                  subtitle={t('CANCEL_ORDER_TASK_INITIATED_MESSAGE')}
+                />
+              )}
             </Column>
           )}
 

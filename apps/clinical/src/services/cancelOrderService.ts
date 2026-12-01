@@ -1,5 +1,30 @@
-import { cancelServiceRequest } from '@bahmni/services';
+import {
+  cancelServiceRequest,
+  getActiveLinkedServiceRequests,
+  getTasks,
+} from '@bahmni/services';
+import { INITIATED_TASK_STATUSES, RAD_TECH_TASK_NAME } from '../constants/app';
 import { useStopMedicationStore } from '../stores/stopMedicationsStore';
+
+export interface CancelOrderWarnings {
+  hasLinkedOrders: boolean;
+  hasTaskInitiated: boolean;
+}
+
+export async function getCancelOrderWarnings(
+  orderUuid: string,
+): Promise<CancelOrderWarnings> {
+  const [linkedOrders, tasks] = await Promise.all([
+    getActiveLinkedServiceRequests(orderUuid),
+    getTasks(undefined, `ServiceRequest/${orderUuid}`),
+  ]);
+  const hasTaskInitiated = (tasks.entry ?? []).some(
+    ({ resource }) =>
+      resource?.code?.text === RAD_TECH_TASK_NAME &&
+      INITIATED_TASK_STATUSES.includes(resource.status),
+  );
+  return { hasLinkedOrders: linkedOrders.length > 0, hasTaskInitiated };
+}
 
 export const CANCEL_ORDER_ERROR_KEYS = {
   ALREADY_COMPLETED: 'CANCEL_ORDER_ALREADY_COMPLETED_ERROR',
