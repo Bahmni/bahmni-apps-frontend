@@ -1,17 +1,62 @@
 import {
   createBundleEntry,
+  get,
   getActiveLinkedServiceRequests,
   getServiceRequestById,
   getTasks,
+  OPENMRS_FHIR_R4,
 } from '@bahmni/services';
-import type { BundleEntry, ServiceRequest } from 'fhir/r4';
+import type { Bundle, BundleEntry, ServiceRequest, ValueSet } from 'fhir/r4';
 import type { EncounterContext } from '../components/forms/models';
-import { INITIATED_TASK_STATUSES, RAD_TECH_TASK_NAME } from '../constants/app';
-import { useStopMedicationStore } from '../stores/stopMedicationsStore';
+import {
+  INITIATED_TASK_STATUSES,
+  RAD_TECH_TASK_NAME,
+  STOP_REASON_VALUESET_EXPAND_URL,
+} from '../constants/app';
+import { useCancelOrderStore } from '../stores/cancelOrderStore';
 import {
   createEncounterReferenceFromString,
   createPractitionerReference,
 } from '../utils/fhir/referenceCreator';
+
+export interface StopReason {
+  uuid: string;
+  display: string;
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function fetchStopReasons(
+  conceptSetUuid: string,
+): Promise<StopReason[]> {
+  try {
+    let valueSetId: string | undefined;
+
+    if (UUID_REGEX.test(conceptSetUuid)) {
+      valueSetId = conceptSetUuid;
+    } else {
+      const url = `${OPENMRS_FHIR_R4}/ValueSet?title=${encodeURIComponent(conceptSetUuid)}`;
+      const searchBundle = await get<Bundle>(url);
+      const valueSetEntry = searchBundle.entry?.[0]?.resource as
+        | ValueSet
+        | undefined;
+      valueSetId = valueSetEntry?.id;
+    }
+
+    if (!valueSetId) return [];
+    const expanded = await get<ValueSet>(
+      STOP_REASON_VALUESET_EXPAND_URL(valueSetId),
+    );
+    const contains = expanded.expansion?.contains ?? [];
+    return contains.map((c) => ({
+      uuid: c.code ?? '',
+      display: c.display ?? '',
+    }));
+  } catch {
+    return [];
+  }
+}
 
 export interface CancelOrderWarnings {
   hasLinkedOrders: boolean;
@@ -83,12 +128,12 @@ export const toCancelOrderError = (error: unknown): Error => {
  * Fetches the full order into the store so createCancelOrderEntry can copy it.
  */
 export async function prepareCancelOrder(): Promise<void> {
-  const { medicationToStop, setFullOrder } = useStopMedicationStore.getState();
+  const { orderToCancel, setFullOrder } = useCancelOrderStore.getState();
   setFullOrder(null);
-  if (medicationToStop?.resourceType !== 'ServiceRequest') return;
-  if (!medicationToStop.id) return;
+  if (orderToCancel?.resourceType !== 'ServiceRequest') return;
+  if (!orderToCancel.id) return;
   try {
-    setFullOrder(await getServiceRequestById(medicationToStop.id));
+    setFullOrder(await getServiceRequestById(orderToCancel.id));
   } catch (error) {
     throw toCancelOrderError(error);
   }
@@ -100,16 +145,16 @@ export async function prepareCancelOrder(): Promise<void> {
  * of the original order. It is saved with the consultation's encounter.
  */
 export function createCancelOrderEntry(ctx: EncounterContext): BundleEntry[] {
-  const { medicationToStop, fullOrder, stopReason, note } =
-    useStopMedicationStore.getState();
+  const { orderToCancel, fullOrder, stopReason, note } =
+    useCancelOrderStore.getState();
   if (
-    medicationToStop?.resourceType !== 'ServiceRequest' ||
-    !medicationToStop.id ||
+    orderToCancel?.resourceType !== 'ServiceRequest' ||
+    !orderToCancel.id ||
     !stopReason
   ) {
     return [];
   }
-  if (fullOrder?.id !== medicationToStop.id) {
+  if (fullOrder?.id !== orderToCancel.id) {
     throw new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC);
   }
 

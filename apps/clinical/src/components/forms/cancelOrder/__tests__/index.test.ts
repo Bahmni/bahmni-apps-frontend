@@ -4,7 +4,7 @@ import {
   prepareCancelOrder,
 } from '../../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../../services/stopMedicationService';
-import { useStopMedicationStore } from '../../../../stores/stopMedicationsStore';
+import { useCancelOrderStore } from '../../../../stores/cancelOrderStore';
 import { getRegisteredInputControls } from '../../registry';
 
 jest.mock('@bahmni/services', () => ({
@@ -16,7 +16,7 @@ jest.mock('../../../../services/stopMedicationService', () => ({
   createStopMedicationEntry: jest.fn(),
 }));
 
-jest.mock('../StopMedicationForm', () => () => null);
+jest.mock('../CancelOrder', () => () => null);
 
 const mockDispatchAuditEvent = dispatchAuditEvent as jest.MockedFunction<
   typeof dispatchAuditEvent
@@ -25,7 +25,7 @@ const mockDispatchAuditEvent = dispatchAuditEvent as jest.MockedFunction<
 describe('stopMedications input control', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useStopMedicationStore.getState().reset();
+    useCancelOrderStore.getState().reset();
   });
 
   beforeAll(async () => {
@@ -45,8 +45,8 @@ describe('stopMedications input control', () => {
 
   it('reset() calls store reset', () => {
     getStopMedicationsControl()!.reset();
-    const state = useStopMedicationStore.getState();
-    expect(state.medicationToStop).toBeNull();
+    const state = useCancelOrderStore.getState();
+    expect(state.orderToCancel).toBeNull();
     expect(state.stopReason).toBeNull();
     expect(state.note).toBe('');
   });
@@ -56,7 +56,7 @@ describe('stopMedications input control', () => {
   });
 
   it('validate() returns false when mandatory fields are missing', () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -67,8 +67,8 @@ describe('stopMedications input control', () => {
   });
 
   it('validate() sets the date key and the generic reason key', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop({
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -79,13 +79,13 @@ describe('stopMedications input control', () => {
 
     getStopMedicationsControl()!.validate();
 
-    const { errors } = useStopMedicationStore.getState();
-    expect(errors.stopDate).toBe('STOP_MEDICATION_DATE_REQUIRED');
+    const { errors } = useCancelOrderStore.getState();
+    expect(errors.stopDate).toBe('CANCEL_ORDER_DATE_REQUIRED');
     expect(errors.stopReason).toBe('CANCEL_ORDER_REASON_REQUIRED');
   });
 
-  it('hasData() returns true when medicationToStop is set', () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+  it('hasData() returns true when orderToCancel is set', () => {
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -95,7 +95,7 @@ describe('stopMedications input control', () => {
     expect(getStopMedicationsControl()!.hasData()).toBe(true);
   });
 
-  it('hasData() returns false when medicationToStop is null', () => {
+  it('hasData() returns false when orderToCancel is null', () => {
     expect(getStopMedicationsControl()!.hasData()).toBe(false);
   });
 
@@ -148,7 +148,7 @@ describe('cancelOrder input control', () => {
 describe('cancelVaccination input control', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useStopMedicationStore.getState().reset();
+    useCancelOrderStore.getState().reset();
   });
 
   beforeAll(async () => {
@@ -166,7 +166,7 @@ describe('cancelVaccination input control', () => {
     expect(control!.key).toBe('cancelVaccination');
   });
 
-  it('reuses the StopMedicationForm component also used by the "stopMedications" entry', () => {
+  it('reuses the CancelOrder component also used by the "stopMedications" entry', () => {
     const controls = getRegisteredInputControls();
     const stopMedicationsControl = controls.find(
       (c) => c.key === 'stopMedications',
@@ -179,8 +179,8 @@ describe('cancelVaccination input control', () => {
 
   it('reset() calls the shared store reset', () => {
     getCancelVaccinationControl()!.reset();
-    const state = useStopMedicationStore.getState();
-    expect(state.medicationToStop).toBeNull();
+    const state = useCancelOrderStore.getState();
+    expect(state.orderToCancel).toBeNull();
     expect(state.stopReason).toBeNull();
     expect(state.note).toBe('');
   });
@@ -190,7 +190,7 @@ describe('cancelVaccination input control', () => {
   });
 
   it('validate() returns false when mandatory fields are missing', () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -201,8 +201,8 @@ describe('cancelVaccination input control', () => {
   });
 
   it('validate() sets the generic CANCEL_ORDER_REASON_REQUIRED key', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop({
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -213,12 +213,12 @@ describe('cancelVaccination input control', () => {
 
     getCancelVaccinationControl()!.validate();
 
-    const { errors } = useStopMedicationStore.getState();
+    const { errors } = useCancelOrderStore.getState();
     expect(errors.stopReason).toBe('CANCEL_ORDER_REASON_REQUIRED');
   });
 
-  it('hasData() returns true when medicationToStop is set', () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+  it('hasData() returns true when orderToCancel is set', () => {
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'med-1',
       status: 'active',
@@ -228,7 +228,7 @@ describe('cancelVaccination input control', () => {
     expect(getCancelVaccinationControl()!.hasData()).toBe(true);
   });
 
-  it('hasData() returns false when medicationToStop is null', () => {
+  it('hasData() returns false when orderToCancel is null', () => {
     expect(getCancelVaccinationControl()!.hasData()).toBe(false);
   });
 
@@ -245,7 +245,7 @@ describe('cancelVaccination input control', () => {
     );
     const cancelVaccinationControl = getCancelVaccinationControl();
 
-    useStopMedicationStore.getState().setMedicationToStop({
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'shared-med-1',
       status: 'active',

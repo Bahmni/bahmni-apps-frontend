@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
-import { useStopMedicationStore } from '../../../../stores/stopMedicationsStore';
-import StopMedicationForm from '../StopMedicationForm';
+import { useCancelOrderStore } from '../../../../stores/cancelOrderStore';
+import CancelOrder from '../CancelOrder';
 
 // Capture the onChange prop injected into the Dropdown so tests can invoke it
 // directly without relying on Carbon's internal DOM interactions.
@@ -22,7 +22,7 @@ jest.mock('@bahmni/design-system', () => {
       capturedDropdownProps = props;
       return (
         <div
-          data-testid="stop-medication-reason-dropdown"
+          data-testid="cancel-order-reason-dropdown"
           data-invalid={props.invalid ? 'true' : undefined}
         >
           {props.invalid && props.invalidText ? (
@@ -47,16 +47,17 @@ jest.mock('@tanstack/react-query', () => ({
   useQuery: jest.fn(),
 }));
 
-jest.mock('../../../../services/stopMedicationService', () => ({
+jest.mock('../../../../services/cancelOrderService', () => ({
   fetchStopReasons: jest.fn(),
+  getCancelOrderWarnings: jest.fn(),
 }));
 
-jest.mock('../../../../stores/stopMedicationsStore', () => ({
-  useStopMedicationStore: jest.fn(),
+jest.mock('../../../../stores/cancelOrderStore', () => ({
+  useCancelOrderStore: jest.fn(),
 }));
 
 // Prevent SCSS module resolution errors in jsdom
-jest.mock('../styles/StopMedicationForm.module.scss', () => ({}), {
+jest.mock('../styles/CancelOrder.module.scss', () => ({}), {
   virtual: true,
 });
 
@@ -96,7 +97,7 @@ function buildStoreMock(overrides: Record<string, unknown> = {}) {
     setStopDate: jest.fn(),
     setStopReason: jest.fn(),
     setNote: jest.fn(),
-    setMedicationToStop: jest.fn(),
+    setOrderToCancel: jest.fn(),
     setFieldConfig: jest.fn(),
     setInputControlKey: jest.fn(),
     ...overrides,
@@ -104,7 +105,7 @@ function buildStoreMock(overrides: Record<string, unknown> = {}) {
 }
 
 const mockUseQuery = jest.mocked(useQuery);
-const mockUseStopMedicationStore = jest.mocked(useStopMedicationStore);
+const mockUseCancelOrderStore = jest.mocked(useCancelOrderStore);
 
 const defaultQueryMock = ({ queryKey }: { queryKey: readonly unknown[] }) => {
   if (queryKey[0] === 'stopReasons') {
@@ -119,18 +120,16 @@ const defaultQueryMock = ({ queryKey }: { queryKey: readonly unknown[] }) => {
 
 const renderForm = (encounterSessionStartContext?: ConsultationEventPayload) =>
   render(
-    <StopMedicationForm
-      encounterSessionStartContext={encounterSessionStartContext}
-    />,
+    <CancelOrder encounterSessionStartContext={encounterSessionStartContext} />,
   );
 
-describe('StopMedicationForm', () => {
+describe('CancelOrder', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     capturedDropdownOnChange = null;
     capturedDropdownProps = null;
     mockUseQuery.mockImplementation(defaultQueryMock as any);
-    mockUseStopMedicationStore.mockReturnValue(makeStoreMock() as any);
+    mockUseCancelOrderStore.mockReturnValue(makeStoreMock() as any);
   });
 
   // 1. Returns null when no stopMedication in context
@@ -146,7 +145,7 @@ describe('StopMedicationForm', () => {
     });
 
     it('returns null when encounterSessionStartContext is not passed at all', () => {
-      const { container } = render(<StopMedicationForm />);
+      const { container } = render(<CancelOrder />);
       expect(container).toBeEmptyDOMElement();
     });
   });
@@ -175,9 +174,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-form-tile'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-form-tile')).toBeInTheDocument();
     });
   });
 
@@ -190,9 +187,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-date-input'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-date-input')).toBeInTheDocument();
     });
 
     it('renders the stop reason dropdown', async () => {
@@ -203,7 +198,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByTestId('stop-medication-reason-dropdown'),
+        screen.getByTestId('cancel-order-reason-dropdown'),
       ).toBeInTheDocument();
     });
 
@@ -218,7 +213,7 @@ describe('StopMedicationForm', () => {
         screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
       expect(
-        screen.queryByTestId('stop-medication-add-note-link'),
+        screen.queryByTestId('cancel-order-add-note-link'),
       ).not.toBeInTheDocument();
     });
 
@@ -229,18 +224,16 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-form-tile'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-form-tile')).toBeInTheDocument();
     });
   });
 
-  // 4. Calls setMedicationToStop when stopMedication is provided
-  describe('setMedicationToStop side effect', () => {
-    it('calls setMedicationToStop with the medication on mount', async () => {
-      const setMedicationToStop = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
-        makeStoreMock({ setMedicationToStop }) as any,
+  // 4. Calls setOrderToCancel when stopMedication is provided
+  describe('setOrderToCancel side effect', () => {
+    it('calls setOrderToCancel with the medication on mount', async () => {
+      const setOrderToCancel = jest.fn();
+      mockUseCancelOrderStore.mockReturnValue(
+        makeStoreMock({ setOrderToCancel }) as any,
       );
 
       await act(async () => {
@@ -249,34 +242,34 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(setMedicationToStop).toHaveBeenCalledWith(mockMedicationRequest);
-      expect(setMedicationToStop).toHaveBeenCalledTimes(1);
+      expect(setOrderToCancel).toHaveBeenCalledWith(mockMedicationRequest);
+      expect(setOrderToCancel).toHaveBeenCalledTimes(1);
     });
 
-    it('does not call setMedicationToStop when stopMedication is absent', async () => {
-      const setMedicationToStop = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
-        makeStoreMock({ setMedicationToStop }) as any,
+    it('does not call setOrderToCancel when stopMedication is absent', async () => {
+      const setOrderToCancel = jest.fn();
+      mockUseCancelOrderStore.mockReturnValue(
+        makeStoreMock({ setOrderToCancel }) as any,
       );
 
       await act(async () => {
         renderForm();
       });
 
-      expect(setMedicationToStop).not.toHaveBeenCalled();
+      expect(setOrderToCancel).not.toHaveBeenCalled();
     });
   });
 
   describe('setInputControlKey side effect', () => {
     it('calls setInputControlKey with inputControlConfig.type', async () => {
       const setInputControlKey = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setInputControlKey }) as any,
       );
 
       await act(async () => {
         render(
-          <StopMedicationForm
+          <CancelOrder
             encounterSessionStartContext={{
               action: { type: 'delete', resources: [mockMedicationRequest] },
             }}
@@ -290,7 +283,7 @@ describe('StopMedicationForm', () => {
 
     it('calls setInputControlKey with "stopMedications" when inputControlConfig is absent', async () => {
       const setInputControlKey = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setInputControlKey }) as any,
       );
 
@@ -308,7 +301,7 @@ describe('StopMedicationForm', () => {
   describe('stop reason dropdown onChange', () => {
     it('calls setStopReason with the selected reason display when a new item is chosen', async () => {
       const setStopReason = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setStopReason, stopReason: null }) as any,
       );
 
@@ -331,7 +324,7 @@ describe('StopMedicationForm', () => {
 
     it('calls setStopReason with null when selectedItem has no display', async () => {
       const setStopReason = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setStopReason, stopReason: null }) as any,
       );
 
@@ -352,7 +345,7 @@ describe('StopMedicationForm', () => {
     it('calls setStopReason(null) when the already-selected reason is chosen again', async () => {
       const setStopReason = jest.fn();
       // Simulate the store already having 'Adverse reaction' selected
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           setStopReason,
           stopReason: { uuid: 'reason-uuid-1', display: 'Adverse reaction' },
@@ -376,7 +369,7 @@ describe('StopMedicationForm', () => {
 
     it('calls setStopReason with the full object when a different item is selected', async () => {
       const setStopReason = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           setStopReason,
           stopReason: { uuid: 'reason-uuid-1', display: 'Adverse reaction' },
@@ -404,7 +397,7 @@ describe('StopMedicationForm', () => {
   describe('note textarea onChange', () => {
     it('calls setNote when the textarea value changes within the 100-char limit', async () => {
       const setNote = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setNote, note: 'existing' }) as any,
       );
 
@@ -427,7 +420,7 @@ describe('StopMedicationForm', () => {
   describe('note character limit', () => {
     it('does not call setNote when the new value exceeds 100 characters', async () => {
       const setNote = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setNote, note: 'existing' }) as any,
       );
 
@@ -448,7 +441,7 @@ describe('StopMedicationForm', () => {
 
     it('calls setNote when the new value is exactly 100 characters', async () => {
       const setNote = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setNote, note: 'existing' }) as any,
       );
 
@@ -471,7 +464,7 @@ describe('StopMedicationForm', () => {
   // 9. Note counter displays correct count
   describe('note character counter', () => {
     it('displays "0/100" when note is empty', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ note: '' }) as any,
       );
 
@@ -485,7 +478,7 @@ describe('StopMedicationForm', () => {
     });
 
     it('displays "5/100" when note has 5 characters', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ note: 'Hello' }) as any,
       );
 
@@ -499,7 +492,7 @@ describe('StopMedicationForm', () => {
     });
 
     it('displays "100/100" when note is at maximum length', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ note: 'A'.repeat(100) }) as any,
       );
 
@@ -522,9 +515,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-date-input'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-date-input')).toBeInTheDocument();
     });
 
     it('renders the date picker input with the placeholder "dd/mm/yyyy"', async () => {
@@ -534,7 +525,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      const input = screen.getByTestId('stop-medication-date-input');
+      const input = screen.getByTestId('cancel-order-date-input');
       expect(input).toHaveAttribute('placeholder', 'dd/mm/yyyy');
     });
   });
@@ -542,9 +533,9 @@ describe('StopMedicationForm', () => {
   // 11. Shows error text when errors.stopDate is set
   describe('stopDate error display', () => {
     it('shows the stopDate error text when errors.stopDate is set', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
-          errors: { stopDate: 'STOP_MEDICATION_DATE_REQUIRED' },
+          errors: { stopDate: 'CANCEL_ORDER_DATE_REQUIRED' },
         }) as any,
       );
 
@@ -557,7 +548,7 @@ describe('StopMedicationForm', () => {
       // The DatePickerInput renders invalidText when invalid is truthy.
       // Since t() is an identity function in tests, we check for the key.
       expect(
-        screen.getByText('STOP_MEDICATION_DATE_REQUIRED'),
+        screen.getByText('CANCEL_ORDER_DATE_REQUIRED'),
       ).toBeInTheDocument();
     });
 
@@ -569,7 +560,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByText('STOP_MEDICATION_DATE_REQUIRED'),
+        screen.queryByText('CANCEL_ORDER_DATE_REQUIRED'),
       ).not.toBeInTheDocument();
     });
   });
@@ -577,7 +568,7 @@ describe('StopMedicationForm', () => {
   // 12. Shows error text when errors.stopReason is set
   describe('stopReason error display', () => {
     it('shows the stopReason error text when errors.stopReason is set', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           errors: { stopReason: 'STOP_MEDICATION_REASON_REQUIRED' },
         }) as any,
@@ -611,7 +602,7 @@ describe('StopMedicationForm', () => {
   // 13. Hides stop date field when fieldConfig.stopDate.isVisible = false
   describe('fieldConfig.stopDate visibility', () => {
     it('does not render the stop date picker when isVisible is false', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           fieldConfig: {
             ...defaultFieldConfig,
@@ -627,7 +618,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByTestId('stop-medication-date-input'),
+        screen.queryByTestId('cancel-order-date-input'),
       ).not.toBeInTheDocument();
     });
 
@@ -638,16 +629,14 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-date-input'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-date-input')).toBeInTheDocument();
     });
   });
 
   // 14. Hides stop reason field when fieldConfig.stopReason.isVisible = false
   describe('fieldConfig.stopReason visibility', () => {
     it('does not render the stop reason dropdown when isVisible is false', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           fieldConfig: {
             ...defaultFieldConfig,
@@ -663,7 +652,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByTestId('stop-medication-reason-dropdown'),
+        screen.queryByTestId('cancel-order-reason-dropdown'),
       ).not.toBeInTheDocument();
     });
 
@@ -675,7 +664,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByTestId('stop-medication-reason-dropdown'),
+        screen.getByTestId('cancel-order-reason-dropdown'),
       ).toBeInTheDocument();
     });
   });
@@ -683,7 +672,7 @@ describe('StopMedicationForm', () => {
   // 15. Hides note field when fieldConfig.note.isVisible = false
   describe('fieldConfig.note visibility', () => {
     it('does not render the note textarea when isVisible is false', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           fieldConfig: {
             ...defaultFieldConfig,
@@ -704,7 +693,7 @@ describe('StopMedicationForm', () => {
     });
 
     it('does not render the note counter when note field is hidden', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           note: 'some text',
           fieldConfig: {
@@ -738,7 +727,7 @@ describe('StopMedicationForm', () => {
 
   // Additional: all three fields hidden simultaneously
   it('renders only the medication name and tile when all fields are hidden', async () => {
-    mockUseStopMedicationStore.mockReturnValue(
+    mockUseCancelOrderStore.mockReturnValue(
       makeStoreMock({
         fieldConfig: {
           stopDate: { isVisible: false },
@@ -756,10 +745,10 @@ describe('StopMedicationForm', () => {
 
     expect(screen.getByText('Aspirin 100 mg')).toBeInTheDocument();
     expect(
-      screen.queryByTestId('stop-medication-date-input'),
+      screen.queryByTestId('cancel-order-date-input'),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByTestId('stop-medication-reason-dropdown'),
+      screen.queryByTestId('cancel-order-reason-dropdown'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
@@ -771,7 +760,7 @@ describe('StopMedicationForm', () => {
   describe('setFieldConfig side effect', () => {
     it('calls setFieldConfig when medicationConfig provides stopMedicationFields', async () => {
       const setFieldConfig = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setFieldConfig }) as any,
       );
 
@@ -806,7 +795,7 @@ describe('StopMedicationForm', () => {
 
     it('does not call setFieldConfig when medicationConfig has no stopMedicationFields', async () => {
       const setFieldConfig = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setFieldConfig }) as any,
       );
 
@@ -856,7 +845,7 @@ describe('StopMedicationForm', () => {
 
       // The Dropdown is rendered — the items prop carries conceptReasons
       expect(
-        screen.getByTestId('stop-medication-reason-dropdown'),
+        screen.getByTestId('cancel-order-reason-dropdown'),
       ).toBeInTheDocument();
     });
 
@@ -882,7 +871,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.getByTestId('stop-medication-reason-dropdown'),
+        screen.getByTestId('cancel-order-reason-dropdown'),
       ).toBeInTheDocument();
     });
   });
@@ -890,7 +879,7 @@ describe('StopMedicationForm', () => {
   describe('note open and close', () => {
     it('shows the Add Note link, and clears the note, after the X is clicked', async () => {
       const setNote = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setNote, note: 'some note' }) as any,
       );
 
@@ -906,7 +895,7 @@ describe('StopMedicationForm', () => {
       fireEvent.click(screen.getByLabelText(/close/i));
 
       expect(
-        await screen.findByTestId('stop-medication-add-note-link'),
+        await screen.findByTestId('cancel-order-add-note-link'),
       ).toBeInTheDocument();
       expect(
         screen.queryByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
@@ -921,9 +910,7 @@ describe('StopMedicationForm', () => {
         });
       });
       fireEvent.click(screen.getByLabelText(/close/i));
-      fireEvent.click(
-        await screen.findByTestId('stop-medication-add-note-link'),
-      );
+      fireEvent.click(await screen.findByTestId('cancel-order-add-note-link'));
 
       expect(
         await screen.findByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
@@ -933,7 +920,7 @@ describe('StopMedicationForm', () => {
 
   describe('mandatory note behavior', () => {
     it('renders note textarea immediately when note is mandatory', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           fieldConfig: {
             ...defaultFieldConfig,
@@ -955,7 +942,7 @@ describe('StopMedicationForm', () => {
     });
 
     it('does not show Add Note link when note is mandatory', async () => {
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({
           fieldConfig: {
             ...defaultFieldConfig,
@@ -972,7 +959,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByTestId('stop-medication-add-note-link'),
+        screen.queryByTestId('cancel-order-add-note-link'),
       ).not.toBeInTheDocument();
     });
   });
@@ -985,7 +972,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(screen.getByTestId('stop-medication-date-input')).toHaveAttribute(
+      expect(screen.getByTestId('cancel-order-date-input')).toHaveAttribute(
         'placeholder',
         'dd/mm/yyyy',
       );
@@ -1000,7 +987,7 @@ describe('StopMedicationForm', () => {
 
       await act(async () => {
         render(
-          <StopMedicationForm
+          <CancelOrder
             encounterSessionStartContext={{
               action: { type: 'delete', resources: [mockMedicationRequest] },
             }}
@@ -1045,9 +1032,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(
-        screen.getByTestId('stop-medication-date-input'),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId('cancel-order-date-input')).toBeInTheDocument();
     });
   });
 
@@ -1055,7 +1040,7 @@ describe('StopMedicationForm', () => {
     it('re-renders cleanly when a different medication is passed', async () => {
       const { rerender } = await act(async () =>
         render(
-          <StopMedicationForm
+          <CancelOrder
             encounterSessionStartContext={{
               action: { type: 'delete', resources: [mockMedicationRequest] },
             }}
@@ -1071,7 +1056,7 @@ describe('StopMedicationForm', () => {
 
       await act(async () => {
         rerender(
-          <StopMedicationForm
+          <CancelOrder
             encounterSessionStartContext={{
               action: { type: 'delete', resources: [anotherMedication] },
             }}
@@ -1103,7 +1088,7 @@ describe('StopMedicationForm', () => {
       });
 
       const setNote = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setNote, note: 'some note' }) as any,
       );
 
@@ -1132,7 +1117,7 @@ describe('StopMedicationForm', () => {
 
     const renderCancelForm = () =>
       render(
-        <StopMedicationForm
+        <CancelOrder
           encounterSessionStartContext={{
             action: { type: 'delete', resources: [mockMedicationRequest] },
           }}
@@ -1140,12 +1125,14 @@ describe('StopMedicationForm', () => {
         />,
       );
 
-    it('renders the common CANCEL_ORDER_FORM_TITLE', async () => {
+    it('renders no title of its own, as the consultation pad shows it', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
-      expect(screen.getByText('CANCEL_ORDER_FORM_TITLE')).toBeInTheDocument();
+      expect(
+        screen.queryByText('CANCEL_ORDER_FORM_TITLE'),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByText('CANCEL_VACCINATION_FORM_TITLE'),
       ).not.toBeInTheDocument();
@@ -1157,7 +1144,7 @@ describe('StopMedicationForm', () => {
       });
 
       expect(
-        screen.queryByTestId('stop-medication-date-input'),
+        screen.queryByTestId('cancel-order-date-input'),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByText('CANCEL_ORDER_DATE_LABEL'),
@@ -1171,13 +1158,13 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      expect(screen.getByTestId('stop-medication-date-input')).toBeEnabled();
+      expect(screen.getByTestId('cancel-order-date-input')).toBeEnabled();
       expect(screen.getByText('CANCEL_ORDER_DATE_LABEL')).toBeInTheDocument();
     });
 
     it('does not set a stop date on mount in cancel vaccination mode', async () => {
       const setStopDate = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setStopDate }) as any,
       );
 
@@ -1190,7 +1177,7 @@ describe('StopMedicationForm', () => {
 
     it('does not refresh stopDate on mount in stop-medication mode', async () => {
       const setStopDate = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ setStopDate }) as any,
       );
 
@@ -1222,7 +1209,7 @@ describe('StopMedicationForm', () => {
       fireEvent.click(screen.getByLabelText(/close/i));
 
       expect(
-        await screen.findByTestId('stop-medication-add-note-link'),
+        await screen.findByTestId('cancel-order-add-note-link'),
       ).toHaveTextContent('CANCEL_ORDER_ADD_NOTE');
     });
 
@@ -1231,18 +1218,16 @@ describe('StopMedicationForm', () => {
         renderCancelForm();
       });
 
+      expect(screen.getByTestId('cancel-order-form-tile')).toBeInTheDocument();
       expect(
-        screen.getByTestId('stop-medication-form-tile'),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByTestId('stop-medication-date-picker'),
+        screen.queryByTestId('cancel-order-date-picker'),
       ).not.toBeInTheDocument();
     });
 
     it("initializes DatePicker ref with store's stopDate in stop-medication mode", async () => {
       const customDate = new Date('2025-06-15');
       const setStopDate = jest.fn();
-      mockUseStopMedicationStore.mockReturnValue(
+      mockUseCancelOrderStore.mockReturnValue(
         makeStoreMock({ stopDate: customDate, setStopDate }) as any,
       );
 
@@ -1252,7 +1237,7 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      const dateInput = screen.getByTestId('stop-medication-date-input');
+      const dateInput = screen.getByTestId('cancel-order-date-input');
       expect(dateInput).toBeInTheDocument();
       expect(dateInput).not.toBeDisabled();
 

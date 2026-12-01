@@ -9,10 +9,10 @@ import {
   prepareCancelOrder,
 } from '../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../services/stopMedicationService';
-import { useStopMedicationStore } from '../../../stores/stopMedicationsStore';
+import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
 import type { SubmissionResult } from '../models';
 import { registerInputControl } from '../registry';
-import StopMedicationForm from './StopMedicationForm';
+import CancelOrder from './CancelOrder';
 
 const dispatchStopMedicationAuditEvent = (result: SubmissionResult) => {
   dispatchAuditEvent({
@@ -27,11 +27,11 @@ registerInputControl({
   key: 'stopMedications',
   handledActionTypes: ['delete'],
   handledResourceTypes: ['MedicationRequest'],
-  component: StopMedicationForm,
-  reset: () => useStopMedicationStore.getState().reset(),
-  validate: () => useStopMedicationStore.getState().validate(),
-  hasData: () => useStopMedicationStore.getState().hasData(),
-  subscribe: (cb) => useStopMedicationStore.subscribe(cb),
+  component: CancelOrder,
+  reset: () => useCancelOrderStore.getState().reset(),
+  validate: () => useCancelOrderStore.getState().validate(),
+  hasData: () => useCancelOrderStore.getState().hasData(),
+  subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   createBundleEntries: createStopMedicationEntry,
   onSubmitSuccess: dispatchStopMedicationAuditEvent,
 });
@@ -40,11 +40,11 @@ registerInputControl({
   key: 'cancelVaccination',
   handledActionTypes: ['delete'],
   handledResourceTypes: ['MedicationRequest'],
-  component: StopMedicationForm,
-  reset: () => useStopMedicationStore.getState().reset(),
-  validate: () => useStopMedicationStore.getState().validate(),
-  hasData: () => useStopMedicationStore.getState().hasData(),
-  subscribe: (cb) => useStopMedicationStore.subscribe(cb),
+  component: CancelOrder,
+  reset: () => useCancelOrderStore.getState().reset(),
+  validate: () => useCancelOrderStore.getState().validate(),
+  hasData: () => useCancelOrderStore.getState().hasData(),
+  subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   createBundleEntries: createStopMedicationEntry,
   onSubmitSuccess: dispatchStopMedicationAuditEvent,
 });
@@ -55,11 +55,11 @@ registerInputControl({
   key: CANCEL_ORDER_INPUT_CONTROL_KEY,
   handledActionTypes: ['delete'],
   handledResourceTypes: ['ServiceRequest'],
-  component: StopMedicationForm,
-  reset: () => useStopMedicationStore.getState().reset(),
-  validate: () => useStopMedicationStore.getState().validate(),
-  hasData: () => useStopMedicationStore.getState().hasData(),
-  subscribe: (cb) => useStopMedicationStore.subscribe(cb),
+  component: CancelOrder,
+  reset: () => useCancelOrderStore.getState().reset(),
+  validate: () => useCancelOrderStore.getState().validate(),
+  hasData: () => useCancelOrderStore.getState().hasData(),
+  subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   prepareBundleEntries: prepareCancelOrder,
   createBundleEntries: createCancelOrderEntry,
 });

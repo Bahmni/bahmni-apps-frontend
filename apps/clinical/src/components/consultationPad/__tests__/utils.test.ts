@@ -3,7 +3,7 @@ import type { ConsultationPad } from '../../../providers/clinicalConfig/models';
 import {
   useServiceRequestStore,
   useObservationFormsStore,
-  useStopMedicationStore,
+  useCancelOrderStore,
 } from '../../../stores';
 import type { InputControl } from '../../forms';
 import {
@@ -56,15 +56,15 @@ jest.mock('../../forms/registry', () => ({
   getRegisteredInputControls: jest.fn(() => mockStubs),
 }));
 
-const mockStopMedicationState = (medicationToStop: unknown = null) => {
-  (useStopMedicationStore as unknown as { getState: jest.Mock }).getState = jest
+const mockCancelOrderState = (orderToCancel: unknown = null) => {
+  (useCancelOrderStore as unknown as { getState: jest.Mock }).getState = jest
     .fn()
-    .mockReturnValue({ medicationToStop });
+    .mockReturnValue({ orderToCancel });
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockStopMedicationState();
+  mockCancelOrderState();
   (useServiceRequestStore as unknown as { getState: jest.Mock }).getState = jest
     .fn()
     .mockReturnValue({ selectedServiceRequests: new Map() });
@@ -350,7 +350,7 @@ describe('captureUpdatedResources', () => {
       });
 
     it("flags its table's category so that table refreshes", () => {
-      mockStopMedicationState(cancelledOrder);
+      mockCancelOrderState(cancelledOrder);
 
       const result = captureUpdatedResources([cancelOrderEntry(true)]);
 
@@ -358,7 +358,7 @@ describe('captureUpdatedResources', () => {
     });
 
     it('does not flag medications', () => {
-      mockStopMedicationState(cancelledOrder);
+      mockCancelOrderState(cancelledOrder);
 
       expect(
         captureUpdatedResources([cancelOrderEntry(true)]).medications,
@@ -366,7 +366,7 @@ describe('captureUpdatedResources', () => {
     });
 
     it('flags no category when the cancel control has no data', () => {
-      mockStopMedicationState(cancelledOrder);
+      mockCancelOrderState(cancelledOrder);
 
       expect(
         captureUpdatedResources([cancelOrderEntry(false)]).serviceRequests,
@@ -374,7 +374,7 @@ describe('captureUpdatedResources', () => {
     });
 
     it('flags no category when the order has none', () => {
-      mockStopMedicationState({ resourceType: 'ServiceRequest', id: 'o-2' });
+      mockCancelOrderState({ resourceType: 'ServiceRequest', id: 'o-2' });
 
       expect(
         captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,
@@ -382,7 +382,7 @@ describe('captureUpdatedResources', () => {
     });
 
     it('flags no category when the stored resource is a medication', () => {
-      mockStopMedicationState({ resourceType: 'MedicationRequest', id: 'm-1' });
+      mockCancelOrderState({ resourceType: 'MedicationRequest', id: 'm-1' });
 
       expect(
         captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,

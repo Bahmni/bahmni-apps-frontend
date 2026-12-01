@@ -7,7 +7,7 @@ import type { Encounter } from 'fhir/r4';
 import { extractId } from '../../../../../packages/bahmni-widgets/src/utils/Observations';
 import type { ConsultationPad } from '../../providers/clinicalConfig/models';
 import {
-  useStopMedicationStore,
+  useCancelOrderStore,
   useObservationFormsStore,
   useServiceRequestStore,
 } from '../../stores';
@@ -209,7 +209,7 @@ export function captureUpdatedResources(entries: InputControl[]) {
     entries.find((e) => e.key === key)?.hasData() ?? false;
 
   // A cancelled order belongs to the category of the table that showed it.
-  const orderToCancel = useStopMedicationStore.getState().medicationToStop;
+  const orderToCancel = useCancelOrderStore.getState().orderToCancel;
   const cancelledOrderCategory =
     hasData('cancelOrder') && orderToCancel?.resourceType === 'ServiceRequest'
       ? orderToCancel.category?.[0]?.text?.toLowerCase()

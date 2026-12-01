@@ -1,14 +1,16 @@
 import {
+  get,
   getActiveLinkedServiceRequests,
   getServiceRequestById,
   getTasks,
 } from '@bahmni/services';
-import type { ServiceRequest } from 'fhir/r4';
+import type { Bundle, ServiceRequest, ValueSet } from 'fhir/r4';
 import type { EncounterContext } from '../../components/forms/models';
-import { useStopMedicationStore } from '../../stores/stopMedicationsStore';
+import { useCancelOrderStore } from '../../stores/cancelOrderStore';
 import {
   CANCEL_ORDER_ERROR_KEYS,
   createCancelOrderEntry,
+  fetchStopReasons,
   getCancelOrderWarnings,
   prepareCancelOrder,
   toCancelOrderError,
@@ -16,11 +18,13 @@ import {
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
+  get: jest.fn(),
   getActiveLinkedServiceRequests: jest.fn(),
   getServiceRequestById: jest.fn(),
   getTasks: jest.fn(),
 }));
 
+const mockGet = get as jest.MockedFunction<typeof get>;
 const mockGetOrder = getServiceRequestById as jest.Mock;
 const mockLinkedOrders = getActiveLinkedServiceRequests as jest.Mock;
 const mockGetTasks = getTasks as jest.Mock;
@@ -223,19 +227,19 @@ describe('createCancelOrderEntry', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useStopMedicationStore.getState().reset();
+    useCancelOrderStore.getState().reset();
   });
 
   it('adds nothing without a reason', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setFullOrder(fetchedOrder);
 
     expect(createCancelOrderEntry(ctx)).toEqual([]);
   });
 
   it('adds nothing without an order', () => {
-    useStopMedicationStore
+    useCancelOrderStore
       .getState()
       .setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
 
@@ -243,8 +247,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('adds nothing when the order to stop is not a ServiceRequest', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop({
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'm-1',
       status: 'active',
@@ -257,8 +261,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('fails when the order was not fetched first', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
 
     expect(() => createCancelOrderEntry(ctx)).toThrow(
@@ -267,8 +271,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('fails when the fetched order is a different order', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setFullOrder({ ...fetchedOrder, id: 'o-2' });
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
 
@@ -278,8 +282,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('builds a POST ServiceRequest that replaces the order, with the reason and note', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setFullOrder(fetchedOrder);
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
     store.setNote(' ordered twice ');
@@ -316,8 +320,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('leaves the note out when it is blank', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setFullOrder(fetchedOrder);
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
     store.setNote('   ');
@@ -328,8 +332,8 @@ describe('createCancelOrderEntry', () => {
   });
 
   it('points at an existing encounter when the consultation continues one', () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(tableOrder);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(tableOrder);
     store.setFullOrder(fetchedOrder);
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
 
@@ -347,7 +351,7 @@ describe('createCancelOrderEntry', () => {
 describe('prepareCancelOrder', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useStopMedicationStore.getState().reset();
+    useCancelOrderStore.getState().reset();
   });
 
   // What the orders table puts in the store: display text only, no usable code.
@@ -372,33 +376,33 @@ describe('prepareCancelOrder', () => {
   };
 
   it('fetches the order into fullOrder', async () => {
-    useStopMedicationStore.getState().setMedicationToStop(order);
+    useCancelOrderStore.getState().setOrderToCancel(order);
     mockGetOrder.mockResolvedValue(fetched);
 
     await prepareCancelOrder();
 
     expect(mockGetOrder).toHaveBeenCalledWith('o-1');
-    expect(useStopMedicationStore.getState().fullOrder).toEqual(fetched);
+    expect(useCancelOrderStore.getState().fullOrder).toEqual(fetched);
   });
 
   it('leaves the order from the table, and its category, untouched', async () => {
-    useStopMedicationStore.getState().setMedicationToStop(order);
+    useCancelOrderStore.getState().setOrderToCancel(order);
     mockGetOrder.mockResolvedValue(fetched);
 
     await prepareCancelOrder();
 
-    expect(useStopMedicationStore.getState().medicationToStop).toBe(order);
+    expect(useCancelOrderStore.getState().orderToCancel).toBe(order);
   });
 
   it('clears an order fetched earlier before fetching again', async () => {
-    const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(order);
+    const store = useCancelOrderStore.getState();
+    store.setOrderToCancel(order);
     store.setFullOrder({ ...fetched, id: 'old-order' });
     mockGetOrder.mockRejectedValue(new Error('boom'));
 
     await expect(prepareCancelOrder()).rejects.toThrow();
 
-    expect(useStopMedicationStore.getState().fullOrder).toBeNull();
+    expect(useCancelOrderStore.getState().fullOrder).toBeNull();
   });
 
   it('does not fetch when there is no order to cancel', async () => {
@@ -408,7 +412,7 @@ describe('prepareCancelOrder', () => {
   });
 
   it('does not fetch a medication order', async () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'MedicationRequest',
       id: 'm-1',
       status: 'active',
@@ -422,7 +426,7 @@ describe('prepareCancelOrder', () => {
   });
 
   it('turns a failed fetch into a translated error', async () => {
-    useStopMedicationStore.getState().setMedicationToStop({
+    useCancelOrderStore.getState().setOrderToCancel({
       resourceType: 'ServiceRequest',
       id: 'o-1',
       status: 'active',
@@ -434,5 +438,140 @@ describe('prepareCancelOrder', () => {
     await expect(prepareCancelOrder()).rejects.toThrow(
       CANCEL_ORDER_ERROR_KEYS.GENERIC,
     );
+  });
+});
+
+describe('fetchStopReasons', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should return stop reasons from ValueSet expand', async () => {
+    const searchBundle: Bundle = {
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [
+        {
+          resource: {
+            resourceType: 'ValueSet',
+            id: 'vs-uuid-1',
+            status: 'active',
+          } as ValueSet,
+        },
+      ],
+    };
+    const expandedValueSet: ValueSet = {
+      resourceType: 'ValueSet',
+      id: 'vs-uuid-1',
+      status: 'active',
+      expansion: {
+        timestamp: '2025-01-01',
+        contains: [
+          { code: 'reason-1', display: 'Adverse reaction' },
+          { code: 'reason-2', display: 'Patient request' },
+        ],
+      },
+    };
+    mockGet
+      .mockResolvedValueOnce(searchBundle)
+      .mockResolvedValueOnce(expandedValueSet);
+
+    const result = await fetchStopReasons('Stopped Order Reason');
+
+    expect(result).toEqual([
+      { uuid: 'reason-1', display: 'Adverse reaction' },
+      { uuid: 'reason-2', display: 'Patient request' },
+    ]);
+    expect(mockGet).toHaveBeenCalledWith(
+      '/openmrs/ws/fhir2/R4/ValueSet?title=Stopped%20Order%20Reason',
+    );
+  });
+
+  it('should use custom concept set name when provided', async () => {
+    mockGet.mockResolvedValueOnce({
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [],
+    });
+
+    await fetchStopReasons('Custom Stop Reasons');
+
+    expect(mockGet).toHaveBeenCalledWith(
+      expect.stringContaining(encodeURIComponent('Custom Stop Reasons')),
+    );
+  });
+
+  it('should skip title search and call expand directly when a UUID is provided', async () => {
+    const uuid = 'd7380c43-5e07-11ef-8f7c-0242ac120002';
+    const expandedValueSet: ValueSet = {
+      resourceType: 'ValueSet',
+      id: uuid,
+      status: 'active',
+      expansion: {
+        timestamp: '2025-01-01',
+        contains: [{ code: 'r1', display: 'Reason One' }],
+      },
+    };
+    mockGet.mockResolvedValueOnce(expandedValueSet);
+
+    const result = await fetchStopReasons(uuid);
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet).toHaveBeenCalledWith(
+      expect.stringContaining(`/${uuid}/$expand`),
+    );
+    expect(result).toEqual([{ uuid: 'r1', display: 'Reason One' }]);
+  });
+
+  it('should return empty array when ValueSet not found', async () => {
+    mockGet.mockResolvedValueOnce({
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [],
+    });
+    expect(await fetchStopReasons('Stopped Order Reason')).toEqual([]);
+  });
+
+  it('should return empty array on API error', async () => {
+    mockGet.mockRejectedValueOnce(new Error('Network error'));
+    expect(await fetchStopReasons('Stopped Order Reason')).toEqual([]);
+  });
+
+  it('should return uuid="" and display="" for entries with null code and null display', async () => {
+    const searchBundle: Bundle = {
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [
+        {
+          resource: {
+            resourceType: 'ValueSet',
+            id: 'vs-uuid-null',
+            status: 'active',
+          } as ValueSet,
+        },
+      ],
+    };
+    const expandedValueSet: ValueSet = {
+      resourceType: 'ValueSet',
+      id: 'vs-uuid-null',
+      status: 'active',
+      expansion: {
+        timestamp: '2025-01-01',
+        contains: [
+          { code: undefined, display: undefined },
+          { code: 'reason-3', display: 'Valid Reason' },
+        ],
+      },
+    };
+    mockGet
+      .mockResolvedValueOnce(searchBundle)
+      .mockResolvedValueOnce(expandedValueSet);
+
+    const result = await fetchStopReasons();
+
+    expect(result).toEqual([
+      { uuid: '', display: '' },
+      { uuid: 'reason-3', display: 'Valid Reason' },
+    ]);
   });
 });

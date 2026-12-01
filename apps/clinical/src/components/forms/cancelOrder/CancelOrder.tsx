@@ -23,23 +23,23 @@ import {
   MedicationJSONConfig,
 } from '../../../models/medicationConfig';
 import type { InputControl as ClinicalInputControlConfig } from '../../../providers/clinicalConfig/models';
-import { getCancelOrderWarnings } from '../../../services/cancelOrderService';
 import {
   fetchStopReasons,
+  getCancelOrderWarnings,
   StopReason,
-} from '../../../services/stopMedicationService';
-import { useStopMedicationStore } from '../../../stores/stopMedicationsStore';
+} from '../../../services/cancelOrderService';
+import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
 import { MEDICATIONS_CONFIG_URL } from '../medicationRequest/constants';
 import medicationConfigSchema from '../medicationRequest/schema.json';
 import StopReasonAndNote from './StopReasonAndNote';
-import styles from './styles/StopMedicationForm.module.scss';
+import styles from './styles/CancelOrder.module.scss';
 
-interface StopMedicationFormProps {
+interface CancelOrderProps {
   encounterSessionStartContext?: ConsultationEventPayload;
   inputControlConfig?: ClinicalInputControlConfig;
 }
 
-const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
+const CancelOrder: React.FC<CancelOrderProps> = React.memo(
   ({ encounterSessionStartContext, inputControlConfig }) => {
     const { t } = useTranslation();
     const order =
@@ -57,10 +57,10 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       errors,
       fieldConfig,
       setStopDate,
-      setMedicationToStop,
+      setOrderToCancel,
       setFieldConfig,
       setInputControlKey,
-    } = useStopMedicationStore();
+    } = useCancelOrderStore();
 
     // Stable ref for the DatePicker `value` prop — prevents the controlled-value cycle
     // where Carbon calls fp.setDate(value) on every Zustand update and clears the input
@@ -108,9 +108,9 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
 
     useEffect(() => {
       if (order) {
-        setMedicationToStop(order);
+        setOrderToCancel(order);
       }
-    }, [order, setMedicationToStop]);
+    }, [order, setOrderToCancel]);
 
     useEffect(() => {
       setInputControlKey(controlType);
@@ -184,7 +184,7 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
     }
 
     return (
-      <div data-testid="stop-medication-form-tile">
+      <div data-testid="cancel-order-form-tile">
         <Grid condensed={false}>
           <Column sm={4} md={8} lg={16} className={styles.orderColumn}>
             <div className={styles.orderCard}>
@@ -232,7 +232,7 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
               <DatePicker
                 key={orderDates?.effectiveStartDate ?? 'pending'}
                 datePickerType="single"
-                data-testid="stop-medication-date-picker"
+                data-testid="cancel-order-date-picker"
                 value={initialStopDateRef.current}
                 minDate={minStopDate}
                 maxDate={maxStopDate}
@@ -243,8 +243,8 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
                 }}
               >
                 <DatePickerInput
-                  id="stop-medication-date"
-                  data-testid="stop-medication-date-input"
+                  id="cancel-order-date"
+                  data-testid="cancel-order-date-input"
                   labelText={t('CANCEL_ORDER_DATE_LABEL')}
                   placeholder="dd/mm/yyyy"
                   size="sm"
@@ -262,6 +262,6 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
   },
 );
 
-StopMedicationForm.displayName = 'StopMedicationForm';
+CancelOrder.displayName = 'CancelOrder';
 
-export default StopMedicationForm;
+export default CancelOrder;

@@ -2,9 +2,9 @@ import { Column, Dropdown, Link, TextAreaWClose } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import React, { useState } from 'react';
 
-import type { StopReason } from '../../../services/stopMedicationService';
-import { useStopMedicationStore } from '../../../stores/stopMedicationsStore';
-import styles from './styles/StopMedicationForm.module.scss';
+import type { StopReason } from '../../../services/cancelOrderService';
+import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
+import styles from './styles/CancelOrder.module.scss';
 
 const NOTE_MAX_LENGTH = 100;
 
@@ -19,7 +19,7 @@ interface StopReasonAndNoteProps {
 const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
   const { t } = useTranslation();
   const { stopReason, note, errors, fieldConfig, setStopReason, setNote } =
-    useStopMedicationStore();
+    useCancelOrderStore();
 
   const [hasNote, setHasNote] = useState(true);
 
@@ -31,8 +31,8 @@ const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
       {isStopReasonVisible && (
         <Column sm={2} md={4} lg={8} className={styles.column}>
           <Dropdown
-            id="stop-medication-reason"
-            data-testid="stop-medication-reason-dropdown"
+            id="cancel-order-reason"
+            data-testid="cancel-order-reason-dropdown"
             titleText={t('CANCEL_ORDER_REASON_LABEL')}
             label={t('CANCEL_ORDER_REASON_LABEL')}
             items={reasons}
@@ -64,7 +64,7 @@ const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
           {!hasNote && (
             <Link
               href="#"
-              data-testid="stop-medication-add-note-link"
+              data-testid="cancel-order-add-note-link"
               onClick={(e: React.MouseEvent) => {
                 e.preventDefault();
                 setHasNote(true);
@@ -75,8 +75,8 @@ const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
           )}
           {hasNote && (
             <TextAreaWClose
-              id="stop-medication-note"
-              data-testid="stop-medication-note"
+              id="cancel-order-note"
+              data-testid="cancel-order-note"
               labelText={t('CANCEL_ORDER_NOTE_LABEL')}
               placeholder={t('CANCEL_ORDER_NOTE_PLACEHOLDER')}
               value={note}
