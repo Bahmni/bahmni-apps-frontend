@@ -10,6 +10,7 @@ const getDefaultBranding = (): LoginBranding => ({
   showHeaderText: false,
   showTitleText: false,
   helpLinkUrl: undefined,
+  adminLinkUrl: undefined,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -19,7 +20,7 @@ const toNonEmptyString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;
 
 const WEB_PROTOCOLS = ['http:', 'https:'];
-// A help link may also point at a person rather than a page.
+// The help and admin links may also point at a person rather than a page.
 const HELP_LINK_PROTOCOLS = [...WEB_PROTOCOLS, 'mailto:', 'tel:'];
 
 // Resolving against a throwaway base gives relative and protocol-relative
@@ -50,9 +51,10 @@ const toSafeUrl = (
 
 /**
  * Reads the login page branding from the v2 whiteLabel.json, which keeps the
- * legacy shape: `loginPage.{logo,bottomLogos,showHeaderText,showTitleText}`
- * and `helpLink.url`. Logo and help link values are only used when they are
- * relative or http(s) URLs (the help link may also be mailto: or tel:).
+ * legacy shape (`loginPage.{logo,bottomLogos,showHeaderText,showTitleText}` and
+ * `helpLink.url`, the Help Guide) and adds `adminLink.url`. Logo values are only
+ * used when they are relative or http(s) URLs; the two links may also be
+ * mailto: or tel:.
  *
  * Branding is cosmetic, so this never rejects: a missing file (404), a network
  * error, a body that is not a JSON object (a proxy may answer a missing file
@@ -73,6 +75,7 @@ export const getLoginBranding = async (): Promise<LoginBranding> => {
 
   const loginPage = isRecord(config.loginPage) ? config.loginPage : {};
   const helpLink = isRecord(config.helpLink) ? config.helpLink : {};
+  const adminLink = isRecord(config.adminLink) ? config.adminLink : {};
 
   return {
     logo: toSafeUrl(loginPage.logo),
@@ -84,5 +87,6 @@ export const getLoginBranding = async (): Promise<LoginBranding> => {
     showHeaderText: loginPage.showHeaderText === true,
     showTitleText: loginPage.showTitleText === true,
     helpLinkUrl: toSafeUrl(helpLink.url, HELP_LINK_PROTOCOLS),
+    adminLinkUrl: toSafeUrl(adminLink.url, HELP_LINK_PROTOCOLS),
   };
 };

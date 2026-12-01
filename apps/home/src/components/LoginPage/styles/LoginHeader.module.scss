@@ -7,10 +7,10 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  min-block-size: $spacing-10;
-  padding: $spacing-04 $spacing-07;
+  min-block-size: $spacing-12;
+  padding: $spacing-04 $spacing-10;
   background-color: $background;
-  border-block-start: $spacing-01 solid $background-brand;
+  border-block-start: $spacing-02 solid $background-brand;
 
   @include breakpoint-down(md) {
     padding-inline: $spacing-05;
@@ -20,24 +20,24 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: $spacing-05;
+  gap: $spacing-06;
   min-inline-size: 0;
 }
 
-// The logo asset is 400px wide (about twice its displayed width) to stay sharp
-// on high-density screens.
+// The logo asset is wider than it is displayed, to stay sharp on high-density
+// screens.
 .logo {
-  block-size: $spacing-08;
+  block-size: 2.8125rem;
   inline-size: auto;
   max-inline-size: 100%;
   flex-shrink: 0;
 }
 
 .divider {
-  align-self: stretch;
+  align-self: center;
   inline-size: 1px;
-  margin-block: $spacing-02;
-  background-color: $border-subtle-01;
+  block-size: $spacing-06;
+  background-color: $border-subtle-00;
 
   @include breakpoint-down(md) {
     display: none;

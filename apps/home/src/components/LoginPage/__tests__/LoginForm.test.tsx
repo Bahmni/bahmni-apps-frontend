@@ -2,21 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginForm, type LoginFormProps } from '../LoginForm';
 
-jest.mock('@bahmni/services', () => ({
-  ...jest.requireActual('@bahmni/services'),
-  formatBrowserDateTimeWithZone: () =>
-    '6/15/2026, 10:00:00 AM Coordinated Universal Time',
-}));
-
 const renderForm = (props: Partial<LoginFormProps> = {}) => {
   const onSubmit = jest.fn();
   const view = render(
-    <LoginForm
-      onSubmit={onSubmit}
-      error={null}
-      timeZoneMismatch={null}
-      {...props}
-    />,
+    <LoginForm onSubmit={onSubmit} error={null} {...props} />,
   );
   return { onSubmit, ...view };
 };
@@ -185,26 +174,42 @@ describe('LoginForm', () => {
     });
   });
 
+  describe('error message placement', () => {
+    it('shows the message between the password field and the button', () => {
+      renderForm({ error: 'invalidCredentials' });
+
+      const message = screen.getByTestId('login-error-message');
+      expect(
+        passwordField().compareDocumentPosition(message) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        message.compareDocumentPosition(submit()) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('hides the failed-login message while a required message is shown', async () => {
+      renderForm({ error: 'invalidCredentials' });
+      const user = userEvent.setup();
+
+      await user.click(submit());
+
+      expect(screen.getByText('Username is required')).toBeInTheDocument();
+      expect(screen.queryByTestId('login-error-message')).toBeNull();
+    });
+  });
+
   describe('focus after a failed login', () => {
     it.each(['invalidCredentials', 'generic'] as const)(
       'moves focus to the username field when the error is %s',
       (error) => {
         const { rerender } = render(
-          <LoginForm
-            onSubmit={jest.fn()}
-            error={null}
-            timeZoneMismatch={null}
-          />,
+          <LoginForm onSubmit={jest.fn()} error={null} />,
         );
         passwordField().focus();
 
-        rerender(
-          <LoginForm
-            onSubmit={jest.fn()}
-            error={error}
-            timeZoneMismatch={null}
-          />,
-        );
+        rerender(<LoginForm onSubmit={jest.fn()} error={error} />);
 
         expect(usernameField()).toHaveFocus();
       },
@@ -212,13 +217,11 @@ describe('LoginForm', () => {
 
     it('does not steal focus while there is no error', () => {
       const { rerender } = render(
-        <LoginForm onSubmit={jest.fn()} error={null} timeZoneMismatch={null} />,
+        <LoginForm onSubmit={jest.fn()} error={null} />,
       );
       passwordField().focus();
 
-      rerender(
-        <LoginForm onSubmit={jest.fn()} error={null} timeZoneMismatch={null} />,
-      );
+      rerender(<LoginForm onSubmit={jest.fn()} error={null} />);
 
       expect(passwordField()).toHaveFocus();
     });
@@ -233,30 +236,6 @@ describe('LoginForm', () => {
       );
       expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
-    });
-  });
-
-  describe('time zone warning', () => {
-    it('shows a short warning with both times', () => {
-      renderForm({
-        timeZoneMismatch: {
-          serverTime: '06/15/26 03:30:00 PM IST',
-          serverOffsetMinutes: 330,
-        },
-      });
-
-      expect(screen.getByText('Time zone mismatch')).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          'The server time is 06/15/26 03:30:00 PM IST, but your browser time is 6/15/2026, 10:00:00 AM Coordinated Universal Time. Dates and reports may be wrong. Please contact your administrator.',
-        ),
-      ).toBeInTheDocument();
-    });
-
-    it('shows nothing when the clocks agree', () => {
-      renderForm({ timeZoneMismatch: null });
-
-      expect(screen.queryByTestId('login-timezone-warning')).toBeNull();
     });
   });
 });

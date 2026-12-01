@@ -29,6 +29,7 @@ const DEFAULT_BRANDING = {
   showHeaderText: false,
   showTitleText: false,
   helpLinkUrl: undefined,
+  adminLinkUrl: undefined,
 };
 
 // Rendered inside act so the page's mount-time lookups settle before the test
@@ -96,7 +97,7 @@ describe('LoginPage', () => {
       expect(screen.queryByTestId('login-spinner')).toBeNull();
     });
 
-    it('keeps the header, help line and footer visible while checking', async () => {
+    it('keeps the header and footer visible while checking', async () => {
       (isSessionAuthenticated as jest.Mock).mockReturnValue(
         new Promise(() => undefined),
       );
@@ -104,7 +105,6 @@ describe('LoginPage', () => {
       await renderPage();
 
       expect(screen.getByRole('banner')).toBeInTheDocument();
-      expect(screen.getByText(/Need help logging in\?/)).toBeInTheDocument();
       expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
 
@@ -277,29 +277,25 @@ describe('LoginPage', () => {
       );
     });
 
-    it('shows the contact line as plain text when no help link is configured', async () => {
+    it('hides the help section when no help or admin link is configured', async () => {
       await renderPage();
       await waitForForm();
 
-      expect(
-        screen.getByText(/Need help logging in\? Contact your administrator\./),
-      ).toBeInTheDocument();
-      expect(screen.queryByTestId('login-help-link')).toBeNull();
+      expect(screen.queryByTestId('login-help')).toBeNull();
     });
 
-    it('turns the contact line into a link when a help link is configured', async () => {
+    it('shows the help section with the configured links', async () => {
       (getLoginBranding as jest.Mock).mockResolvedValue({
         ...DEFAULT_BRANDING,
         helpLinkUrl: 'https://help.example.org',
+        adminLinkUrl: 'mailto:admin@example.org',
       });
       await renderPage();
       await waitForForm();
 
-      const link = await screen.findByRole('link', {
-        name: 'Contact your administrator.',
-      });
-      expect(link).toHaveAttribute('href', 'https://help.example.org');
-      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(await screen.findByTestId('login-help')).toHaveTextContent(
+        'Need help logging in? View our Help Guide or contact your administrator.',
+      );
     });
 
     it('still renders the page when branding falls back to defaults', async () => {
@@ -312,20 +308,28 @@ describe('LoginPage', () => {
   });
 
   describe('time zone warning', () => {
-    it('shows the warning when the server and browser offsets differ', async () => {
-      (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue({
-        serverTime: '06/15/26 03:30:00 PM IST',
-        serverOffsetMinutes: 330,
-      });
+    const mismatch = {
+      serverTime: '06/15/26 03:30:00 PM IST',
+      serverOffsetMinutes: 330,
+    };
+
+    it('shows the warning above the card when the server and browser offsets differ', async () => {
+      (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue(mismatch);
       await renderPage();
       await waitForForm();
 
+      const warning = await screen.findByTestId('login-timezone-warning');
+      expect(warning).toHaveTextContent('Timezone mismatch detected');
+      expect(warning).toHaveTextContent(
+        'Your browser and server are using different time zones. This may cause dates and times in Bahmni to display incorrectly. Please contact your administrator for assistance.',
+      );
+      // A box of its own above the card, not part of the form.
+      const card = screen.getByTestId('login-card');
+      expect(card).not.toContainElement(warning);
       expect(
-        await screen.findByTestId('login-timezone-warning'),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/06\/15\/26 03:30:00 PM IST/),
-      ).toBeInTheDocument();
+        warning.compareDocumentPosition(card) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('shows no warning when the offsets match', async () => {
@@ -333,6 +337,40 @@ describe('LoginPage', () => {
       await waitForForm();
 
       expect(screen.queryByTestId('login-timezone-warning')).toBeNull();
+    });
+
+    it('does not show the warning while the session check is still running', async () => {
+      (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue(mismatch);
+      (isSessionAuthenticated as jest.Mock).mockReturnValue(
+        new Promise(() => undefined),
+      );
+
+      await renderPage();
+
+      expect(screen.queryByTestId('login-timezone-warning')).toBeNull();
+    });
+
+    it('does not flash the warning for a user who is already logged in', async () => {
+      (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue(mismatch);
+      (isSessionAuthenticated as jest.Mock).mockResolvedValue(true);
+
+      await renderPage();
+
+      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(screen.queryByTestId('login-timezone-warning')).toBeNull();
+    });
+
+    it('keeps the warning visible while a login request is in flight', async () => {
+      (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue(mismatch);
+      (login as jest.Mock).mockReturnValue(new Promise(() => undefined));
+      const user = userEvent.setup();
+      await renderPage();
+      await waitForForm();
+      await screen.findByTestId('login-timezone-warning');
+
+      await fillAndSubmit(user);
+
+      expect(screen.getByTestId('login-timezone-warning')).toBeInTheDocument();
     });
   });
 

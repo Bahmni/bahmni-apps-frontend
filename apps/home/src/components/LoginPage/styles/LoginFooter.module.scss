@@ -6,14 +6,17 @@
 .footer {
   @include type-style("label-01");
 
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: $spacing-03 $spacing-05;
-  padding: $spacing-07;
-  color: $text-secondary;
+  min-block-size: 5.25rem;
+  padding: $spacing-05 $spacing-10;
+  letter-spacing: 0;
+  color: $text-helper;
   background-color: $background;
-  border-block-start: 1px solid $border-subtle-01;
+  border-block-start: 1px solid $border-subtle-00;
 
   @include breakpoint-down(md) {
     flex-direction: column;
