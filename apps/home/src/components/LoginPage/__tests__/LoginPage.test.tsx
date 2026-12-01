@@ -229,17 +229,17 @@ describe('LoginPage', () => {
   });
 
   describe('branding', () => {
-    it('shows the bundled logo when no logo is configured', async () => {
+    it('shows the config logo when no logo is configured', async () => {
       await renderPage();
       await waitForForm();
 
       expect(screen.getByRole('img', { name: 'Logo' })).toHaveAttribute(
         'src',
-        '/home/images/bahmni-logo.png',
+        '/bahmni_config/openmrs/apps/home/logo.png',
       );
     });
 
-    it('replaces the bundled logo with the configured one', async () => {
+    it('replaces the default logo with the configured one', async () => {
       (getLoginBranding as jest.Mock).mockResolvedValue({
         ...DEFAULT_BRANDING,
         logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
