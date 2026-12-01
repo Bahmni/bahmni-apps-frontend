@@ -2,29 +2,40 @@
 @use '@carbon/react/scss/type' as *;
 @use '@carbon/react/scss/theme' as *;
 
-.stopMedicationFormTile {
-  margin: $spacing-03;
-  background-color: $background !important;
-}
-
-.formTitle {
-  @include type-style('heading-compact-02');
+// Space between the encounter details above and the order card.
+.orderColumn {
+  padding-block-start: $spacing-07;
   padding-bottom: $spacing-05;
 }
 
-.medicationName {
+// The order being stopped or cancelled: its name and, for an order, who ordered it and when.
+.orderCard {
+  padding: $spacing-05;
+  background-color: $layer-01;
+}
+
+.orderName {
+  @include type-style('heading-compact-01');
+}
+
+.orderDetails {
   @include type-style('body-compact-01');
-  font-weight: 600;
-  padding-bottom: $spacing-05;
+  padding-block-start: $spacing-05;
 }
 
 .column {
   padding-bottom: $spacing-05;
 }
 
+// Space between the warnings and the Cancel reason below them.
+.warningColumn {
+  padding-bottom: $spacing-05;
+}
+
+// The warnings stack flush against each other.
 .warning {
   max-inline-size: 100%;
-  margin-bottom: $spacing-03;
+  margin-bottom: 0;
 }
 
 .noteColumn {

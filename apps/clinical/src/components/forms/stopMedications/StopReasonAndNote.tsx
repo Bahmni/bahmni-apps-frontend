@@ -21,9 +21,7 @@ const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
   const { stopReason, note, errors, fieldConfig, setStopReason, setNote } =
     useStopMedicationStore();
 
-  const [hasNote, setHasNote] = useState(
-    !!note || fieldConfig.note?.isMandatory === true,
-  );
+  const [hasNote, setHasNote] = useState(true);
 
   const isStopReasonVisible = fieldConfig.stopReason?.isVisible !== false;
   const isNoteVisible = fieldConfig.note?.isVisible !== false;

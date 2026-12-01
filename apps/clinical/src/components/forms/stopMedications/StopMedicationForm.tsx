@@ -4,9 +4,9 @@ import {
   DatePickerInput,
   Grid,
   InlineNotification,
-  Tile,
 } from '@bahmni/design-system';
 import {
+  formatDateTime,
   get,
   getConfig,
   fetchMedicationOrdersMetadata,
@@ -90,23 +90,14 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       },
     });
 
-    // Orders read their reasons only from the configured concept set. Medications fall back to the
-    // stopped-order reasons.
-    const conceptSetUuid = isServiceRequest
-      ? (inputControlConfig?.metadata?.cancelOrderReasonConceptSet as
-          | string
-          | undefined)
-      : ((inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
-          | string
-          | undefined) ?? STOP_REASON_VALUESET_TITLE);
+    const conceptSetUuid =
+      (inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
+        | string
+        | undefined) ?? STOP_REASON_VALUESET_TITLE;
 
     const { data: conceptStopReasons } = useQuery({
-      queryKey: [
-        isServiceRequest ? 'cancelOrderReasons' : 'stopReasons',
-        conceptSetUuid,
-      ],
-      queryFn: () => fetchStopReasons(conceptSetUuid!),
-      enabled: !!conceptSetUuid,
+      queryKey: ['stopReasons', conceptSetUuid],
+      queryFn: () => fetchStopReasons(conceptSetUuid),
     });
 
     const { data: warnings } = useQuery({
@@ -177,21 +168,43 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       controlType === 'stopMedications' &&
       fieldConfig.stopDate?.isVisible !== false;
 
-    return (
-      <Tile
-        className={styles.stopMedicationFormTile}
-        data-testid="stop-medication-form-tile"
-      >
-        <div className={styles.formTitle}>{t('CANCEL_ORDER_FORM_TITLE')}</div>
+    const hasLinkedOrders = Boolean(warnings?.hasLinkedOrders);
+    const hasTaskInitiated = Boolean(warnings?.hasTaskInitiated);
 
+    let orderDetails = '';
+    if (order.resourceType === 'ServiceRequest') {
+      const orderedOn = order.occurrencePeriod?.start
+        ? formatDateTime(order.occurrencePeriod.start, t, true).formattedResult
+        : '';
+      orderDetails = [
+        order.requester?.display &&
+          `${t('CANCEL_ORDER_ORDERED_BY')} ${order.requester.display}`,
+        orderedOn && `${t('CANCEL_ORDER_ORDERED_ON')} ${orderedOn}`,
+      ]
+        .filter(Boolean)
+        .join(' | ');
+    }
+
+    return (
+      <div data-testid="stop-medication-form-tile">
         <Grid condensed={false}>
-          <Column sm={4} md={8} lg={16}>
-            <p className={styles.medicationName}>{itemName}</p>
+          <Column sm={4} md={8} lg={16} className={styles.orderColumn}>
+            <div className={styles.orderCard}>
+              <p className={styles.orderName}>{itemName}</p>
+              {orderDetails && (
+                <p
+                  className={styles.orderDetails}
+                  data-testid="cancel-order-details"
+                >
+                  {orderDetails}
+                </p>
+              )}
+            </div>
           </Column>
 
-          {(warnings?.hasLinkedOrders ?? warnings?.hasTaskInitiated) && (
-            <Column sm={4} md={8} lg={16}>
-              {warnings.hasLinkedOrders && (
+          {(hasLinkedOrders || hasTaskInitiated) && (
+            <Column sm={4} md={8} lg={16} className={styles.warningColumn}>
+              {hasLinkedOrders && (
                 <InlineNotification
                   testId="cancel-order-warning-linked-orders"
                   className={styles.warning}
@@ -202,7 +215,7 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
                   subtitle={t('CANCEL_ORDER_LINKED_ORDERS_MESSAGE')}
                 />
               )}
-              {warnings.hasTaskInitiated && (
+              {hasTaskInitiated && (
                 <InlineNotification
                   testId="cancel-order-warning-task-initiated"
                   className={styles.warning}
@@ -246,7 +259,7 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
 
           <StopReasonAndNote reasons={reasons} />
         </Grid>
-      </Tile>
+      </div>
     );
   },
 );

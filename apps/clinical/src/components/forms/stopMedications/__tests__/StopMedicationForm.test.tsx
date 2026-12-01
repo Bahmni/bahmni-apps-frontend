@@ -207,20 +207,19 @@ describe('StopMedicationForm', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders the note textarea after clicking Add Note link', async () => {
+    it('renders the note textarea open by default, without the Add Note link', async () => {
       await act(async () => {
         renderForm({
           action: { type: 'delete', resources: [mockMedicationRequest] },
         });
       });
 
-      await act(async () => {
-        fireEvent.click(screen.getByTestId('stop-medication-add-note-link'));
-      });
-
       expect(
         screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('stop-medication-add-note-link'),
+      ).not.toBeInTheDocument();
     });
 
     it('renders the form tile with the correct test id', async () => {
@@ -482,10 +481,6 @@ describe('StopMedicationForm', () => {
         });
       });
 
-      await act(async () => {
-        fireEvent.click(screen.getByTestId('stop-medication-add-note-link'));
-      });
-
       expect(screen.getByText('0/100')).toBeInTheDocument();
     });
 
@@ -728,15 +723,11 @@ describe('StopMedicationForm', () => {
       expect(screen.queryByText(/\/100/)).not.toBeInTheDocument();
     });
 
-    it('renders the note textarea when isVisible is true after clicking Add Note', async () => {
+    it('renders the note textarea when isVisible is true', async () => {
       await act(async () => {
         renderForm({
           action: { type: 'delete', resources: [mockMedicationRequest] },
         });
-      });
-
-      await act(async () => {
-        fireEvent.click(screen.getByTestId('stop-medication-add-note-link'));
       });
 
       expect(
@@ -892,6 +883,48 @@ describe('StopMedicationForm', () => {
 
       expect(
         screen.getByTestId('stop-medication-reason-dropdown'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('note open and close', () => {
+    it('shows the Add Note link, and clears the note, after the X is clicked', async () => {
+      const setNote = jest.fn();
+      mockUseStopMedicationStore.mockReturnValue(
+        makeStoreMock({ setNote, note: 'some note' }) as any,
+      );
+
+      await act(async () => {
+        renderForm({
+          action: { type: 'delete', resources: [mockMedicationRequest] },
+        });
+      });
+      expect(
+        screen.getByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText(/close/i));
+
+      expect(
+        await screen.findByTestId('stop-medication-add-note-link'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
+      ).not.toBeInTheDocument();
+      expect(setNote).toHaveBeenCalledWith('');
+    });
+
+    it('opens the note again when Add Note is clicked', async () => {
+      await act(async () => {
+        renderForm({
+          action: { type: 'delete', resources: [mockMedicationRequest] },
+        });
+      });
+      fireEvent.click(screen.getByLabelText(/close/i));
+      fireEvent.click(await screen.findByTestId('stop-medication-add-note-link'));
+
+      expect(
+        await screen.findByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),
       ).toBeInTheDocument();
     });
   });
@@ -1179,13 +1212,15 @@ describe('StopMedicationForm', () => {
       expect(capturedDropdownProps?.label).toBe('CANCEL_ORDER_REASON_LABEL');
     });
 
-    it('renders the CANCEL_ORDER_ADD_NOTE link text before a note is added', async () => {
+    it('renders the CANCEL_ORDER_ADD_NOTE link once the note has been closed', async () => {
       await act(async () => {
         renderCancelForm();
       });
 
+      fireEvent.click(screen.getByLabelText(/close/i));
+
       expect(
-        screen.getByTestId('stop-medication-add-note-link'),
+        await screen.findByTestId('stop-medication-add-note-link'),
       ).toHaveTextContent('CANCEL_ORDER_ADD_NOTE');
     });
 
