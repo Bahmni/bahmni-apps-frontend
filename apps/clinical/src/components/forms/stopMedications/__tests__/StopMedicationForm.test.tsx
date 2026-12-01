@@ -921,7 +921,9 @@ describe('StopMedicationForm', () => {
         });
       });
       fireEvent.click(screen.getByLabelText(/close/i));
-      fireEvent.click(await screen.findByTestId('stop-medication-add-note-link'));
+      fireEvent.click(
+        await screen.findByTestId('stop-medication-add-note-link'),
+      );
 
       expect(
         await screen.findByPlaceholderText('CANCEL_ORDER_NOTE_PLACEHOLDER'),

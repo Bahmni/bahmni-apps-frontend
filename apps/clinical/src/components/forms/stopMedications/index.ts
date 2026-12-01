@@ -4,7 +4,10 @@ import {
   dispatchAuditEvent,
 } from '@bahmni/services';
 import { CANCEL_ORDER_INPUT_CONTROL_KEY } from '../../../constants/app';
-import { submitCancelOrder } from '../../../services/cancelOrderService';
+import {
+  createCancelOrderEntry,
+  prepareCancelOrder,
+} from '../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../services/stopMedicationService';
 import { useStopMedicationStore } from '../../../stores/stopMedicationsStore';
 import type { SubmissionResult } from '../models';
@@ -46,8 +49,8 @@ registerInputControl({
   onSubmitSuccess: dispatchStopMedicationAuditEvent,
 });
 
-// Cancels an order (a ServiceRequest). The cancellation is a direct FHIR write
-// instead of an entry in the encounter bundle, so no encounter is created for it.
+// Cancels an order (a ServiceRequest). The cancellation is a ServiceRequest entry in
+// the encounter bundle, so it is saved with the consultation's encounter.
 registerInputControl({
   key: CANCEL_ORDER_INPUT_CONTROL_KEY,
   handledActionTypes: ['delete'],
@@ -57,5 +60,6 @@ registerInputControl({
   validate: () => useStopMedicationStore.getState().validate(),
   hasData: () => useStopMedicationStore.getState().hasData(),
   subscribe: (cb) => useStopMedicationStore.subscribe(cb),
-  onDirectSubmit: submitCancelOrder,
+  prepareBundleEntries: prepareCancelOrder,
+  createBundleEntries: createCancelOrderEntry,
 });

@@ -112,12 +112,10 @@ const StopMedicationForm: React.FC<StopMedicationFormProps> = React.memo(
       }
     }, [order, setMedicationToStop]);
 
-    //todo : check this
     useEffect(() => {
       setInputControlKey(controlType);
     }, [controlType, setInputControlKey]);
 
-    // todo : do we need this?
     useEffect(() => {
       if (medicationConfig?.stopMedicationFields) {
         setFieldConfig(medicationConfig.stopMedicationFields);

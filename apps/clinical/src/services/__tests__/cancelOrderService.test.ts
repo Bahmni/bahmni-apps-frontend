@@ -1,25 +1,27 @@
 import {
-  cancelServiceRequest,
   getActiveLinkedServiceRequests,
+  getServiceRequestById,
   getTasks,
 } from '@bahmni/services';
 import type { ServiceRequest } from 'fhir/r4';
+import type { EncounterContext } from '../../components/forms/models';
 import { useStopMedicationStore } from '../../stores/stopMedicationsStore';
 import {
   CANCEL_ORDER_ERROR_KEYS,
+  createCancelOrderEntry,
   getCancelOrderWarnings,
-  submitCancelOrder,
+  prepareCancelOrder,
   toCancelOrderError,
 } from '../cancelOrderService';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
-  cancelServiceRequest: jest.fn(),
   getActiveLinkedServiceRequests: jest.fn(),
+  getServiceRequestById: jest.fn(),
   getTasks: jest.fn(),
 }));
 
-const mockCancel = cancelServiceRequest as jest.Mock;
+const mockGetOrder = getServiceRequestById as jest.Mock;
 const mockLinkedOrders = getActiveLinkedServiceRequests as jest.Mock;
 const mockGetTasks = getTasks as jest.Mock;
 
@@ -187,13 +189,36 @@ describe('toCancelOrderError', () => {
   });
 });
 
-describe('submitCancelOrder', () => {
-  const serviceRequest: ServiceRequest = {
+describe('createCancelOrderEntry', () => {
+  // What the orders table puts in the store: display text only, no usable code.
+  const tableOrder: ServiceRequest = {
     resourceType: 'ServiceRequest',
     id: 'o-1',
     status: 'active',
     intent: 'order',
     subject: { reference: 'Patient/p-1' },
+    code: { text: 'X-ray of right chest' },
+    requester: { display: 'Super Man' },
+  };
+  // The order as the server returns it, which prepareCancelOrder puts in the store.
+  const fetchedOrder: ServiceRequest = {
+    resourceType: 'ServiceRequest',
+    id: 'o-1',
+    status: 'active',
+    intent: 'order',
+    priority: 'routine',
+    code: {
+      coding: [{ code: 'concept-uuid' }],
+      text: 'X-ray of right chest',
+    },
+    subject: { reference: 'Patient/p-1' },
+    requester: { reference: 'Practitioner/original-orderer' },
+  };
+  const ctx: EncounterContext = {
+    encounterSubject: { reference: 'Patient/p-1' },
+    encounterReference: 'urn:uuid:encounter-1',
+    practitionerUUID: 'logged-in-user',
+    consultationDate: new Date(),
   };
 
   beforeEach(() => {
@@ -201,52 +226,213 @@ describe('submitCancelOrder', () => {
     useStopMedicationStore.getState().reset();
   });
 
-  it('does nothing without a reason', async () => {
-    useStopMedicationStore.getState().setMedicationToStop(serviceRequest);
+  it('adds nothing without a reason', () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(tableOrder);
+    store.setFullOrder(fetchedOrder);
 
-    await submitCancelOrder();
-
-    expect(mockCancel).not.toHaveBeenCalled();
+    expect(createCancelOrderEntry(ctx)).toEqual([]);
   });
 
-  it('does nothing without an order', async () => {
+  it('adds nothing without an order', () => {
     useStopMedicationStore
       .getState()
       .setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
 
-    await submitCancelOrder();
-
-    expect(mockCancel).not.toHaveBeenCalled();
+    expect(createCancelOrderEntry(ctx)).toEqual([]);
   });
 
-  it('cancels the order with the chosen reason and note', async () => {
+  it('adds nothing when the order to stop is not a ServiceRequest', () => {
     const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(serviceRequest);
+    store.setMedicationToStop({
+      resourceType: 'MedicationRequest',
+      id: 'm-1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p-1' },
+    });
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
-    store.setNote('ordered twice');
-    mockCancel.mockResolvedValue({});
 
-    await submitCancelOrder();
+    expect(createCancelOrderEntry(ctx)).toEqual([]);
+  });
 
-    expect(mockCancel).toHaveBeenCalledWith(
-      'o-1',
-      'r-1',
-      'Duplicate order',
-      'ordered twice',
+  it('fails when the order was not fetched first', () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(tableOrder);
+    store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
+
+    expect(() => createCancelOrderEntry(ctx)).toThrow(
+      CANCEL_ORDER_ERROR_KEYS.GENERIC,
     );
   });
 
-  it('turns a failure into a translated error', async () => {
+  it('fails when the fetched order is a different order', () => {
     const store = useStopMedicationStore.getState();
-    store.setMedicationToStop(serviceRequest);
+    store.setMedicationToStop(tableOrder);
+    store.setFullOrder({ ...fetchedOrder, id: 'o-2' });
     store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
-    mockCancel.mockRejectedValue({
-      message: 'x',
-      response: { data: 'CANCEL_ALL_TASKS_COMPLETED' },
+
+    expect(() => createCancelOrderEntry(ctx)).toThrow(
+      CANCEL_ORDER_ERROR_KEYS.GENERIC,
+    );
+  });
+
+  it('builds a POST ServiceRequest that replaces the order, with the reason and note', () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(tableOrder);
+    store.setFullOrder(fetchedOrder);
+    store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
+    store.setNote(' ordered twice ');
+
+    const [entry, ...rest] = createCancelOrderEntry(ctx);
+
+    expect(rest).toEqual([]);
+    expect(entry.request).toEqual({ method: 'POST', url: 'ServiceRequest' });
+    expect(entry.fullUrl).toBe('urn:uuid:cancel-o-1');
+    expect(entry.resource).toEqual({
+      resourceType: 'ServiceRequest',
+      status: 'active',
+      intent: 'order',
+      priority: 'routine',
+      code: {
+        coding: [{ code: 'concept-uuid' }],
+        text: 'X-ray of right chest',
+      },
+      subject: { reference: 'Patient/p-1' },
+      requester: {
+        reference: 'Practitioner/logged-in-user',
+        type: 'Practitioner',
+      },
+      encounter: { reference: 'urn:uuid:encounter-1' },
+      replaces: [{ reference: 'ServiceRequest/o-1', type: 'ServiceRequest' }],
+      reasonCode: [
+        {
+          coding: [{ code: 'r-1', display: 'Duplicate order' }],
+          text: 'Duplicate order',
+        },
+      ],
+      note: [{ text: 'ordered twice' }],
+    });
+  });
+
+  it('leaves the note out when it is blank', () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(tableOrder);
+    store.setFullOrder(fetchedOrder);
+    store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
+    store.setNote('   ');
+
+    const [entry] = createCancelOrderEntry(ctx);
+
+    expect(entry.resource).not.toHaveProperty('note');
+  });
+
+  it('points at an existing encounter when the consultation continues one', () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(tableOrder);
+    store.setFullOrder(fetchedOrder);
+    store.setStopReason({ uuid: 'r-1', display: 'Duplicate order' });
+
+    const [entry] = createCancelOrderEntry({
+      ...ctx,
+      encounterReference: 'Encounter/e-9',
     });
 
-    await expect(submitCancelOrder()).rejects.toThrow(
-      CANCEL_ORDER_ERROR_KEYS.ALREADY_COMPLETED,
+    expect((entry.resource as ServiceRequest).encounter).toEqual({
+      reference: 'Encounter/e-9',
+    });
+  });
+});
+
+describe('prepareCancelOrder', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useStopMedicationStore.getState().reset();
+  });
+
+  // What the orders table puts in the store: display text only, no usable code.
+  const order: ServiceRequest = {
+    resourceType: 'ServiceRequest',
+    id: 'o-1',
+    status: 'active',
+    intent: 'order',
+    subject: { reference: 'Patient/p-1' },
+    code: { text: 'X-ray of right chest' },
+    requester: { display: 'Super Man' },
+    category: [{ text: 'Radiology' }],
+  };
+  const fetched: ServiceRequest = {
+    resourceType: 'ServiceRequest',
+    id: 'o-1',
+    status: 'active',
+    intent: 'order',
+    code: { coding: [{ code: 'concept-uuid' }], text: 'X-ray of right chest' },
+    subject: { reference: 'Patient/p-1' },
+    requester: { reference: 'Practitioner/pr-1' },
+  };
+
+  it('fetches the order into fullOrder', async () => {
+    useStopMedicationStore.getState().setMedicationToStop(order);
+    mockGetOrder.mockResolvedValue(fetched);
+
+    await prepareCancelOrder();
+
+    expect(mockGetOrder).toHaveBeenCalledWith('o-1');
+    expect(useStopMedicationStore.getState().fullOrder).toEqual(fetched);
+  });
+
+  it('leaves the order from the table, and its category, untouched', async () => {
+    useStopMedicationStore.getState().setMedicationToStop(order);
+    mockGetOrder.mockResolvedValue(fetched);
+
+    await prepareCancelOrder();
+
+    expect(useStopMedicationStore.getState().medicationToStop).toBe(order);
+  });
+
+  it('clears an order fetched earlier before fetching again', async () => {
+    const store = useStopMedicationStore.getState();
+    store.setMedicationToStop(order);
+    store.setFullOrder({ ...fetched, id: 'old-order' });
+    mockGetOrder.mockRejectedValue(new Error('boom'));
+
+    await expect(prepareCancelOrder()).rejects.toThrow();
+
+    expect(useStopMedicationStore.getState().fullOrder).toBeNull();
+  });
+
+  it('does not fetch when there is no order to cancel', async () => {
+    await prepareCancelOrder();
+
+    expect(mockGetOrder).not.toHaveBeenCalled();
+  });
+
+  it('does not fetch a medication order', async () => {
+    useStopMedicationStore.getState().setMedicationToStop({
+      resourceType: 'MedicationRequest',
+      id: 'm-1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p-1' },
+    });
+
+    await prepareCancelOrder();
+
+    expect(mockGetOrder).not.toHaveBeenCalled();
+  });
+
+  it('turns a failed fetch into a translated error', async () => {
+    useStopMedicationStore.getState().setMedicationToStop({
+      resourceType: 'ServiceRequest',
+      id: 'o-1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p-1' },
+    });
+    mockGetOrder.mockRejectedValue(new Error('boom'));
+
+    await expect(prepareCancelOrder()).rejects.toThrow(
+      CANCEL_ORDER_ERROR_KEYS.GENERIC,
     );
   });
 });

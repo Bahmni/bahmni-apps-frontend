@@ -1,10 +1,17 @@
 import {
-  cancelServiceRequest,
+  createBundleEntry,
   getActiveLinkedServiceRequests,
+  getServiceRequestById,
   getTasks,
 } from '@bahmni/services';
+import type { BundleEntry, ServiceRequest } from 'fhir/r4';
+import type { EncounterContext } from '../components/forms/models';
 import { INITIATED_TASK_STATUSES, RAD_TECH_TASK_NAME } from '../constants/app';
 import { useStopMedicationStore } from '../stores/stopMedicationsStore';
+import {
+  createEncounterReferenceFromString,
+  createPractitionerReference,
+} from '../utils/fhir/referenceCreator';
 
 export interface CancelOrderWarnings {
   hasLinkedOrders: boolean;
@@ -70,22 +77,66 @@ export const toCancelOrderError = (error: unknown): Error => {
   return new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC, { cause: error });
 };
 
-/** Cancels the order held in the store with a direct FHIR write, with no encounter. */
-export async function submitCancelOrder(): Promise<void> {
-  const {
-    medicationToStop: order,
-    stopReason,
-    note,
-  } = useStopMedicationStore.getState();
-  if (!order?.id || !stopReason) return;
+/**
+ * The order in the store comes from the orders table and only carries display
+ * text, but the backend needs the order's real code to accept a cancellation.
+ * Fetches the full order into the store so createCancelOrderEntry can copy it.
+ */
+export async function prepareCancelOrder(): Promise<void> {
+  const { medicationToStop, setFullOrder } = useStopMedicationStore.getState();
+  setFullOrder(null);
+  if (medicationToStop?.resourceType !== 'ServiceRequest') return;
+  if (!medicationToStop.id) return;
   try {
-    await cancelServiceRequest(
-      order.id,
-      stopReason.uuid,
-      stopReason.display,
-      note,
-    );
+    setFullOrder(await getServiceRequestById(medicationToStop.id));
   } catch (error) {
     throw toCancelOrderError(error);
   }
+}
+
+/**
+ * Builds the encounter bundle entry that cancels the order held in the store: a
+ * ServiceRequest that replaces it, which the backend turns into a discontinuation
+ * of the original order. It is saved with the consultation's encounter.
+ */
+export function createCancelOrderEntry(ctx: EncounterContext): BundleEntry[] {
+  const { medicationToStop, fullOrder, stopReason, note } =
+    useStopMedicationStore.getState();
+  if (
+    medicationToStop?.resourceType !== 'ServiceRequest' ||
+    !medicationToStop.id ||
+    !stopReason
+  ) {
+    return [];
+  }
+  if (fullOrder?.id !== medicationToStop.id) {
+    throw new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC);
+  }
+
+  const original = fullOrder;
+  const trimmedNote = note?.trim();
+  const cancellation: ServiceRequest = {
+    resourceType: 'ServiceRequest',
+    status: 'active',
+    intent: 'order',
+    priority: original.priority,
+    code: original.code,
+    subject: original.subject,
+    encounter: createEncounterReferenceFromString(ctx.encounterReference),
+    requester: createPractitionerReference(ctx.practitionerUUID),
+    replaces: [
+      { reference: `ServiceRequest/${original.id}`, type: 'ServiceRequest' },
+    ],
+    reasonCode: [
+      {
+        coding: [{ code: stopReason.uuid, display: stopReason.display }],
+        text: stopReason.display,
+      },
+    ],
+    ...(trimmedNote ? { note: [{ text: trimmedNote }] } : {}),
+  };
+
+  return [
+    createBundleEntry(`urn:uuid:cancel-${original.id}`, cancellation, 'POST'),
+  ];
 }

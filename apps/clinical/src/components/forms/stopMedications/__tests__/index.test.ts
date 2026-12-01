@@ -1,4 +1,8 @@
 import { dispatchAuditEvent } from '@bahmni/services';
+import {
+  createCancelOrderEntry,
+  prepareCancelOrder,
+} from '../../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../../services/stopMedicationService';
 import { useStopMedicationStore } from '../../../../stores/stopMedicationsStore';
 import { getRegisteredInputControls } from '../../registry';
@@ -114,6 +118,30 @@ describe('stopMedications input control', () => {
       patientUuid: 'patient-1',
       messageParams: {},
     });
+  });
+});
+
+describe('cancelOrder input control', () => {
+  beforeAll(async () => {
+    await import('../index');
+  });
+
+  const getCancelOrderControl = () =>
+    getRegisteredInputControls().find((c) => c.key === 'cancelOrder');
+
+  it('contributes its cancellation to the encounter bundle rather than submitting directly', () => {
+    const control = getCancelOrderControl();
+
+    expect(control!.createBundleEntries).toBe(createCancelOrderEntry);
+    expect(control!.prepareBundleEntries).toBe(prepareCancelOrder);
+    expect(control!.onDirectSubmit).toBeUndefined();
+  });
+
+  it('is the target for a ServiceRequest delete action', () => {
+    const control = getCancelOrderControl();
+
+    expect(control!.handledResourceTypes).toEqual(['ServiceRequest']);
+    expect(control!.handledActionTypes).toEqual(['delete']);
   });
 });
 

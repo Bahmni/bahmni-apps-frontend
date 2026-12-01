@@ -8,6 +8,8 @@ export interface StopMedicationState {
   stopReason: StopReason | null;
   note: string;
   medicationToStop: MedicationRequest | ServiceRequest | null;
+  /** The order being cancelled as the server returns it, fetched at submit time. */
+  fullOrder: ServiceRequest | null;
   fieldConfig: StopMedicationConfig;
   errors: Record<string, string>;
   inputControlKey: string;
@@ -18,6 +20,7 @@ export interface StopMedicationState {
   setMedicationToStop: (
     medication: MedicationRequest | ServiceRequest | null,
   ) => void;
+  setFullOrder: (order: ServiceRequest | null) => void;
   setFieldConfig: (config: StopMedicationConfig) => void;
   setInputControlKey: (key: string) => void;
   validate: () => boolean;
@@ -37,6 +40,7 @@ export const useStopMedicationStore = create<StopMedicationState>(
     stopReason: null,
     note: '',
     medicationToStop: null,
+    fullOrder: null,
     fieldConfig: DEFAULT_FIELD_CONFIG,
     errors: {},
     inputControlKey: 'stopMedications',
@@ -69,6 +73,10 @@ export const useStopMedicationStore = create<StopMedicationState>(
       medication: MedicationRequest | ServiceRequest | null,
     ) => {
       set({ medicationToStop: medication });
+    },
+
+    setFullOrder: (order: ServiceRequest | null) => {
+      set({ fullOrder: order });
     },
 
     setInputControlKey: (key: string) => {
@@ -138,6 +146,7 @@ export const useStopMedicationStore = create<StopMedicationState>(
         stopReason: null,
         note: '',
         medicationToStop: null,
+        fullOrder: null,
         fieldConfig: DEFAULT_FIELD_CONFIG,
         errors: {},
         inputControlKey: 'stopMedications',

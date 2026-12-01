@@ -517,6 +517,13 @@ describe('useStopMedicationStore', () => {
       // Set everything
       act(() => {
         result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setFullOrder({
+          resourceType: 'ServiceRequest',
+          id: 'order-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/p-1' },
+        });
         result.current.setStopReason({
           uuid: 'reason-uuid-1',
           display: 'Adverse reaction',
@@ -538,6 +545,7 @@ describe('useStopMedicationStore', () => {
       });
 
       expect(result.current.medicationToStop).toBeNull();
+      expect(result.current.fullOrder).toBeNull();
       expect(result.current.stopReason).toBeNull();
       expect(result.current.note).toBe('');
       expect(result.current.errors).toEqual({});
