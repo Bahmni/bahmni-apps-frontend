@@ -59,7 +59,6 @@ module.exports = (env, argv) => {
         assets: [
           './src/assets',
           { input: isDevelopment ? '../apps/home/public/locales' : '../apps/home/dist/locales', glob: '**/*', output: 'home/locales' },
-          { input: isDevelopment ? '../apps/home/public/images' : '../apps/home/dist/images', glob: '**/*', output: 'home/images' },
           { input: isDevelopment ? '../apps/clinical/public/locales' : '../apps/clinical/dist/locales', glob: '**/*', output: 'clinical/locales' },
           { input: isDevelopment ? '../apps/registration/public/locales' : '../apps/registration/dist/locales', glob: '**/*', output: 'registration/locales' },
           { input: isDevelopment ? '../apps/appointments/public/locales' : '../apps/appointments/dist/locales', glob: '**/*', output: 'appointments/locales' },
