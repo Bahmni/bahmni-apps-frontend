@@ -34,8 +34,8 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
       >
         <label
           class="cds--label"
-          for="downshift-_r_8k_-toggle-button"
-          id="downshift-_r_8k_-label"
+          for="downshift-_r_9c_-toggle-button"
+          id="downshift-_r_9c_-label"
         >
           Severity
         </label>
@@ -45,12 +45,12 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
         >
           <button
             aria-activedescendant=""
-            aria-controls="downshift-_r_8k_-menu"
+            aria-controls="downshift-_r_9c_-menu"
             aria-expanded="false"
             aria-haspopup="listbox"
             aria-label="Select severity for this allergy"
             class="cds--list-box__field"
-            id="downshift-_r_8k_-toggle-button"
+            id="downshift-_r_9c_-toggle-button"
             role="combobox"
             tabindex="0"
             title="Mild"
@@ -86,9 +86,9 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
             </div>
           </button>
           <ul
-            aria-labelledby="downshift-_r_8k_-label"
+            aria-labelledby="downshift-_r_9c_-label"
             class="cds--list-box__menu"
-            id="downshift-_r_8k_-menu"
+            id="downshift-_r_9c_-menu"
             role="listbox"
             style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
           />
@@ -242,8 +242,8 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
       >
         <label
           class="cds--label"
-          for="downshift-_r_8q_-toggle-button"
-          id="downshift-_r_8q_-label"
+          for="downshift-_r_9i_-toggle-button"
+          id="downshift-_r_9i_-label"
         >
           Severity
         </label>
@@ -274,12 +274,12 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
           </svg>
           <button
             aria-activedescendant=""
-            aria-controls="downshift-_r_8q_-menu"
+            aria-controls="downshift-_r_9i_-menu"
             aria-expanded="false"
             aria-haspopup="listbox"
             aria-label="Select severity for this allergy"
             class="cds--list-box__field"
-            id="downshift-_r_8q_-toggle-button"
+            id="downshift-_r_9i_-toggle-button"
             role="combobox"
             tabindex="0"
             title="Select Severity"
@@ -315,9 +315,9 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
             </div>
           </button>
           <ul
-            aria-labelledby="downshift-_r_8q_-label"
+            aria-labelledby="downshift-_r_9i_-label"
             class="cds--list-box__menu"
-            id="downshift-_r_8q_-menu"
+            id="downshift-_r_9i_-menu"
             role="listbox"
             style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
           />

@@ -71,6 +71,16 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
     const hasSeverityError = !!(hasBeenValidated && errors.severity);
     const hasReactionsError = !!(hasBeenValidated && errors.reactions);
     const [hasNote, setHasNote] = useState(!!note);
+    // defaultValue keeps backend names containing ':' or '.' intact when
+    // there is no matching translation key (i18next treats them as separators)
+    const translateReaction = (reaction?: Coding) =>
+      reaction?.display
+        ? t(reaction.display, { defaultValue: reaction.display })
+        : '';
+    const reactionsTooltip = selectedReactions
+      .map(translateReaction)
+      .filter(Boolean)
+      .join(', ');
 
     return (
       <>
@@ -131,13 +141,7 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
             xlg={8}
             className={styles.selectedAllergyReactions}
           >
-            <div
-              title={
-                selectedReactions.length > 0
-                  ? selectedReactions.map((r) => r.display).join(', ')
-                  : undefined
-              }
-            >
+            <div title={reactionsTooltip || undefined}>
               <FilterableMultiSelect
                 key={entryId}
                 id={`allergy-reactions-multiselect-${entryId}`}
@@ -147,7 +151,7 @@ const SelectedAllergyItem: React.FC<SelectedAllergyItemProps> = React.memo(
                 placeholder={t('ALLERGY_SELECT_REACTIONS')}
                 items={reactionConcepts}
                 selectedItems={selectedReactions}
-                itemToString={(item) => (item as Coding)?.display ?? ''}
+                itemToString={(item) => translateReaction(item as Coding)}
                 onChange={(data) => {
                   updateReactions(entryId, data.selectedItems as Coding[]);
                 }}

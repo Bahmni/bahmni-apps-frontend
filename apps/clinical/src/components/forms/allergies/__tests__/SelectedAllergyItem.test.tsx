@@ -125,6 +125,75 @@ describe('SelectedAllergyItem', () => {
       expect(wrapper).toHaveAttribute('title', 'REACTION_HIVES, REACTION_RASH');
     });
 
+    test('omits reactions without a display from the title', () => {
+      const allergy = {
+        ...mockAllergy,
+        selectedReactions: [
+          mockReactionConcepts[0],
+          { code: 'no-display' },
+          mockReactionConcepts[1],
+        ],
+      };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const wrapper = screen
+        .getByRole('combobox', { name: /Reactions/i })
+        .closest('div[title]');
+      expect(wrapper).toHaveAttribute('title', 'REACTION_HIVES, REACTION_RASH');
+    });
+
+    test('translates reaction displays in the title when a translation exists', () => {
+      i18n.addResource(
+        'en',
+        'clinical',
+        'TEST_REACTION_KEY',
+        'Translated Rash',
+      );
+      const allergy = {
+        ...mockAllergy,
+        selectedReactions: [
+          { code: 'k', display: 'TEST_REACTION_KEY' },
+          mockReactionConcepts[0],
+        ],
+      };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const wrapper = screen
+        .getByRole('combobox', { name: /Reactions/i })
+        .closest('div[title]');
+      expect(wrapper).toHaveAttribute(
+        'title',
+        'Translated Rash, REACTION_HIVES',
+      );
+    });
+
+    test('keeps reaction names containing ":" or "." intact when untranslated', () => {
+      const allergy = {
+        ...mockAllergy,
+        selectedReactions: [
+          { code: 'a', display: 'Rash: severe' },
+          { code: 'b', display: 'Dr. reaction' },
+        ],
+      };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const wrapper = screen
+        .getByRole('combobox', { name: /Reactions/i })
+        .closest('div[title]');
+      expect(wrapper).toHaveAttribute('title', 'Rash: severe, Dr. reaction');
+    });
+
+    test('does not set title when no selected reaction has a display', () => {
+      const allergy = {
+        ...mockAllergy,
+        selectedReactions: [{ code: 'no-display' }],
+      };
+      render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
+
+      const multiselect = screen.getByRole('combobox', { name: /Reactions/i });
+      expect(multiselect.closest('div[title]')).toBeNull();
+    });
+
     test('does not set title on reactions wrapper when no reactions selected', () => {
       const allergy = { ...mockAllergy, selectedReactions: [] };
       render(<SelectedAllergyItem {...defaultProps} allergy={allergy} />);
