@@ -22,14 +22,56 @@ describe('taskService', () => {
       expect(mockedGet).toHaveBeenCalledWith(TASKS_URL(patientUuid));
     });
 
-    it('should fetch tasks with empty encounterUuids array', async () => {
-      const encounterUuids: string[] = [];
-      mockedGet.mockResolvedValueOnce(mockTaskBundle);
+    it('should not send a request for an empty encounterUuids array', async () => {
+      const result = await getTasks(patientUuid, undefined, []);
 
-      await getTasks(patientUuid, undefined, encounterUuids);
+      expect(mockedGet).not.toHaveBeenCalled();
+      expect(result.entry).toEqual([]);
+    });
 
-      expect(mockedGet).toHaveBeenCalledWith(
-        TASKS_URL(patientUuid, undefined, encounterUuids),
+    it('should follow next links and merge all pages', async () => {
+      const task = (id: string) => ({
+        resource: { resourceType: 'Task' as const, id },
+      });
+      mockedGet
+        .mockResolvedValueOnce({
+          resourceType: 'Bundle',
+          type: 'searchset',
+          link: [
+            {
+              relation: 'next',
+              url: 'http://localhost/openmrs/ws/fhir2/R4?_getpages=abc&_getpagesoffset=10',
+            },
+          ],
+          entry: [task('1')],
+        })
+        .mockResolvedValueOnce({
+          resourceType: 'Bundle',
+          type: 'searchset',
+          entry: [task('2')],
+        });
+
+      const result = await getTasks(patientUuid, undefined, ['enc-1']);
+
+      expect(mockedGet).toHaveBeenCalledTimes(2);
+      expect(mockedGet).toHaveBeenLastCalledWith(
+        '/openmrs/ws/fhir2/R4?_getpages=abc&_getpagesoffset=10',
+      );
+      expect(result.entry?.map((e) => e.resource?.id)).toEqual(['1', '2']);
+    });
+
+    it('should fail the whole fetch when a page fails', async () => {
+      mockedGet
+        .mockResolvedValueOnce({
+          resourceType: 'Bundle',
+          type: 'searchset',
+          link: [{ relation: 'next', url: 'http://h/R4?_getpages=x' }],
+          entry: [],
+        })
+        .mockRejectedValueOnce(new Error('boom'));
+
+      await expect(getTasks(patientUuid, undefined, ['enc-1'])).rejects.toThrow(
+        'boom',
       );
     });
 

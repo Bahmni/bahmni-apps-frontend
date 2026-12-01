@@ -1,5 +1,6 @@
 import { Observation, Bundle, Encounter } from 'fhir/r4';
 import { get } from '../api';
+import { getNextPageUrl } from '../api/utils';
 import {
   FHIR_OBSERVATION_URL,
   FHIR_OBSERVATIONS_BY_ENCOUNTER_URL,
@@ -22,13 +23,6 @@ export async function getPatientObservationsBundle(
     nextUrl = getNextPageUrl(page);
   }
   return bundle;
-}
-
-function getNextPageUrl(bundle: Bundle): string | undefined {
-  const next = bundle.link?.find((l) => l.relation === 'next')?.url;
-  if (!next) return undefined;
-  const { pathname, search } = new URL(next, 'https://placeholder');
-  return `${pathname}${search}`;
 }
 
 export async function getPatientObservationsWithEncounterBundle(
@@ -89,6 +83,20 @@ export async function getObservationsBundleByEncounterUuid(
     FHIR_OBSERVATIONS_BY_ENCOUNTER_URL(encounterUUID, basedOn),
   );
 }
+
+export async function getObservationsBundleByEncounterUuids(
+  encounterUuids: string[],
+): Promise<Bundle<Observation>> {
+  const bundles = await Promise.all(
+    encounterUuids.map((uuid) => getObservationsBundleByEncounterUuid(uuid)),
+  );
+  return {
+    resourceType: 'Bundle',
+    type: 'searchset',
+    entry: bundles.flatMap((b) => b.entry ?? []),
+  };
+}
+
 export interface EncounterGroup {
   encounterUuid: string;
   encounterDateTime: number;

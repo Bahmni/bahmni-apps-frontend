@@ -1,5 +1,6 @@
 import {
   dispatchConsultationStart,
+  getObservationsBundleByEncounterUuids,
   getPatientObservationsBundle,
 } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
@@ -30,14 +31,48 @@ const handleLaunchFormAction = (
   });
 };
 
+const observationTime = (obs: Observation): number =>
+  Date.parse(obs.effectiveDateTime ?? obs.meta?.lastUpdated ?? '') || 0;
+
+const resolveLatestEncounterWithForm = async (
+  formName: string,
+  queryClient: QueryClient,
+  encounterUuids?: string[],
+): Promise<string | undefined> => {
+  if (!encounterUuids || encounterUuids.length === 0) return undefined;
+
+  const bundle = await queryClient.fetchQuery({
+    queryKey: ['observationsByEncounters', encounterUuids],
+    queryFn: () => getObservationsBundleByEncounterUuids(encounterUuids),
+    staleTime: 0,
+  });
+
+  const target = formName.toLowerCase();
+  const latest = (bundle.entry ?? [])
+    .map((entry) => entry.resource)
+    .filter((r): r is Observation => r?.resourceType === 'Observation')
+    .filter((obs) => extractFormName(obs)?.toLowerCase() === target)
+    .sort((a, b) => observationTime(b) - observationTime(a))[0];
+  return extractId(latest?.encounter?.reference);
+};
+
 const resolveSourceEncounterUuid = async (
   task: TaskViewModel,
   formName: string | null,
   queryClient: QueryClient,
+  encounterUuids?: string[],
 ): Promise<string | undefined> => {
+  if (!formName) return undefined;
   const serviceRequestId = extractId(task.fhirResource.basedOn?.[0]?.reference);
   const patientId = extractId(task.fhirResource.for?.reference);
-  if (!serviceRequestId || !patientId || !formName) return undefined;
+  if (!serviceRequestId) {
+    return resolveLatestEncounterWithForm(
+      formName,
+      queryClient,
+      encounterUuids,
+    );
+  }
+  if (!patientId) return undefined;
 
   const bundle = await queryClient.fetchQuery({
     queryKey: ['observationsByServiceRequest', serviceRequestId],
@@ -57,6 +92,7 @@ const handleEditFormAction = async (
   action: TaskAction,
   task: TaskViewModel,
   queryClient: QueryClient,
+  encounterUuids?: string[],
 ): Promise<void> => {
   const formName = extractFormNameFromTask(
     task,
@@ -66,10 +102,12 @@ const handleEditFormAction = async (
     task,
     formName,
     queryClient,
+    encounterUuids,
   );
 
   dispatchConsultationStart({
     context: {
+      encounterType: action.handlerConfig.encounterType as string | undefined,
       encounter: sourceEncounterUuid
         ? { resourceType: 'Encounter', id: sourceEncounterUuid }
         : undefined,
@@ -85,11 +123,12 @@ export const handleTaskAction = (
   action: TaskAction,
   task: TaskViewModel,
   queryClient: QueryClient,
+  encounterUuids?: string[],
 ): void | Promise<void> => {
   if (action.type === TaskActionType.LAUNCH_FORM) {
     return handleLaunchFormAction(action, task);
   }
   if (action.type === TaskActionType.EDIT_FORM) {
-    return handleEditFormAction(action, task, queryClient);
+    return handleEditFormAction(action, task, queryClient, encounterUuids);
   }
 };

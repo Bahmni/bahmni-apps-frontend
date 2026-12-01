@@ -26,6 +26,10 @@
             "type": "string",
             "description": "Fontawesome Icon name for the section"
           },
+          "pinned": {
+            "type": "boolean",
+            "description": "When true the section is fixed under the patient header (collapsible, no menu item)"
+          },
           "controls": {
             "type": "array",
             "description": "List of controls in the section",

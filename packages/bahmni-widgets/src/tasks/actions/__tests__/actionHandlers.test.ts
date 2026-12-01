@@ -1,3 +1,4 @@
+import { getObservationsBundleByEncounterUuids } from '@bahmni/services';
 import { QueryClient } from '@tanstack/react-query';
 import {
   mockLaunchFormAction,
@@ -10,8 +11,14 @@ import {
   mockUserPrivileges,
   mockEmptyUserPrivileges,
 } from '../../__tests__/__mocks__/taskActionsMocks';
+import { mockTaskWithFormInput } from '../../__tests__/__mocks__/taskListMocks';
 import { isFormActionVisible } from '../../utils';
 import { handleTaskAction } from '../actionHandlers';
+
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getObservationsBundleByEncounterUuids: jest.fn(),
+}));
 
 describe('isFormActionVisible', () => {
   describe('launchForm action type', () => {
@@ -186,5 +193,107 @@ describe('handleTaskAction', () => {
 
       expect(dispatchEventSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('handleTaskAction editForm without basedOn', () => {
+  const editAction = {
+    type: 'editForm',
+    label: 'TASK_ACTION_EDIT_FORM_KEY',
+    handlerConfig: { formInputCode: 'form-name-input-type' },
+  } as never;
+  const task = mockTaskWithFormInput;
+  const obs = (id: string, enc: string, form: string, at: string) => ({
+    resource: {
+      resourceType: 'Observation',
+      id,
+      status: 'final',
+      code: { text: id },
+      effectiveDateTime: at,
+      encounter: { reference: `Encounter/${enc}` },
+      extension: [
+        {
+          url: 'http://fhir.bahmni.org/ext/observation/form-namespace-path',
+          valueString: `Bahmni^${form}.1/1-0`,
+        },
+      ],
+    },
+  });
+  let dispatchEventSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    dispatchEventSpy = jest.spyOn(globalThis, 'dispatchEvent');
+  });
+  afterEach(() => dispatchEventSpy.mockRestore());
+
+  it('uses the latest EOC encounter that holds the task form', async () => {
+    (getObservationsBundleByEncounterUuids as jest.Mock).mockResolvedValue({
+      entry: [
+        obs('a', 'enc-old', 'Vitals', '2026-01-01T10:00:00Z'),
+        obs('b', 'enc-new', 'Vitals', '2026-02-01T10:00:00Z'),
+        obs('c', 'enc-other', 'Lab Tests', '2026-03-01T10:00:00Z'),
+      ],
+    });
+
+    await handleTaskAction(editAction, task, new QueryClient(), [
+      'enc-old',
+      'enc-new',
+      'enc-other',
+    ]);
+
+    expect(dispatchEventSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          context: expect.objectContaining({
+            encounter: { resourceType: 'Encounter', id: 'enc-new' },
+          }),
+        }),
+      }),
+    );
+  });
+
+  it.each([
+    ['configured', 'Consultation', 'Consultation'],
+    ['not configured', undefined, undefined],
+  ])(
+    'passes the handler encounterType when %s',
+    async (_label, configured, expected) => {
+      (getObservationsBundleByEncounterUuids as jest.Mock).mockResolvedValue({
+        entry: [],
+      });
+      const action = {
+        type: 'editForm',
+        label: 'TASK_ACTION_EDIT_FORM_KEY',
+        handlerConfig: {
+          formInputCode: 'form-name-input-type',
+          ...(configured && { encounterType: configured }),
+        },
+      } as never;
+
+      await handleTaskAction(action, task, new QueryClient(), ['enc-1']);
+
+      expect(dispatchEventSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.objectContaining({
+            context: expect.objectContaining({ encounterType: expected }),
+            action: { type: 'update', resourceType: 'Observation' },
+          }),
+        }),
+      );
+    },
+  );
+
+  it('opens without a source encounter when no encounters are given', async () => {
+    await handleTaskAction(editAction, task, new QueryClient(), []);
+
+    expect(getObservationsBundleByEncounterUuids).not.toHaveBeenCalled();
+    expect(dispatchEventSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          context: expect.objectContaining({ encounter: undefined }),
+        }),
+      }),
+    );
   });
 });
