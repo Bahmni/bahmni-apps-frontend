@@ -29,8 +29,9 @@
   margin-block-end: $spacing-06;
 }
 
-// Failures that aren't about the credentials (network, server) have no field to
-// attach to, so they read as plain red text above the button.
+// A rejected login and other failures (network, server) have no single field to
+// attach to - the server never says which credential was wrong - so they read
+// as plain red text above the button.
 .errorText {
   @include type-style("helper-text-01");
 

@@ -6,13 +6,16 @@ import {
   TextInput,
 } from '@bahmni/design-system';
 import {
+  formatBrowserDateTimeWithZone,
   type LoginCredentials,
   type ServerTimeZoneMismatch,
   useTranslation,
 } from '@bahmni/services';
 import { Locked, Login } from '@carbon/icons-react';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './styles/LoginForm.module.scss';
+
+const USERNAME_FIELD_ID = 'login-username';
 
 export type LoginError = 'invalidCredentials' | 'generic';
 
@@ -28,31 +31,29 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   timeZoneMismatch,
 }) => {
   const { t } = useTranslation();
+  // Fixed when the warning appears, so the shown time doesn't tick on re-render.
+  const browserTime = useMemo(
+    () => (timeZoneMismatch ? formatBrowserDateTimeWithZone() : ''),
+    [timeZoneMismatch],
+  );
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [usernameRequired, setUsernameRequired] = useState(false);
   const [passwordRequired, setPasswordRequired] = useState(false);
-  // Whether each field was edited since the last submit. A rejected login marks
-  // both fields invalid (the server never says which one was wrong), and
-  // editing a field is what clears its mark.
-  const [usernameEdited, setUsernameEdited] = useState(false);
-  const [passwordEdited, setPasswordEdited] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const credentialsRejected = error === 'invalidCredentials';
-  const usernameInvalid =
-    usernameRequired || (credentialsRejected && !usernameEdited);
-  const passwordInvalid =
-    passwordRequired || (credentialsRejected && !passwordEdited);
-
-  // The server never says which of the two was wrong, so a rejected login
-  // marks both fields (red border and icon, as in the design) but explains
-  // itself once, under the password field.
-  let passwordInvalidText: string | undefined;
-  if (passwordRequired) {
-    passwordInvalidText = t('HOME_LOGIN_PASSWORD_REQUIRED');
-  } else if (credentialsRejected && !passwordEdited) {
-    passwordInvalidText = t('HOME_LOGIN_ERROR_INVALID_CREDENTIALS');
-  }
+  // The form is hidden while the request runs, which drops keyboard focus to
+  // the page. Once a rejected attempt brings the form back, focus returns to
+  // the first field so the user can retype from the top.
+  useEffect(() => {
+    if (error) {
+      (
+        formRef.current?.elements.namedItem(
+          USERNAME_FIELD_ID,
+        ) as HTMLInputElement | null
+      )?.focus();
+    }
+  }, [error]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,8 +62,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     const isPasswordMissing = password === '';
     setUsernameRequired(isUsernameMissing);
     setPasswordRequired(isPasswordMissing);
-    setUsernameEdited(false);
-    setPasswordEdited(false);
 
     if (!isUsernameMissing && !isPasswordMissing) {
       onSubmit({ username: username.trim(), password });
@@ -71,6 +70,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   return (
     <form
+      ref={formRef}
       className={styles.form}
       onSubmit={handleSubmit}
       noValidate
@@ -82,10 +82,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           kind="warning"
           lowContrast
           hideCloseButton
-          title={t('HOME_LOGIN_WARNING_TITLE')}
-          subtitle={t('WARNING_SERVER_TIME_ZONE_MISMATCH', {
+          title={t('HOME_LOGIN_TIMEZONE_WARNING_TITLE')}
+          subtitle={t('HOME_LOGIN_TIMEZONE_WARNING_MESSAGE', {
             serverTime: timeZoneMismatch.serverTime,
-            localeTimeZone: timeZoneMismatch.browserTime,
+            localeTimeZone: browserTime,
           })}
           testId="login-timezone-warning"
         />
@@ -96,7 +96,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       <div className={styles.field}>
         <TextInput
-          id="login-username"
+          id={USERNAME_FIELD_ID}
           testId="login-username"
           size="lg"
           autoFocus
@@ -108,14 +108,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             </>
           }
           value={username}
-          invalid={usernameInvalid}
+          invalid={usernameRequired}
           invalidText={
             usernameRequired ? t('HOME_LOGIN_USERNAME_REQUIRED') : undefined
           }
           onChange={(event) => {
             setUsername(event.target.value);
             setUsernameRequired(false);
-            setUsernameEdited(true);
           }}
         />
       </div>
@@ -135,23 +134,26 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           showPasswordLabel={t('HOME_LOGIN_SHOW_PASSWORD')}
           hidePasswordLabel={t('HOME_LOGIN_HIDE_PASSWORD')}
           value={password}
-          invalid={passwordInvalid}
-          invalidText={passwordInvalidText}
+          invalid={passwordRequired}
+          invalidText={
+            passwordRequired ? t('HOME_LOGIN_PASSWORD_REQUIRED') : undefined
+          }
           onChange={(event) => {
             setPassword(event.target.value);
             setPasswordRequired(false);
-            setPasswordEdited(true);
           }}
         />
       </div>
 
-      {error === 'generic' && (
+      {error && (
         <p
           className={styles.errorText}
           role="alert"
           data-testid="login-error-message"
         >
-          {t('HOME_LOGIN_ERROR_GENERIC')}
+          {error === 'invalidCredentials'
+            ? t('HOME_LOGIN_ERROR_INVALID_CREDENTIALS')
+            : t('HOME_LOGIN_ERROR_GENERIC')}
         </p>
       )}
 

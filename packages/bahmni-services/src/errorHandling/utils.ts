@@ -129,14 +129,24 @@ export type ErrorKind =
   | 'server' // HTTP 5xx
   | 'unknown'; // anything else (non-Axios error, other 4xx, etc.)
 
+/**
+ * Classifies a failed request. Accepts either an Axios error or an error the
+ * API client rethrew with the original Axios error as its `cause`, which is
+ * what it does for requests that opt out of the 401 redirect.
+ */
 export const getErrorKind = (error: unknown): ErrorKind => {
-  if (axios.isAxiosError(error)) {
-    if (error.response) {
-      if (error.response.status === 401) return 'unauthorized';
-      if (error.response.status >= 500) return 'server';
+  const source = axios.isAxiosError(error)
+    ? error
+    : error instanceof Error && axios.isAxiosError(error.cause)
+      ? error.cause
+      : undefined;
+  if (source) {
+    if (source.response) {
+      if (source.response.status === 401) return 'unauthorized';
+      if (source.response.status >= 500) return 'server';
       return 'unknown';
     }
-    if (error.code === 'ECONNABORTED') return 'timeout';
+    if (source.code === 'ECONNABORTED') return 'timeout';
     return 'network';
   }
   return 'unknown';

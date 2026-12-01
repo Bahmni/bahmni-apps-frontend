@@ -17,6 +17,7 @@ import {
   convertTo24HourFormat,
   getTimeInMinutes,
   isDate,
+  formatBrowserDateTimeWithZone,
 } from '../date';
 
 const mockT = (key: string, options?: { count?: number }) => {
@@ -929,5 +930,33 @@ describe('isDate', () => {
     ['not-a-date'],
   ])('should return false for non-ISO-date string: %s', (input) => {
     expect(isDate(input)).toBe(false);
+  });
+});
+
+describe('formatBrowserDateTimeWithZone', () => {
+  it('should append the long zone name from Date.toString() to the local date/time', () => {
+    const now = new Date('2026-06-15T10:00:00Z');
+    jest
+      .spyOn(now, 'toString')
+      .mockReturnValue(
+        'Mon Jun 15 2026 10:00:00 GMT+0000 (Coordinated Universal Time)',
+      );
+
+    expect(formatBrowserDateTimeWithZone(now)).toBe(
+      `${now.toLocaleString()} Coordinated Universal Time`,
+    );
+  });
+
+  it('should fall back to the IANA zone id when toString() has no zone name', () => {
+    const now = new Date('2026-06-15T10:00:00Z');
+    jest.spyOn(now, 'toString').mockReturnValue('Mon Jun 15 2026 10:00:00');
+
+    expect(formatBrowserDateTimeWithZone(now)).toBe(
+      `${now.toLocaleString()} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
+    );
+  });
+
+  it('should use the current time when none is given', () => {
+    expect(formatBrowserDateTimeWithZone()).toEqual(expect.any(String));
   });
 });

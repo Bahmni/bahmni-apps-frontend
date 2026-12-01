@@ -52,6 +52,7 @@ describe('authService', () => {
 
       expect(del).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
+        timeout: expect.any(Number),
       });
       expect((del as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
         (get as jest.Mock).mock.invocationCallOrder[0],
@@ -69,7 +70,10 @@ describe('authService', () => {
 
       expect(get).toHaveBeenCalledWith(
         `${SESSION_URL}?v=custom:(uuid)`,
-        expect.objectContaining({ skipAuthRedirect: true }),
+        expect.objectContaining({
+          skipAuthRedirect: true,
+          timeout: expect.any(Number),
+        }),
       );
     });
 
@@ -152,19 +156,44 @@ describe('authService', () => {
       );
     });
 
-    it('should propagate other errors unchanged and set no cookie', async () => {
-      const serverError = clientError(500);
-      (get as jest.Mock).mockRejectedValue(serverError);
+    it('should rethrow other errors with their message and set no cookie', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(500));
 
-      await expect(login(credentials)).rejects.toBe(serverError);
+      await expect(login(credentials)).rejects.toThrow('client message');
       expect(setCookie).not.toHaveBeenCalled();
     });
 
-    it('should propagate network errors unchanged', async () => {
-      const networkError = new Error('Network Error');
-      (get as jest.Mock).mockRejectedValue(networkError);
+    it('should rethrow network errors with their message', async () => {
+      (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
 
-      await expect(login(credentials)).rejects.toBe(networkError);
+      await expect(login(credentials)).rejects.toThrow('Network Error');
+    });
+
+    it('should not carry the request config, and so the credentials, on the rethrown error', async () => {
+      const authorization = `Basic ${Buffer.from('superman:s3cret').toString('base64')}`;
+      (get as jest.Mock).mockRejectedValue(
+        new Error('Request failed with status code 500', {
+          cause: {
+            isAxiosError: true,
+            response: { status: 500 },
+            config: { headers: { Authorization: authorization } },
+          },
+        }),
+      );
+
+      const error = await login(credentials).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).cause).toBeUndefined();
+      expect(
+        JSON.stringify(error, Object.getOwnPropertyNames(error)),
+      ).not.toContain(authorization);
+    });
+
+    it('should rethrow a non-Error rejection as an Error', async () => {
+      (get as jest.Mock).mockRejectedValue('boom');
+
+      await expect(login(credentials)).rejects.toThrow('boom');
     });
   });
 
@@ -179,6 +208,7 @@ describe('authService', () => {
       await expect(isSessionAuthenticated()).resolves.toBe(true);
       expect(get).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
+        timeout: expect.any(Number),
       });
     });
 

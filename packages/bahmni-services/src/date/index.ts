@@ -16,6 +16,7 @@ export {
   doDateRangesOverlap,
   convertTo24HourFormat,
   getTimeInMinutes,
+  formatBrowserDateTimeWithZone,
 } from './date';
 export {
   DEFAULT_DATE_FORMAT,

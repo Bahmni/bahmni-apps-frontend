@@ -1,81 +1,42 @@
 import { Link, Loading } from '@bahmni/design-system';
-import {
-  getLoginBranding,
-  getServerTimeZoneMismatch,
-  isSessionAuthenticated,
-  login,
-  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
-  type LoginBranding,
-  type LoginCredentials,
-  type ServerTimeZoneMismatch,
-  useTranslation,
-} from '@bahmni/services';
-import React, { useEffect, useState } from 'react';
+import { useTranslation } from '@bahmni/services';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { DEFAULT_LOGIN_LOGO_URL } from '../../constants/app';
+import { useLogin } from '../../hooks/useLogin';
+import { useLoginBranding } from '../../hooks/useLoginBranding';
+import { useServerTimeZoneMismatch } from '../../hooks/useServerTimeZoneMismatch';
+import { useSessionCheck } from '../../hooks/useSessionCheck';
 import { LoginFooter } from './LoginFooter';
-import { LoginForm, type LoginError } from './LoginForm';
+import { LoginForm } from './LoginForm';
 import { LoginHeader } from './LoginHeader';
 import styles from './styles/LoginPage.module.scss';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [isCheckingSession, setIsCheckingSession] = useState(true);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [error, setError] = useState<LoginError | null>(null);
-  const [branding, setBranding] = useState<LoginBranding | null>(null);
-  const [timeZoneMismatch, setTimeZoneMismatch] =
-    useState<ServerTimeZoneMismatch | null>(null);
-
   // The three lookups are independent, so they run side by side. None of them
   // can reject: branding and the clock check fall back to "nothing to show",
   // and a failed session check counts as "not logged in".
+  const { data: isAuthenticated, isPending: isSessionPending } =
+    useSessionCheck();
+  const { data: branding } = useLoginBranding();
+  const { data: timeZoneMismatch = null } = useServerTimeZoneMismatch();
+  const { login, isLoggingIn, error } = useLogin();
+
   useEffect(() => {
-    let cancelled = false;
-
-    void isSessionAuthenticated().then((authenticated) => {
-      if (cancelled) return;
-      if (authenticated) {
-        navigate('/', { replace: true });
-      } else {
-        setIsCheckingSession(false);
-      }
-    });
-    void getLoginBranding().then((result) => {
-      if (!cancelled) setBranding(result);
-    });
-    void getServerTimeZoneMismatch().then((result) => {
-      if (!cancelled) setTimeZoneMismatch(result);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate]);
-
-  const handleLogin = async (credentials: LoginCredentials) => {
-    setError(null);
-    setIsLoggingIn(true);
-    try {
-      await login(credentials);
-      navigate('/');
-    } catch (loginError) {
-      setError(
-        loginError instanceof Error &&
-          loginError.message === LOGIN_INVALID_CREDENTIALS_ERROR_KEY
-          ? 'invalidCredentials'
-          : 'generic',
-      );
-      setIsLoggingIn(false);
+    if (isAuthenticated) {
+      navigate('/', { replace: true });
     }
-  };
+  }, [isAuthenticated, navigate]);
+
+  // An already-authenticated user keeps seeing the spinner while redirecting.
+  const isCheckingSession = isSessionPending || isAuthenticated === true;
 
   const showSpinner = isCheckingSession || isLoggingIn;
 
   return (
     <div className={styles.page}>
-      <LoginHeader logoUrl={branding?.logo ?? DEFAULT_LOGIN_LOGO_URL} />
+      <LoginHeader logoUrl={branding?.logo} />
       <main className={styles.main}>
         <div
           className={`${styles.card} ${isCheckingSession ? styles.cardChecking : ''}`}
@@ -85,7 +46,7 @@ export const LoginPage: React.FC = () => {
           {!isCheckingSession && (
             <div className={isLoggingIn ? styles.formHidden : undefined}>
               <LoginForm
-                onSubmit={(credentials) => void handleLogin(credentials)}
+                onSubmit={login}
                 error={error}
                 timeZoneMismatch={timeZoneMismatch}
               />
