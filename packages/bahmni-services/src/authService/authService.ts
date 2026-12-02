@@ -37,7 +37,7 @@ export const logout = async (): Promise<void> => {
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = redirectUrl || LOGIN_PATH;
+  globalThis.location.href = redirectUrl?.length ? redirectUrl : LOGIN_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while
