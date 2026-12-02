@@ -5,7 +5,8 @@ import {
 } from '@bahmni/services';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import type { LoginError } from '../components/LoginPage/LoginForm';
+
+export type LoginError = 'invalidCredentials' | 'generic';
 
 /**
  * Logs in and goes to the home dashboard on success. Invalid credentials are

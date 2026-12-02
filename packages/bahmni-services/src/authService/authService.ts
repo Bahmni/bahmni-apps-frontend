@@ -11,29 +11,15 @@ import {
   deleteCookie,
   getCookieByName,
   decodeCookieValue,
+  encodeValue,
   setCookie,
 } from '../utils';
 import {
   BAHMNI_USER_COOKIE_EXPIRY_DAYS,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  SESSION_REQUEST_TIMEOUT_MS,
 } from './constants';
 import { LoginCredentials, LoginSessionResponse } from './models';
-
-// The client has no global request timeout, so without one here a stalled
-// session call would hang indefinitely instead of surfacing a timeout error.
-// On the login page that would leave the user on a spinner or a hidden form.
-const SESSION_REQUEST_TIMEOUT_MS = 10000;
-
-// OpenMRS decodes the Basic credentials as UTF-8, but btoa only accepts
-// Latin-1, so a name or password with accented or non-Latin characters would
-// throw (or be mangled) if passed to it directly. Percent-encoding yields the
-// UTF-8 bytes, which are then turned back into one Latin-1 character each.
-const toBase64 = (value: string): string =>
-  btoa(
-    encodeURIComponent(value).replace(/%([0-9A-F]{2})/g, (_, hex: string) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    ),
-  );
 
 /**
  * Logs the user in against the OpenMRS session endpoint with HTTP Basic
@@ -72,7 +58,8 @@ export const login = async ({
       `${SESSION_URL}?v=custom:(uuid)`,
       {
         headers: {
-          Authorization: `Basic ${toBase64(`${username}:${password}`)}`,
+          // UTF-8-safe base64, as OpenMRS decodes Basic credentials as UTF-8
+          Authorization: `Basic ${encodeValue(`${username}:${password}`)}`,
         },
         skipAuthRedirect: true,
         timeout: SESSION_REQUEST_TIMEOUT_MS,

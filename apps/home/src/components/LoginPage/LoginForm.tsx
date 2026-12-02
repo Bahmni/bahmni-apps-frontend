@@ -2,11 +2,11 @@ import { Button, PasswordInput, TextInput } from '@bahmni/design-system';
 import { type LoginCredentials, useTranslation } from '@bahmni/services';
 import { Locked, Login } from '@carbon/icons-react';
 import React, { useEffect, useRef, useState } from 'react';
+import type { LoginError } from '../../hooks/useLogin';
 import styles from './styles/LoginForm.module.scss';
 
 const USERNAME_FIELD_ID = 'login-username';
-
-export type LoginError = 'invalidCredentials' | 'generic';
+const ERROR_MESSAGE_ID = 'login-error-message';
 
 export interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void;
@@ -20,17 +20,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
   const [usernameRequired, setUsernameRequired] = useState(false);
   const [passwordRequired, setPasswordRequired] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const showError = error !== null && !usernameRequired && !passwordRequired;
+  const describedBy = showError ? ERROR_MESSAGE_ID : undefined;
 
   // The form is hidden while the request runs, which drops keyboard focus to
   // the page. Once a rejected attempt brings the form back, focus returns to
   // the first field so the user can retype from the top.
   useEffect(() => {
     if (error) {
-      (
-        formRef.current?.elements.namedItem(
-          USERNAME_FIELD_ID,
-        ) as HTMLInputElement | null
-      )?.focus();
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`#${USERNAME_FIELD_ID}`)
+        ?.focus();
     }
   }, [error]);
 
@@ -66,6 +66,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
           autoFocus
           required
           autoComplete="username"
+          aria-describedby={describedBy}
           labelText={
             <>
               {t('HOME_LOGIN_USERNAME_LABEL')} <span aria-hidden="true">*</span>
@@ -90,6 +91,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
           size="lg"
           required
           autoComplete="current-password"
+          aria-describedby={describedBy}
           labelText={
             <>
               {t('HOME_LOGIN_PASSWORD_LABEL')} <span aria-hidden="true">*</span>
@@ -107,8 +109,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
             setPasswordRequired(false);
           }}
         />
-        {error && !usernameRequired && !passwordRequired && (
+        {showError && (
           <p
+            id={ERROR_MESSAGE_ID}
             className={styles.errorText}
             role="alert"
             data-testid="login-error-message"

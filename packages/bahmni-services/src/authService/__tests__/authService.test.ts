@@ -12,7 +12,10 @@ import {
   logout,
   validateSessionUser,
 } from '../authService';
-import { LOGIN_INVALID_CREDENTIALS_ERROR_KEY } from '../constants';
+import {
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  SESSION_REQUEST_TIMEOUT_MS,
+} from '../constants';
 
 jest.mock('../../api', () => ({
   del: jest.fn(),
@@ -52,7 +55,7 @@ describe('authService', () => {
 
       expect(del).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
-        timeout: expect.any(Number),
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
       });
       expect((del as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
         (get as jest.Mock).mock.invocationCallOrder[0],
@@ -72,7 +75,7 @@ describe('authService', () => {
         `${SESSION_URL}?v=custom:(uuid)`,
         expect.objectContaining({
           skipAuthRedirect: true,
-          timeout: expect.any(Number),
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
         }),
       );
     });
@@ -208,7 +211,7 @@ describe('authService', () => {
       await expect(isSessionAuthenticated()).resolves.toBe(true);
       expect(get).toHaveBeenCalledWith(SESSION_URL, {
         skipAuthRedirect: true,
-        timeout: expect.any(Number),
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
       });
     });
 
@@ -242,7 +245,7 @@ describe('authService', () => {
       it('should invalidate the server-side session with a request timeout', async () => {
         await logout();
         expect(del).toHaveBeenCalledWith(SESSION_URL, {
-          timeout: expect.any(Number),
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
         });
       });
 
@@ -359,7 +362,7 @@ describe('authService', () => {
       it('should end the OpenMRS session', async () => {
         await validateSessionUser();
         expect(del).toHaveBeenCalledWith(SESSION_URL, {
-          timeout: expect.any(Number),
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
         });
       });
 
