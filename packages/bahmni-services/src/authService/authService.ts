@@ -1,5 +1,5 @@
-import { del, get } from '../api';
-import { LOGIN_PATH ,WHITE_LABEL_CONFIG_URL ,SSO_LOGOUT_URL } from '../api/constants';
+import { delWithResponse, get } from '../api';
+import { LOGIN_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   LOGOUT_COOKIES,
@@ -13,42 +13,20 @@ import { deleteCookie, getCookieByName, decodeCookieValue } from '../utils';
 // logout call would hang indefinitely instead of surfacing a timeout error.
 const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
 
-
-
-interface WhiteLabelConfig {
-  loginPage?: { ssoEnabled?: boolean; ssoLogoutUrl?: string };
-}
-
-
-const resolveLogoutRedirect = async (): Promise<string> => {
-  try {
-    const whiteLabelConfig = await get<WhiteLabelConfig>(
-      WHITE_LABEL_CONFIG_URL,
-      {
-        timeout: LOGOUT_REQUEST_TIMEOUT_MS,
-        headers: { Accept: 'text/plain' },
-      },
-    );
-    const { ssoEnabled, ssoLogoutUrl } = whiteLabelConfig?.loginPage ?? {};
-    if (ssoEnabled === true) {
-      return ssoLogoutUrl?.length ? ssoLogoutUrl : SSO_LOGOUT_URL;
-    }
-  } catch {
-    // Without the config we cannot end the SSO session, so fall back to the local login page.
-  }
-  return LOGIN_PATH;
-};
-
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
- * the local session cookies and redirecting to the login page, or to the SSO
- * logout URL when SSO is enabled.
+ * the local session cookies and redirecting to the login page. When the backend
+ * returns a Location header on the session call (SSO logout), the browser is
+ * sent to that URL instead.
  *
  */
 export const logout = async (): Promise<void> => {
-  const redirectUrl = await resolveLogoutRedirect();
+  let redirectUrl: string | undefined;
   try {
-    await del(SESSION_URL, { timeout: LOGOUT_REQUEST_TIMEOUT_MS });
+    const response = await delWithResponse(SESSION_URL, {
+      timeout: LOGOUT_REQUEST_TIMEOUT_MS,
+    });
+    redirectUrl = response.headers?.location as string | undefined;
   } catch (error) {
     // A 401 means the session had already ended server-side — the api client
     // interceptor redirects to login on its own, but local cookies must still
@@ -59,7 +37,7 @@ export const logout = async (): Promise<void> => {
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = redirectUrl;
+  globalThis.location.href = redirectUrl || LOGIN_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while
