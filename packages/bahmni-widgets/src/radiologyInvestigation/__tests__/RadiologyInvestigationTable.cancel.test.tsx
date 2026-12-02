@@ -147,7 +147,7 @@ describe('RadiologyInvestigationTable cancel action', () => {
     },
   );
 
-  it('has no Cancel item for a CSP (billing exempt) order', async () => {
+  it('shows a Cancel item for a CSP (billing exempt) order', async () => {
     mockOrders(
       createMockServiceRequest({
         id: 'csp-1',
@@ -158,15 +158,10 @@ describe('RadiologyInvestigationTable cancel action', () => {
           },
         ],
       }),
-      createMockServiceRequest({
-        id: 'order-2',
-        code: { text: 'Normal X-Ray' },
-      }),
     );
     renderTable(CANCEL_PRIVILEGE);
 
-    await screen.findByTestId('order-2-actions-menu');
-    expect(screen.queryByTestId('csp-1-actions-menu')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('csp-1-actions-menu')).toBeInTheDocument();
   });
 
   it('has no Cancel item for a linked retake or additional order', async () => {

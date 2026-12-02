@@ -429,8 +429,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   ) =>
     !primaryInvestigation &&
     !investigation.basedOn?.length &&
-    // Cancelling a CSP order and refunding it is handled separately.
-    !investigation.billingExempt &&
     investigation.status !== 'completed' &&
     investigation.status !== 'revoked';
 
