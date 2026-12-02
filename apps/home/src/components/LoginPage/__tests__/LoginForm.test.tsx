@@ -200,6 +200,39 @@ describe('LoginForm', () => {
     });
   });
 
+  describe('error message association', () => {
+    it.each(['invalidCredentials', 'generic'] as const)(
+      'describes both fields by the message when the error is %s',
+      (error) => {
+        renderForm({ error });
+
+        const messageId = screen.getByTestId('login-error-message').id;
+        expect(messageId).not.toBe('');
+        expect(usernameField()).toHaveAccessibleDescription(
+          screen.getByTestId('login-error-message').textContent ?? '',
+        );
+        expect(usernameField()).toHaveAttribute('aria-describedby', messageId);
+        expect(passwordField()).toHaveAttribute('aria-describedby', messageId);
+      },
+    );
+
+    it('does not point the fields at a message that is not shown', async () => {
+      renderForm({ error: 'invalidCredentials' });
+      const user = userEvent.setup();
+
+      await user.click(submit());
+
+      expect(usernameField()).not.toHaveAttribute(
+        'aria-describedby',
+        'login-error-message',
+      );
+      expect(passwordField()).not.toHaveAttribute(
+        'aria-describedby',
+        'login-error-message',
+      );
+    });
+  });
+
   describe('focus after a failed login', () => {
     it.each(['invalidCredentials', 'generic'] as const)(
       'moves focus to the username field when the error is %s',

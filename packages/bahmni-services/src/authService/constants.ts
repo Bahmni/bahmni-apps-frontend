@@ -7,3 +7,6 @@ export const LOGIN_INVALID_CREDENTIALS_ERROR_KEY =
 // Matches the legacy AngularJS login, which kept the bahmni.user cookie for a
 // week.
 export const BAHMNI_USER_COOKIE_EXPIRY_DAYS = 7;
+
+// The client has no global timeout, so a stalled session call would hang.
+export const SESSION_REQUEST_TIMEOUT_MS = 10000;
