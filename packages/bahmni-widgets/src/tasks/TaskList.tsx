@@ -145,7 +145,9 @@ const TaskList: React.FC<TaskListProps> = ({
       ) {
         refetch();
         queryClient.removeQueries({
-          queryKey: ['observationsByServiceRequest', orderReference],
+          queryKey: orderReference
+            ? ['observationsByServiceRequest', orderReference]
+            : ['observationsByEncounters'],
         });
       }
     },

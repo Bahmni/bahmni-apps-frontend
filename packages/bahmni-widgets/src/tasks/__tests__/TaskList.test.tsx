@@ -131,12 +131,42 @@ describe('TaskList', () => {
       );
       await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(1));
 
+      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
+
       (globalThis as any).__consultationSavedCallback({
         patientUUID: 'patient-uuid',
         updatedResources: {},
       });
 
       await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(2));
+      expect(removeQueries).toHaveBeenCalledWith({
+        queryKey: ['observationsByEncounters'],
+      });
+    });
+
+    it('clears the order-scoped observations cache when the list has an order', async () => {
+      mockGetTasks.mockResolvedValue(mockTasksBundle);
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          orderReference="ServiceRequest/order-123"
+        />,
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(1));
+      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
+
+      (globalThis as any).__consultationSavedCallback({
+        patientUUID: 'patient-uuid',
+        updatedResources: {
+          observationFormsWithBasedOn: 'ServiceRequest/order-123',
+        },
+      });
+
+      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(2));
+      expect(removeQueries).toHaveBeenCalledWith({
+        queryKey: ['observationsByServiceRequest', 'ServiceRequest/order-123'],
+      });
     });
 
     it('should not fetch when encounterFilter is empty', () => {
