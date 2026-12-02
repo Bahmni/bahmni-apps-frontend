@@ -66,10 +66,16 @@ export interface PatientSearchConfig {
   displayFields?: PatientSearchDisplayField[];
 }
 
+export interface PractitionerIdentifierConfig {
+  system: string;
+  translationKey?: string;
+}
+
 export interface ClinicalConfig {
   patientInformation: Record<string, unknown>;
   contextInformation?: ContextInformation;
   patientSearch?: PatientSearchConfig;
+  practitionerIdentifier?: PractitionerIdentifierConfig;
   actions: Array<unknown>;
   dashboards: Array<Dashboard>;
   consultationPad: ConsultationPad;
