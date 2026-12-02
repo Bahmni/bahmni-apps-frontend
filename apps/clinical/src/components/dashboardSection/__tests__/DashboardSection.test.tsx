@@ -134,7 +134,7 @@ const renderSection = (
 describe('DashboardSection Component', () => {
   const mockRef = React.createRef<HTMLDivElement>();
 
-  it('renders a pinned section as an open accordion with the widgets inside', () => {
+  it('renders a pinned section as an closed accordion with the widgets inside', () => {
     mockGetWidget.mockReturnValue(MockAllergiesWidget);
 
     renderSection({
@@ -151,7 +151,7 @@ describe('DashboardSection Component', () => {
     );
     expect(
       screen.getByTestId('dashboard-section-accordion-Task'),
-    ).toHaveAttribute('data-open', 'true');
+    ).toHaveAttribute('data-open', 'false');
     expect(screen.getByTestId('allergies-widget')).toBeInTheDocument();
     expect(screen.queryByTestId('carbon-tile')).not.toBeInTheDocument();
   });
