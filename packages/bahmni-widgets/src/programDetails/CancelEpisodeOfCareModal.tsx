@@ -2,7 +2,6 @@ import {
   AUDIT_LOG_EVENT_DETAILS,
   AuditEventType,
   dispatchAuditEvent,
-  searchFHIRConcepts,
   updateProgramState,
   useTranslation,
 } from '@bahmni/services';
@@ -10,9 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 
 import { ActionModal } from '../actionModal';
-import { ActionReason, ActionValues } from '../actionModal/models';
+import { ActionValues } from '../actionModal/models';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
+import { fetchActionReasons } from './actionReasons';
 import { ProgramAction } from './model';
 
 interface CancelEpisodeOfCareModalProps {
@@ -25,16 +25,6 @@ interface CancelEpisodeOfCareModalProps {
 
 const cancelReasonsQueryKey = (reasonConceptSetUuid: string) =>
   ['eocCancelReasons', reasonConceptSetUuid] as const;
-
-const fetchCancelReasons = async (
-  reasonConceptSetUuid: string,
-): Promise<ActionReason[]> => {
-  const valueSet = await searchFHIRConcepts(reasonConceptSetUuid);
-  return (valueSet.expansion?.contains ?? []).map((concept) => ({
-    uuid: concept.code ?? '',
-    display: concept.display ?? concept.code ?? '',
-  }));
-};
 
 const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
   programUuid,
@@ -50,7 +40,7 @@ const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
 
   const { data: reasons = [], isError: isReasonsError } = useQuery({
     queryKey: cancelReasonsQueryKey(action.metadata.reasonConceptSetUuid),
-    queryFn: () => fetchCancelReasons(action.metadata.reasonConceptSetUuid),
+    queryFn: () => fetchActionReasons(action.metadata.reasonConceptSetUuid),
     staleTime: Infinity,
   });
 

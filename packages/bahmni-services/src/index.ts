@@ -460,6 +460,8 @@ export {
   dispatchEocLocked,
   useSubscribeEocLocked,
   EOC_LOCKED_EVENT,
+  dispatchEocUnlocked,
+  useSubscribeEocUnlocked,
   dispatchConsultationStart,
   useSubscribeConsultationStart,
   CONSULTATION_START_EVENT,
