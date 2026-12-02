@@ -1,1 +1,1 @@
-export { get, post, put, patch, del, delWithResponse } from './api';
+export { get, post, put, patch, del, delWithFullResponse } from './api';

@@ -74,12 +74,12 @@ export const del = async <T = unknown>(
 };
 
 /**
- * HTTP DELETE request that keeps the full response, for callers that need the headers
+ * HTTP DELETE request returning the full Axios response (status, headers, data)
  * @param url - The URL to send the DELETE request to
  * @param options - Optional Axios request config
  * @returns Promise resolving to the full Axios response
  */
-export const delWithResponse = async <T = unknown>(
+export const delWithFullResponse = async <T = unknown>(
   url: string,
   options?: AxiosRequestConfig,
 ): Promise<AxiosResponse<T>> => {

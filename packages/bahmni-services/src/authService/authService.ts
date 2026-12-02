@@ -1,4 +1,4 @@
-import { delWithResponse, get } from '../api';
+import { delWithFullResponse, get } from '../api';
 import { LOGIN_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -23,7 +23,7 @@ const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
 export const logout = async (): Promise<void> => {
   let redirectUrl: string | undefined;
   try {
-    const response = await delWithResponse(SESSION_URL, {
+    const response = await delWithFullResponse(SESSION_URL, {
       timeout: LOGOUT_REQUEST_TIMEOUT_MS,
     });
     redirectUrl = response.headers?.location as string | undefined;

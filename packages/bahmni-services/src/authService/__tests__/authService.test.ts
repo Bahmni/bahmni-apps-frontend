@@ -1,4 +1,4 @@
-import { delWithResponse, get } from '../../api';
+import { delWithFullResponse, get } from '../../api';
 import { LOGIN_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -9,11 +9,11 @@ import { deleteCookie, getCookieByName } from '../../utils';
 import { logout, validateSessionUser } from '../authService';
 
 jest.mock('../../api', () => ({
-  delWithResponse: jest.fn(),
+  delWithFullResponse: jest.fn(),
   get: jest.fn(),
 }));
 
-const del = delWithResponse as jest.Mock;
+const del = delWithFullResponse as jest.Mock;
 const sessionResponse = (location?: string) => ({
   data: {},
   headers: location ? { location } : {},
