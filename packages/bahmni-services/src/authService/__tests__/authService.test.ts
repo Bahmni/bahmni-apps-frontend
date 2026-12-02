@@ -1,5 +1,5 @@
 import { del, get } from '../../api';
-import { LOGIN_PATH } from '../../api/constants';
+import { LOGIN_PATH ,WHITE_LABEL_CONFIG_URL} from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
@@ -27,6 +27,7 @@ describe('authService', () => {
       (globalThis as { location: Partial<Location> }).location = {
         href: '',
       } as Location;
+      (get as jest.Mock).mockResolvedValue({});
     });
 
     describe('on success', () => {
@@ -49,6 +50,66 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await logout();
+        expect(globalThis.location.href).toBe(LOGIN_PATH);
+      });
+
+      it('should read the white label config with a request timeout', async () => {
+        await logout();
+        expect(get).toHaveBeenCalledWith(WHITE_LABEL_CONFIG_URL, {
+          timeout: expect.any(Number),
+          headers: { Accept: 'text/plain' },
+        });
+      });
+    });
+
+    describe('when SSO is enabled', () => {
+      beforeEach(() => {
+        (del as jest.Mock).mockResolvedValue({});
+      });
+
+      it('should redirect to the configured SSO logout url', async () => {
+        (get as jest.Mock).mockResolvedValue({
+          loginPage: {
+            ssoEnabled: true,
+            ssoLogoutUrl: '/custom/sso-logout',
+          },
+        });
+        await logout();
+        expect(globalThis.location.href).toBe('/custom/sso-logout');
+      });
+
+      it('should fall back to the OpenMRS oauth2 logout url when none is configured', async () => {
+        (get as jest.Mock).mockResolvedValue({
+          loginPage: { ssoEnabled: true },
+        });
+        await logout();
+        expect(globalThis.location.href).toBe('/openmrs/oauth2logout');
+      });
+
+      it('should still end the OpenMRS session and clear cookies', async () => {
+        (get as jest.Mock).mockResolvedValue({
+          loginPage: { ssoEnabled: true },
+        });
+        await logout();
+        expect(del).toHaveBeenCalledWith(SESSION_URL, {
+          timeout: expect.any(Number),
+        });
+        expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_COOKIE_NAME);
+        expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_LOCATION_COOKIE);
+      });
+    });
+
+    describe('when the white label config cannot be read', () => {
+      beforeEach(() => {
+        (del as jest.Mock).mockResolvedValue({});
+        (get as jest.Mock).mockRejectedValue(new Error('Network error'));
+      });
+
+      it('should still log out and redirect to the login page', async () => {
+        await logout();
+        expect(del).toHaveBeenCalledWith(SESSION_URL, {
+          timeout: expect.any(Number),
+        });
         expect(globalThis.location.href).toBe(LOGIN_PATH);
       });
     });
