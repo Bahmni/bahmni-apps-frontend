@@ -8,9 +8,7 @@ registerSearchWidget({
 
 export { default as CommonSearchWidget } from './CommonSearchWidget';
 export { default as SearchForm } from './components/SearchForm';
-export type { SearchFormProps } from './components/SearchForm';
 export { default as ResultsTable } from './components/ResultsTable';
-export type { ResultsTableProps } from './components/ResultsTable';
 export {
   buildPayload,
   resolveRows,
@@ -18,11 +16,7 @@ export {
   buildPaginationMeta,
 } from './utils';
 export type {
-  CriterionConfig,
   CriterionRow,
-  CriterionValue,
-  ResultFieldConfig,
-  RowSelectMode,
   SearchContextConfig,
   SearchPayload,
   SearchResponse,

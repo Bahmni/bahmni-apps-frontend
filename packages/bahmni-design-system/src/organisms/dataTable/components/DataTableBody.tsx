@@ -107,7 +107,7 @@ export const DataTableBody = <T extends { id: string }>({
 
         if (!isExpandable) {
           return (
-            <TableRow key={row.id} data-testid={testId}>
+            <TableRow key={row.id} data-testid={testId} isSelected={row.getIsSelected()}>
               <TableCell key={`expand-spacer-${row.original.id}`} />
               {cells}
             </TableRow>

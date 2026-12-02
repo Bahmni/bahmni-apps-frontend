@@ -351,14 +351,10 @@ const CommonSearchWidget = ({ extensionParams }: SearchWidgetProps) => {
         <>
           <SearchSummary currentSearchState={currentSearchState} />
           <ResultsTable
-            resultFields={currentSearchState.context.resultFields}
+            config={currentSearchState.context}
             results={currentSearchState.results}
-            actions={currentSearchState.context.actions}
             totalCount={currentSearchState.totalCount}
-            rowSelectMode={currentSearchState.context.rowSelectMode}
             cursorPagination={{
-              pageSize: currentSearchState.context.pageSize,
-              batchSize: currentSearchState.context.batchSize,
               currentSet: currentSearchState.currentSet,
               searchId: currentSearchState.searchId,
               hasNextSet: currentSearchState.nextCursor !== null,

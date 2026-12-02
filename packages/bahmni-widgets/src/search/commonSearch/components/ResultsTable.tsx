@@ -20,14 +20,12 @@ import {
   ActionConfig,
   CursorDirection,
   ResultFieldConfig,
-  RowSelectMode,
+  SearchContextConfig,
 } from '../models';
 import styles from '../styles/CommonSearchWidget.module.scss';
 import { needsDisplayKey, resultTransforms } from '../utils';
 
 interface ResultsTablePagination {
-  batchSize: number;
-  pageSize: number;
   currentSet: number;
   searchId: string;
   hasNextSet: boolean;
@@ -35,13 +33,16 @@ interface ResultsTablePagination {
   onSetChange: (direction: CursorDirection) => void;
 }
 
+export type ResultsTableConfig = Pick<
+  SearchContextConfig,
+  'resultFields' | 'actions' | 'pageSize' | 'batchSize' | 'rowSelectMode'
+>;
+
 export interface ResultsTableProps {
-  resultFields: ResultFieldConfig[];
+  config: ResultsTableConfig;
   results: unknown[];
-  actions?: ActionConfig[];
   cursorPagination?: ResultsTablePagination;
   totalCount?: number;
-  rowSelectMode?: RowSelectMode;
   onRowSelect?: (rows: Record<string, unknown>[]) => void;
 }
 
@@ -110,14 +111,13 @@ const evaluateRows = async (
 };
 
 const ResultsTable = ({
-  resultFields,
+  config,
   results,
-  actions,
   cursorPagination,
   totalCount,
-  rowSelectMode,
   onRowSelect,
 }: ResultsTableProps) => {
+  const { resultFields, actions, pageSize, batchSize, rowSelectMode } = config;
   const { t } = useTranslation();
   const userPrivileges =
     useContext(UserPrivilegeContext)?.userPrivileges ?? null;
@@ -219,10 +219,7 @@ const ResultsTable = ({
 
   const startPage = cursorPagination
     ? cursorPagination.currentSet *
-        Math.max(
-          Math.ceil(cursorPagination.batchSize / cursorPagination.pageSize),
-          1,
-        ) +
+        Math.max(Math.ceil(batchSize / pageSize), 1) +
       1
     : undefined;
 
@@ -250,7 +247,7 @@ const ResultsTable = ({
       pagination={
         cursorPagination && {
           mode: 'cursor',
-          pageSize: cursorPagination.pageSize,
+          pageSize,
           startPage,
           hasNext: cursorPagination.hasNextSet,
           hasPrevious: cursorPagination.hasPreviousSet,

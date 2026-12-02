@@ -19,13 +19,7 @@ export {
   buildPaginationMeta,
 } from './commonSearch';
 export type {
-  SearchFormProps,
-  ResultsTableProps,
-  CriterionConfig,
   CriterionRow,
-  CriterionValue,
-  ResultFieldConfig,
-  RowSelectMode,
   SearchContextConfig,
   SearchPayload,
   SearchResponse,
