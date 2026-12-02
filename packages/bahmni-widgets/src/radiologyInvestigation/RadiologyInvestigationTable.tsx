@@ -452,8 +452,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     });
   };
 
-  // Beside the test name of a cancelled order: the cancellation reason and note, then below them
-  // the date it was cancelled and by whom.
+  // Beside the test name of a cancelled order: the note captured when the order was placed, then
+  // the cancellation reason and note, then below them the date it was cancelled and by whom.
   const renderCancellationTooltip = (
     investigation: RadiologyInvestigationViewModel,
   ) => {
@@ -470,6 +470,11 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     ]
       .filter(Boolean)
       .join(' ');
+    // Cancelling also stores the cancellation note on the order as its fulfiller comment, which
+    // the server returns as a note of the order, so an order without a note of its own would
+    // show the cancellation note twice.
+    const orderNote =
+      investigation.note !== cancellation.note ? investigation.note : undefined;
     const reasonAndNote = [cancellation.reason, cancellation.note].filter(
       Boolean,
     );
@@ -483,6 +488,9 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
             className={styles.cancellationDetails}
             data-testid={`${investigation.id}-cancellation-details`}
           >
+            {orderNote && (
+              <span className={styles.cancellationOrderNote}>{orderNote}</span>
+            )}
             <span>{t('RADIOLOGY_CANCELLATION_NOTE')}</span>
             {reasonAndNote.map((line) => (
               <span key={line}>{line}</span>
