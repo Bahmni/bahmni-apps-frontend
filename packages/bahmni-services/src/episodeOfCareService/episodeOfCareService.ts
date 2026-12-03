@@ -64,7 +64,7 @@ export async function getEpisodesOfCareByPatientIds(
     EOC_BY_PATIENTS_URL(patientUuids.join(',')),
   );
 
-  const grouped: EpisodesOfCareByPatient = {};
+  const groupedByPatient: EpisodesOfCareByPatient = {};
   bundle.entry?.forEach(({ resource }) => {
     if (resource?.resourceType !== 'EpisodeOfCare') return;
     const patientUuid = resource.patient?.reference?.replace(
@@ -72,7 +72,10 @@ export async function getEpisodesOfCareByPatientIds(
       '',
     );
     if (!patientUuid) return;
-    grouped[patientUuid] = [...(grouped[patientUuid] ?? []), resource];
+    groupedByPatient[patientUuid] = [
+      ...(groupedByPatient[patientUuid] ?? []),
+      resource,
+    ];
   });
-  return grouped;
+  return groupedByPatient;
 }
