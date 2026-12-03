@@ -345,7 +345,7 @@ describe('captureUpdatedResources', () => {
       category: [{ text: 'Radiology Order' }],
     };
     const cancelOrderEntry = (hasData: boolean) =>
-      makeMockEntry('cancelOrder', {
+      makeMockEntry('cancelRadiologyOrder', {
         hasData: jest.fn().mockReturnValue(hasData),
       });
 

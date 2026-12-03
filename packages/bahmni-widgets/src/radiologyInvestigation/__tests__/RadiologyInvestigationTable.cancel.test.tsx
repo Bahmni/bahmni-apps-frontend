@@ -251,7 +251,7 @@ describe('RadiologyInvestigationTable cancel action', () => {
     expect(lines[3]).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
   });
 
-  it("shows the note captured at ordering in the cancellation tooltip before the cancellation note", async () => {
+  it('shows the note captured at ordering in the cancellation tooltip before the cancellation note', async () => {
     mockOrders(
       createMockServiceRequest({
         id: 'order-1',

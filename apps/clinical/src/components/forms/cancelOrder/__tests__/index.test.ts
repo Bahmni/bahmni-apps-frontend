@@ -127,7 +127,7 @@ describe('cancelOrder input control', () => {
   });
 
   const getCancelOrderControl = () =>
-    getRegisteredInputControls().find((c) => c.key === 'cancelOrder');
+    getRegisteredInputControls().find((c) => c.key === 'cancelRadiologyOrder');
 
   it('contributes its cancellation to the encounter bundle rather than submitting directly', () => {
     const control = getCancelOrderControl();

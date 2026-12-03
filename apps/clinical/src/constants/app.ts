@@ -23,7 +23,7 @@ export const CLINICAL_V2_CONFIG_BASE_URL =
 
 export const CDSS_SERVER_CONFIG_URL = `${CLINICAL_V2_CONFIG_BASE_URL}/cdss-servers.json`;
 
-export const CANCEL_ORDER_INPUT_CONTROL_KEY = 'cancelOrder';
+export const CANCEL_ORDER_INPUT_CONTROL_KEY = 'cancelRadiologyOrder';
 
 export const RAD_TECH_TASK_NAME = 'Imaging Task';
 export const INITIATED_TASK_STATUSES = ['in-progress', 'on-hold', 'completed'];
