@@ -100,6 +100,7 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
             title={t(section.translationKey ?? section.name)}
             className={styles.customAccordianItem}
             testId={`dashboard-section-accordion-${section.name}`}
+            open
           >
             {renderSectionContent(section)}
           </AccordionItem>

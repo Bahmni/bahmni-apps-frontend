@@ -33,7 +33,7 @@ jest.mock('@bahmni/design-system', () => ({
     <div data-testid="accordion">{children}</div>
   )),
   AccordionItem: jest.fn(({ children, title, open, testId }) => (
-    <div data-testid={testId} data-open={String(open)}>
+    <div data-testid={testId} data-open={String(!!open)}>
       <span data-testid="accordion-title">{title}</span>
       {children}
     </div>
@@ -134,7 +134,7 @@ const renderSection = (
 describe('DashboardSection Component', () => {
   const mockRef = React.createRef<HTMLDivElement>();
 
-  it('renders a pinned section as an closed accordion with the widgets inside', () => {
+  it('renders a pinned section as an open accordion with the widgets inside', () => {
     mockGetWidget.mockReturnValue(MockAllergiesWidget);
 
     renderSection({
@@ -151,7 +151,7 @@ describe('DashboardSection Component', () => {
     );
     expect(
       screen.getByTestId('dashboard-section-accordion-Task'),
-    ).toHaveAttribute('data-open', 'false');
+    ).toHaveAttribute('data-open', 'true');
     expect(screen.getByTestId('allergies-widget')).toBeInTheDocument();
     expect(screen.queryByTestId('carbon-tile')).not.toBeInTheDocument();
   });
