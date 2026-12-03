@@ -1,5 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "title": "Clinical Dashboard Configuration Schema",
   "description": "Schema for dashboards in clinical app which contains sections and associated controls",
   "type": "object",
@@ -8,7 +8,14 @@
   "properties": {
     "sections": {
       "type": "array",
-      "description": "Section in a dashboard",
+      "description": "Section in a dashboard. At most one section can be pinned.",
+      "contains": {
+        "type": "object",
+        "required": ["pinned"],
+        "properties": { "pinned": { "const": true } }
+      },
+      "minContains": 0,
+      "maxContains": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,

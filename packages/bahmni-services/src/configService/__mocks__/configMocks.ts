@@ -1,5 +1,5 @@
 export const mockVitalSignsSchema = {
-  $schema: 'http://json-schema.org/draft-07/schema#',
+  $schema: 'https://json-schema.org/draft/2019-09/schema',
   title: 'Vital Signs Configuration Schema',
   description:
     'Schema for configuring vital signs capture and display in the EMR system',
