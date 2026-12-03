@@ -93,6 +93,10 @@ const SearchForm = ({
     setRows((prev) => reconcile(prev.filter((r) => r.rowId !== rowId)));
   };
 
+  if (activeContext.locationAware && !location) {
+    throw new Error('Unable to fetch location for search');
+  }
+
   const availableCriteria = criteriaAvailableToAdd(
     activeContext.criteria,
     rows,
