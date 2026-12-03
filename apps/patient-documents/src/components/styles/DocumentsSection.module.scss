@@ -28,6 +28,12 @@
   padding: $spacing-05 $spacing-06;
 }
 
+.visitTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
 .loadError {
   @include type-style("body-compact-01");
   color: $text-secondary;

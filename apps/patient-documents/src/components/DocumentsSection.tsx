@@ -2,6 +2,7 @@ import {
   Accordion,
   AccordionItem,
   Button,
+  Icon,
   SkeletonPlaceholder,
 } from '@bahmni/design-system';
 import {
@@ -379,7 +380,24 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
           const visitKey = visitKeys[index];
 
           return (
-            <AccordionItem key={visitKey} title={visitLabel} open={index === 0}>
+            <AccordionItem
+              key={visitKey}
+              title={
+                <span className={styles.visitTitle}>
+                  {visitLabel}
+                  {group.documents.length > 0 && (
+                    <span title={t('DOCUMENTS_VISIT_HAS_DOCUMENTS')}>
+                      <Icon
+                        id={`visit-has-documents-${visitKey}`}
+                        name="fa-file-lines"
+                        ariaLabel={t('DOCUMENTS_VISIT_HAS_DOCUMENTS')}
+                      />
+                    </span>
+                  )}
+                </span>
+              }
+              open={index === 0}
+            >
               {group.documents.length > 0 && (
                 <div className={styles.table}>
                   <div className={styles.headerRow}>
