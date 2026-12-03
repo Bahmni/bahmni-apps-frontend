@@ -30,7 +30,13 @@ export const useLogin = () => {
   }
 
   return {
-    login: mutation.mutate,
+    // A second submit while one is in flight (double-click, Enter autorepeat)
+    // would start a concurrent login.
+    login: (credentials: LoginCredentials) => {
+      if (!mutation.isPending) {
+        mutation.mutate(credentials);
+      }
+    },
     // Stays true after success until the navigation unmounts the page, so the
     // form does not reappear in between.
     isLoggingIn: mutation.isPending || mutation.isSuccess,

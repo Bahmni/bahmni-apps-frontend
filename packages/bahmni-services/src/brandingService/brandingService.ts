@@ -24,11 +24,11 @@ const WEB_PROTOCOLS = ['http:', 'https:'];
 const HELP_LINK_PROTOCOLS = [...WEB_PROTOCOLS, 'mailto:', 'tel:'];
 
 // Resolving against a throwaway base gives relative and protocol-relative
-// values the base's http: protocol, while an explicit scheme such as
+// values the base's https: protocol, while an explicit scheme such as
 // javascript:, data: or vbscript: keeps its own and is rejected. The parser
 // also strips leading whitespace and control characters, so those cannot be
 // used to slip a scheme past the check.
-const URL_BASE = 'http://branding.invalid';
+const URL_BASE = 'https://branding.invalid';
 
 // The config is admin-edited, but it ends up in an href and an img src, so only
 // values with an expected protocol are used.
