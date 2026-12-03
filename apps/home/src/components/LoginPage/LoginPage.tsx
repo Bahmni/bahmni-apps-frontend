@@ -39,18 +39,18 @@ export const LoginPage: React.FC = () => {
     <div className={styles.page}>
       <LoginHeader logoUrl={branding?.logo} />
       <main className={styles.main}>
+        {timeZoneMismatch && !isCheckingSession && (
+          <InlineNotification
+            className={styles.notification}
+            kind="warning"
+            lowContrast
+            hideCloseButton
+            title={t('HOME_LOGIN_TIMEZONE_WARNING_TITLE')}
+            subtitle={t('HOME_LOGIN_TIMEZONE_WARNING_MESSAGE')}
+            testId="login-timezone-warning"
+          />
+        )}
         <div className={styles.centered}>
-          {timeZoneMismatch && !isCheckingSession && (
-            <InlineNotification
-              className={styles.notification}
-              kind="warning"
-              lowContrast
-              hideCloseButton
-              title={t('HOME_LOGIN_TIMEZONE_WARNING_TITLE')}
-              subtitle={t('HOME_LOGIN_TIMEZONE_WARNING_MESSAGE')}
-              testId="login-timezone-warning"
-            />
-          )}
           <div
             className={`${styles.card} ${isCheckingSession ? styles.cardChecking : ''}`}
             aria-busy={showSpinner}
