@@ -3,5 +3,4 @@ export {
   getServiceRequestById,
   getActiveLinkedServiceRequests,
   getCancellationRecord,
-  cancelServiceRequest,
 } from './orderRequestService';

@@ -1,12 +1,7 @@
 import type { Bundle, ServiceRequest } from 'fhir/r4';
-import { get, post } from '../../api';
+import { get } from '../../api';
+import { LINKED_SERVICE_REQUESTS_URL, SERVICE_REQUEST_URL } from '../constants';
 import {
-  CREATE_SERVICE_REQUEST_URL,
-  LINKED_SERVICE_REQUESTS_URL,
-  SERVICE_REQUEST_URL,
-} from '../constants';
-import {
-  cancelServiceRequest,
   getActiveLinkedServiceRequests,
   getCancellationRecord,
   getServiceRequestById,
@@ -14,7 +9,6 @@ import {
 
 jest.mock('../../api');
 const mockGet = get as jest.MockedFunction<typeof get>;
-const mockPost = post as jest.MockedFunction<typeof post>;
 
 const original: ServiceRequest = {
   resourceType: 'ServiceRequest',
@@ -132,66 +126,5 @@ describe('getActiveLinkedServiceRequests', () => {
     await expect(getActiveLinkedServiceRequests('order-1')).resolves.toEqual(
       [],
     );
-  });
-});
-
-describe('cancelServiceRequest', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockGet.mockResolvedValue(original);
-    mockPost.mockResolvedValue({ resourceType: 'ServiceRequest' });
-  });
-
-  it('posts an active request that replaces the order, with the reason and note', async () => {
-    await cancelServiceRequest(
-      'order-1',
-      'reason-uuid',
-      'Duplicate order',
-      ' ordered twice ',
-    );
-
-    expect(mockPost).toHaveBeenCalledWith(CREATE_SERVICE_REQUEST_URL, {
-      resourceType: 'ServiceRequest',
-      status: 'active',
-      intent: 'order',
-      priority: 'routine',
-      code: original.code,
-      subject: original.subject,
-      encounter: original.encounter,
-      requester: original.requester,
-      replaces: [
-        { reference: 'ServiceRequest/order-1', type: 'ServiceRequest' },
-      ],
-      reasonCode: [
-        {
-          coding: [{ code: 'reason-uuid', display: 'Duplicate order' }],
-          text: 'Duplicate order',
-        },
-      ],
-      note: [{ text: 'ordered twice' }],
-    });
-  });
-
-  it.each([undefined, '', '   '])(
-    'leaves the note out for %p',
-    async (note) => {
-      await cancelServiceRequest(
-        'order-1',
-        'reason-uuid',
-        'Duplicate order',
-        note,
-      );
-
-      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('note');
-    },
-  );
-
-  it('does not post when the order cannot be fetched', async () => {
-    mockGet.mockRejectedValue(new Error('not found'));
-
-    await expect(
-      cancelServiceRequest('order-1', 'reason-uuid', 'Duplicate order'),
-    ).rejects.toThrow('not found');
-    expect(mockPost).not.toHaveBeenCalled();
   });
 });

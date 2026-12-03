@@ -1,7 +1,6 @@
 import type { Bundle, ServiceRequest, Resource } from 'fhir/r4';
-import { get, post } from '../api';
+import { get } from '../api';
 import {
-  CREATE_SERVICE_REQUEST_URL,
   INACTIVE_SERVICE_REQUEST_STATUSES,
   LINKED_SERVICE_REQUESTS_URL,
   SERVICE_REQUEST_URL,
@@ -95,39 +94,4 @@ export async function getCancellationRecord(
           (replaced) => replaced.reference?.split('/').pop() === orderUuid,
         ),
     );
-}
-
-/**
- * Cancels an order by posting a ServiceRequest that replaces it, carrying the
- * cancel reason and an optional note. The backend turns it into a discontinuation.
- */
-export async function cancelServiceRequest(
-  orderUuid: string,
-  reasonConceptUuid: string,
-  reasonDisplay: string,
-  note?: string,
-): Promise<ServiceRequest> {
-  const original = await getServiceRequestById(orderUuid);
-  const trimmedNote = note?.trim();
-  const cancellation: ServiceRequest = {
-    resourceType: 'ServiceRequest',
-    status: 'active',
-    intent: 'order',
-    priority: original.priority,
-    code: original.code,
-    subject: original.subject,
-    encounter: original.encounter,
-    requester: original.requester,
-    replaces: [
-      { reference: `ServiceRequest/${orderUuid}`, type: 'ServiceRequest' },
-    ],
-    reasonCode: [
-      {
-        coding: [{ code: reasonConceptUuid, display: reasonDisplay }],
-        text: reasonDisplay,
-      },
-    ],
-    ...(trimmedNote ? { note: [{ text: trimmedNote }] } : {}),
-  };
-  return post<ServiceRequest>(CREATE_SERVICE_REQUEST_URL, cancellation);
 }

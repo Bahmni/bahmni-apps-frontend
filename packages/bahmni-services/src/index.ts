@@ -442,7 +442,6 @@ export {
   getServiceRequestById,
   getActiveLinkedServiceRequests,
   getCancellationRecord,
-  cancelServiceRequest,
 } from './orderRequestService';
 export {
   getPatientPrograms,
