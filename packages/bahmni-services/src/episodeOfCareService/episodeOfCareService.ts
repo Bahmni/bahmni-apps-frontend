@@ -1,7 +1,12 @@
 import { Bundle, Encounter, EpisodeOfCare } from 'fhir/r4';
 import { get } from '../api';
-import { EOC_BY_UUID_URL, EOC_ENCOUNTERS_URL } from './constants';
-import { EpisodeOfCareDataType } from './models';
+import {
+  EOC_BY_PATIENTS_URL,
+  EOC_BY_UUID_URL,
+  EOC_ENCOUNTERS_URL,
+  PATIENT_REFERENCE_PREFIX,
+} from './constants';
+import { EpisodeOfCareDataType, EpisodesOfCareByPatient } from './models';
 
 /**
  * Fetches encounters for Episode-of-Care UUIDs and extracts visit and encounter UUIDs
@@ -48,4 +53,26 @@ export async function getEpisodeOfCare(
   episodeUUID: string,
 ): Promise<EpisodeOfCare> {
   return await get<EpisodeOfCare>(`${EOC_BY_UUID_URL(episodeUUID)}`);
+}
+
+export async function getEpisodesOfCareByPatientIds(
+  patientUuids: string[],
+): Promise<EpisodesOfCareByPatient> {
+  if (patientUuids.length === 0) return {};
+
+  const bundle = await get<Bundle<EpisodeOfCare>>(
+    EOC_BY_PATIENTS_URL(patientUuids.join(',')),
+  );
+
+  const grouped: EpisodesOfCareByPatient = {};
+  bundle.entry?.forEach(({ resource }) => {
+    if (resource?.resourceType !== 'EpisodeOfCare') return;
+    const patientUuid = resource.patient?.reference?.replace(
+      PATIENT_REFERENCE_PREFIX,
+      '',
+    );
+    if (!patientUuid) return;
+    grouped[patientUuid] = [...(grouped[patientUuid] ?? []), resource];
+  });
+  return grouped;
 }

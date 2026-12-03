@@ -1,3 +1,5 @@
+import { Location as FHIRLocation } from 'fhir/r4';
+
 export interface ChildLocation {
   uuid: string;
   display: string;
@@ -19,3 +21,5 @@ export interface Location {
 export interface LocationResponse {
   results: Location[];
 }
+
+export type LocationsById = Record<string, FHIRLocation>;
