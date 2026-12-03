@@ -1,7 +1,11 @@
 import { Bundle, Location as FHIRLocation } from 'fhir/r4';
 import { get } from '../api';
-import { LOCATION_BY_TAG_URL, FHIR_LOCATION_BY_TAG_URL } from './constants';
-import { Location, LocationResponse } from './models';
+import {
+  LOCATION_BY_TAG_URL,
+  FHIR_LOCATION_BY_TAG_URL,
+  FHIR_LOCATIONS_BY_IDS_URL,
+} from './constants';
+import { Location, LocationResponse, LocationsById } from './models';
 
 /**
  * Fetches locations from OpenMRS filtered by a given tag
@@ -22,4 +26,22 @@ export async function getFHIRLocationsByTag(
   tag: string,
 ): Promise<Bundle<FHIRLocation>> {
   return await get<Bundle<FHIRLocation>>(FHIR_LOCATION_BY_TAG_URL(tag));
+}
+
+export async function getFHIRLocationsByUuids(
+  uuids: string[],
+): Promise<LocationsById> {
+  if (uuids.length === 0) return {};
+
+  const bundle = await get<Bundle<FHIRLocation>>(
+    FHIR_LOCATIONS_BY_IDS_URL(uuids.join(',')),
+  );
+
+  const locations: LocationsById = {};
+  bundle.entry?.forEach(({ resource }) => {
+    if (resource?.resourceType === 'Location' && resource.id) {
+      locations[resource.id] = resource;
+    }
+  });
+  return locations;
 }
