@@ -10,16 +10,21 @@
   background-color: $layer;
 }
 
-// One block - the warning when there is one, the card and the help line - that
-// centres in the space between the header and the footer. The help line's slot
-// always keeps its height, as in the design, so the card does not jump when the
-// help line turns up after the page loads. If the block is taller than the
-// space, it simply starts under the header and the page scrolls.
+// Three rows: the warning sits at the top, under the header, and the block of
+// card and help line is centred in the space between the header and the footer
+// as if the warning were not there. The outer rows share the leftover space
+// equally, so the card only moves down when the warning needs more room than
+// that. The help line's slot always keeps its height, as in the design, so the
+// card does not jump when the help line turns up after the page loads. If the
+// content is taller than the space, it starts under the header and the page
+// scrolls.
 .main {
   display: grid;
   flex: 1;
+  grid-template-rows: 1fr auto 1fr;
   justify-items: center;
-  padding: $spacing-10 $spacing-05;
+  // 20px under the header and 64px above the footer, as in the design.
+  padding: 1.25rem $spacing-05 $spacing-10;
 
   @include breakpoint-down(md) {
     padding-block: $spacing-06;
@@ -29,16 +34,18 @@
 .centered {
   display: flex;
   flex-direction: column;
-  align-self: center;
+  grid-row: 2;
   inline-size: 100%;
   max-inline-size: 30rem;
 }
 
-// Sits above the card as its own box, as wide as the card. Carbon notifications
-// cap their width and carry their own margin, so both are set here.
+// Its own box, as wide as the card. Carbon notifications cap their width and
+// carry their own margin, so both are set here.
 .notification {
+  grid-row: 1;
+  align-self: start;
   inline-size: 100%;
-  max-inline-size: none;
+  max-inline-size: 30rem;
   margin-block-end: $spacing-06;
 }
 
