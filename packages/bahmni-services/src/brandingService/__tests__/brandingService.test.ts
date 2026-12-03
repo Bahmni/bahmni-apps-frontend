@@ -169,6 +169,22 @@ describe('brandingService', () => {
     });
   });
 
+  it('should treat the empty adminLink url shipped in the config repos as absent', async () => {
+    (get as jest.Mock).mockResolvedValue({
+      loginPage: { logo: '/bahmni_config/openmrs/apps/home/logo.png' },
+      helpLink: {
+        url: 'https://bahmni.atlassian.net/wiki/display/BAH/Bahmni+Home',
+      },
+      adminLink: { url: '' },
+    });
+
+    await expect(getLoginBranding()).resolves.toEqual({
+      ...DEFAULTS,
+      logo: '/bahmni_config/openmrs/apps/home/logo.png',
+      helpLinkUrl: 'https://bahmni.atlassian.net/wiki/display/BAH/Bahmni+Home',
+    });
+  });
+
   it('should resolve with defaults when the file is missing (404)', async () => {
     (get as jest.Mock).mockRejectedValue(new Error('Not Found'));
 

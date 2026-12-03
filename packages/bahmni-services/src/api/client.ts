@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { EOC_LOCKED_ERROR_KEY, getFormattedError } from '../errorHandling';
 import { dispatchEocLocked } from '../events/eocLockedEvent';
-import { BINARY_RESPONSE_TYPES, LOGIN_PATH } from './constants';
+import { BINARY_RESPONSE_TYPES, LEGACY_LOGIN_REDIRECT_PATH } from './constants';
 import {
   decodeHtmlEntities,
   isOpenMRSWebServiceApi,
@@ -60,7 +60,7 @@ client.interceptors.response.use(
       error.response?.status === 401 &&
       !(error.config as ApiRequestConfig | undefined)?.skipAuthRedirect
     ) {
-      globalThis.location.href = LOGIN_PATH;
+      globalThis.location.href = LEGACY_LOGIN_REDIRECT_PATH;
       throw error;
     }
     if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {

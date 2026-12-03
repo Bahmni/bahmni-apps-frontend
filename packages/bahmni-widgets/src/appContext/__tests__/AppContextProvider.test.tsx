@@ -5,21 +5,12 @@ import {
 } from '@bahmni/services';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { useLocation } from 'react-router';
 import { AppContextProvider } from '../AppContextProvider';
 
 jest.mock('@bahmni/services', () => ({
   getDefaultDateFormat: jest.fn(),
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
-  LOGIN_ROUTE_PATH: jest.requireActual('@bahmni/services').LOGIN_ROUTE_PATH,
   validateSessionUser: jest.fn(),
-}));
-
-jest.mock('react-router', () => ({
-  ...jest.requireActual('react-router'),
-  useParams: jest.fn(),
-  useNavigate: jest.fn(),
-  useLocation: jest.fn(),
 }));
 
 const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<
@@ -28,8 +19,6 @@ const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<
 const mockValidateSessionUser = validateSessionUser as jest.MockedFunction<
   typeof validateSessionUser
 >;
-
-const mockUseLocation = useLocation as jest.Mock;
 
 const setVisibility = (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', {
@@ -42,7 +31,6 @@ describe('AppContextProvider', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    mockUseLocation.mockReturnValue({ pathname: '/home/' });
     mockValidateSessionUser.mockResolvedValue(undefined);
     setVisibility('visible');
   });
@@ -105,17 +93,14 @@ describe('AppContextProvider', () => {
     expect(localStorage.getItem(DEFAULT_DATE_FORMAT_STORAGE_KEY)).toBeNull();
   });
 
-  describe('on the login page', () => {
+  describe('with skipAuthenticatedCalls', () => {
     beforeEach(() => {
-      mockUseLocation.mockReturnValue({ pathname: '/home/login' });
       mockGetDefaultDateFormat.mockResolvedValue('DD/MM/YYYY');
     });
 
-    // The date format endpoint needs a session; without one the server's 401
-    // Basic-auth challenge raises a browser login dialog on the login page.
     it('does not load the default date format', () => {
       render(
-        <AppContextProvider>
+        <AppContextProvider skipAuthenticatedCalls>
           <div />
         </AppContextProvider>,
       );
@@ -125,7 +110,7 @@ describe('AppContextProvider', () => {
 
     it('does not validate the session user when the tab becomes visible', () => {
       render(
-        <AppContextProvider>
+        <AppContextProvider skipAuthenticatedCalls>
           <div />
         </AppContextProvider>,
       );
@@ -135,58 +120,16 @@ describe('AppContextProvider', () => {
       expect(mockValidateSessionUser).not.toHaveBeenCalled();
     });
 
-    it('treats a trailing slash as the login page too', () => {
-      mockUseLocation.mockReturnValue({ pathname: '/home/login/' });
-
-      render(
-        <AppContextProvider>
-          <div />
-        </AppContextProvider>,
-      );
-
-      expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
-    });
-
-    it('matches the login route case-insensitively, like the router', () => {
-      mockUseLocation.mockReturnValue({ pathname: '/home/Login' });
-
-      render(
-        <AppContextProvider>
-          <div />
-        </AppContextProvider>,
-      );
-
-      expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
-    });
-
-    it.each(['/clinical/login', '/home/loginx', '/home/login/extra'])(
-      'still loads the default date format on %s',
-      async (pathname) => {
-        mockUseLocation.mockReturnValue({ pathname });
-
-        render(
-          <AppContextProvider>
-            <div />
-          </AppContextProvider>,
-        );
-
-        await waitFor(() => {
-          expect(mockGetDefaultDateFormat).toHaveBeenCalledTimes(1);
-        });
-      },
-    );
-
-    it('loads the default date format once the user leaves the login page', async () => {
+    it('loads the default date format once it turns false', async () => {
       const { rerender } = render(
-        <AppContextProvider>
+        <AppContextProvider skipAuthenticatedCalls>
           <div />
         </AppContextProvider>,
       );
       expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
 
-      mockUseLocation.mockReturnValue({ pathname: '/home/' });
       rerender(
-        <AppContextProvider>
+        <AppContextProvider skipAuthenticatedCalls={false}>
           <div />
         </AppContextProvider>,
       );

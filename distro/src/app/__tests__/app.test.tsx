@@ -22,12 +22,57 @@ jest.mock('@bahmni/reports-app', () => ({
 }));
 
 jest.mock('@bahmni/widgets', () => ({
-  AppContextProvider: ({ children }: { children: React.ReactNode }) => children,
+  AppContextProvider: ({
+    children,
+    skipAuthenticatedCalls,
+  }: {
+    children: React.ReactNode;
+    skipAuthenticatedCalls?: boolean;
+  }) => (
+    <div
+      data-testid="app-context"
+      data-skip-authenticated-calls={String(skipAuthenticatedCalls)}
+    >
+      {children}
+    </div>
+  ),
   CommandPaletteProvider: ({ children }: { children: React.ReactNode }) =>
     children,
 }));
 
 describe('App', () => {
+  describe('AppContextProvider', () => {
+    const renderAt = async (path: string) => {
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>,
+      );
+      await act(async () => {});
+      return screen.getByTestId('app-context');
+    };
+
+    it.each(['/home/login', '/home/login/', '/home/Login'])(
+      'skips authenticated calls on the login page (%s)',
+      async (path) => {
+        expect(await renderAt(path)).toHaveAttribute(
+          'data-skip-authenticated-calls',
+          'true',
+        );
+      },
+    );
+
+    it.each(['/home/', '/admin/login', '/home/loginx', '/home/login/extra'])(
+      'keeps authenticated calls on %s',
+      async (path) => {
+        expect(await renderAt(path)).toHaveAttribute(
+          'data-skip-authenticated-calls',
+          'false',
+        );
+      },
+    );
+  });
+
   it('renders the index route', async () => {
     render(
       <BrowserRouter>

@@ -6,15 +6,11 @@ import React from 'react';
 
 export type PasswordInputProps = CarbonPasswordInputProps & {
   testId?: string;
-  'data-testid'?: string;
 };
 
 export const PasswordInput: React.FC<PasswordInputProps> = ({
   testId,
-  'data-testid': dataTestId,
   ...carbonProps
 }) => {
-  return (
-    <CarbonPasswordInput {...carbonProps} data-testid={testId ?? dataTestId} />
-  );
+  return <CarbonPasswordInput {...carbonProps} data-testid={testId} />;
 };

@@ -1,5 +1,5 @@
 import { del, get } from '../api';
-import { LOGIN_PATH } from '../api/constants';
+import { LEGACY_LOGIN_REDIRECT_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   LOGOUT_COOKIES,
@@ -125,7 +125,7 @@ export const logout = async (): Promise<void> => {
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = LOGIN_PATH;
+  globalThis.location.href = LEGACY_LOGIN_REDIRECT_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while

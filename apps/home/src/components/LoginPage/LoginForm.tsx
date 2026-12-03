@@ -11,9 +11,14 @@ const ERROR_MESSAGE_ID = 'login-error-message';
 export interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void;
   error: LoginError | null;
+  isSubmitting?: boolean;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({
+  onSubmit,
+  error,
+  isSubmitting = false,
+}) => {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -130,6 +135,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error }) => {
         size="lg"
         renderIcon={Login}
         testId="login-submit"
+        disabled={isSubmitting}
       >
         {t('HOME_LOGIN_SUBMIT')}
       </Button>

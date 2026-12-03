@@ -58,7 +58,11 @@ export const LoginPage: React.FC = () => {
           >
             {!isCheckingSession && (
               <div className={isLoggingIn ? styles.formHidden : undefined}>
-                <LoginForm onSubmit={login} error={error} />
+                <LoginForm
+                  onSubmit={login}
+                  error={error}
+                  isSubmitting={isLoggingIn}
+                />
               </div>
             )}
             {showSpinner && (

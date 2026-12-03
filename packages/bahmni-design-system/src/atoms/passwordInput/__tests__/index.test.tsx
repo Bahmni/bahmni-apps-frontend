@@ -38,12 +38,6 @@ describe('PasswordInput', () => {
     expect(screen.getByTestId('password-input')).toBeInTheDocument();
   });
 
-  it('falls back to data-testid when testId is not given', () => {
-    renderInput({ 'data-testid': 'fallback-id' });
-
-    expect(screen.getByTestId('fallback-id')).toBeInTheDocument();
-  });
-
   it('shows the invalid text when invalid', () => {
     renderInput({ invalid: true, invalidText: 'Password is required' });
 
