@@ -1,4 +1,5 @@
 import { QueryClient, QueryKey } from '@tanstack/react-query';
+import { addDays } from 'date-fns';
 
 /**
  * Refreshes React Query cache with advanced options
@@ -134,9 +135,19 @@ export function deleteCookie(name: string, path: string = '/'): void {
  * Sets a cookie with the given name and value
  * @param name The name of the cookie to set
  * @param value The value of the cookie
+ * @param options.expiresInDays Days until the cookie expires; omit for a
+ * session cookie
  */
-export function setCookie(name: string, value: string): void {
-  document.cookie = `${name}=${value}; path=/;`;
+export function setCookie(
+  name: string,
+  value: string,
+  options?: { expiresInDays?: number },
+): void {
+  const expires =
+    options?.expiresInDays === undefined
+      ? ''
+      : ` expires=${addDays(new Date(), options.expiresInDays).toUTCString()};`;
+  document.cookie = `${name}=${value}; path=/;${expires}`;
 }
 
 export const isStringEmpty = (input?: string): boolean => {

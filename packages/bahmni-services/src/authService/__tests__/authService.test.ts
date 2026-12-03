@@ -1,12 +1,21 @@
 import { del, get } from '../../api';
-import { LOGIN_PATH } from '../../api/constants';
+import { LEGACY_LOGIN_REDIRECT_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
   SESSION_URL,
 } from '../../constants/app';
-import { deleteCookie, getCookieByName } from '../../utils';
-import { logout, validateSessionUser } from '../authService';
+import { deleteCookie, getCookieByName, setCookie } from '../../utils';
+import {
+  isSessionAuthenticated,
+  login,
+  logout,
+  validateSessionUser,
+} from '../authService';
+import {
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  SESSION_REQUEST_TIMEOUT_MS,
+} from '../constants';
 
 jest.mock('../../api', () => ({
   del: jest.fn(),
@@ -17,9 +26,208 @@ jest.mock('../../utils', () => ({
   ...jest.requireActual('../../utils'),
   deleteCookie: jest.fn(),
   getCookieByName: jest.fn(),
+  setCookie: jest.fn(),
 }));
 
+// The api client rethrows with the axios error as `cause`, so that is what a
+// 401 (or any HTTP failure) looks like to login() once the redirect is skipped.
+const clientError = (status: number) =>
+  new Error('client message', {
+    cause: { isAxiosError: true, response: { status } },
+  });
+
 describe('authService', () => {
+  describe('login', () => {
+    const credentials = { username: 'superman', password: 's3cret' };
+    const authenticatedSession = {
+      authenticated: true,
+      user: { uuid: 'user-uuid' },
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (del as jest.Mock).mockResolvedValue(undefined);
+      (get as jest.Mock).mockResolvedValue(authenticatedSession);
+    });
+
+    it('should clear any stale session before sending the credentials', async () => {
+      await login(credentials);
+
+      expect(del).toHaveBeenCalledWith(SESSION_URL, {
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      });
+      expect((del as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (get as jest.Mock).mock.invocationCallOrder[0],
+      );
+    });
+
+    it('should still log in when clearing the stale session fails', async () => {
+      (del as jest.Mock).mockRejectedValue(clientError(401));
+
+      await expect(login(credentials)).resolves.toBe(authenticatedSession);
+    });
+
+    it('should request the session with only the uuid and skip the login redirect', async () => {
+      await login(credentials);
+
+      expect(get).toHaveBeenCalledWith(
+        `${SESSION_URL}?v=custom:(uuid)`,
+        expect.objectContaining({
+          skipAuthRedirect: true,
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
+        }),
+      );
+    });
+
+    it('should send the credentials as a Basic Authorization header', async () => {
+      await login(credentials);
+
+      expect(get).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          headers: {
+            Authorization: `Basic ${btoa('superman:s3cret')}`,
+          },
+        }),
+      );
+    });
+
+    it('should encode non-ASCII credentials as UTF-8', async () => {
+      await login({ username: 'josé', password: 'pässwörd€' });
+
+      const expected = Buffer.from('josé:pässwörd€', 'utf-8').toString(
+        'base64',
+      );
+      expect(get).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          headers: { Authorization: `Basic ${expected}` },
+        }),
+      );
+    });
+
+    it('should resolve with the session payload', async () => {
+      await expect(login(credentials)).resolves.toBe(authenticatedSession);
+    });
+
+    it('should store the url encoded JSON username in a cookie that lasts 7 days', async () => {
+      await login(credentials);
+
+      expect(setCookie).toHaveBeenCalledWith(
+        BAHMNI_USER_COOKIE_NAME,
+        '%22superman%22',
+        { expiresInDays: 7 },
+      );
+    });
+
+    it('should throw the invalid credentials key and set no cookie when authenticated is false', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: false });
+
+      await expect(login(credentials)).rejects.toThrow(
+        LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+      );
+      expect(setCookie).not.toHaveBeenCalled();
+    });
+
+    it('should throw the invalid credentials key and set no cookie when the payload is empty', async () => {
+      (get as jest.Mock).mockResolvedValue('');
+
+      await expect(login(credentials)).rejects.toThrow(
+        LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+      );
+      expect(setCookie).not.toHaveBeenCalled();
+    });
+
+    it('should throw the invalid credentials key and set no cookie on a 401 wrapped by the api client', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+
+      await expect(login(credentials)).rejects.toThrow(
+        LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+      );
+      expect(setCookie).not.toHaveBeenCalled();
+    });
+
+    it('should throw the invalid credentials key on a bare 401 axios error', async () => {
+      (get as jest.Mock).mockRejectedValue({
+        isAxiosError: true,
+        response: { status: 401 },
+      });
+
+      await expect(login(credentials)).rejects.toThrow(
+        LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+      );
+    });
+
+    it('should rethrow other errors with their message and set no cookie', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(500));
+
+      await expect(login(credentials)).rejects.toThrow('client message');
+      expect(setCookie).not.toHaveBeenCalled();
+    });
+
+    it('should rethrow network errors with their message', async () => {
+      (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
+
+      await expect(login(credentials)).rejects.toThrow('Network Error');
+    });
+
+    it('should not carry the request config, and so the credentials, on the rethrown error', async () => {
+      const authorization = `Basic ${Buffer.from('superman:s3cret').toString('base64')}`;
+      (get as jest.Mock).mockRejectedValue(
+        new Error('Request failed with status code 500', {
+          cause: {
+            isAxiosError: true,
+            response: { status: 500 },
+            config: { headers: { Authorization: authorization } },
+          },
+        }),
+      );
+
+      const error = await login(credentials).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).cause).toBeUndefined();
+      expect(
+        JSON.stringify(error, Object.getOwnPropertyNames(error)),
+      ).not.toContain(authorization);
+    });
+
+    it('should rethrow a non-Error rejection as an Error', async () => {
+      (get as jest.Mock).mockRejectedValue('boom');
+
+      await expect(login(credentials)).rejects.toThrow('boom');
+    });
+  });
+
+  describe('isSessionAuthenticated', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('should be true for an authenticated session, skipping the login redirect', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+
+      await expect(isSessionAuthenticated()).resolves.toBe(true);
+      expect(get).toHaveBeenCalledWith(SESSION_URL, {
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      });
+    });
+
+    it('should be false for an unauthenticated session', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: false });
+
+      await expect(isSessionAuthenticated()).resolves.toBe(false);
+    });
+
+    it('should be false when the request fails', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+
+      await expect(isSessionAuthenticated()).resolves.toBe(false);
+    });
+  });
+
   describe('logout', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -37,7 +245,7 @@ describe('authService', () => {
       it('should invalidate the server-side session with a request timeout', async () => {
         await logout();
         expect(del).toHaveBeenCalledWith(SESSION_URL, {
-          timeout: expect.any(Number),
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
         });
       });
 
@@ -49,7 +257,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await logout();
-        expect(globalThis.location.href).toBe(LOGIN_PATH);
+        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
       });
     });
 
@@ -154,7 +362,7 @@ describe('authService', () => {
       it('should end the OpenMRS session', async () => {
         await validateSessionUser();
         expect(del).toHaveBeenCalledWith(SESSION_URL, {
-          timeout: expect.any(Number),
+          timeout: SESSION_REQUEST_TIMEOUT_MS,
         });
       });
 
@@ -166,7 +374,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await validateSessionUser();
-        expect(globalThis.location.href).toBe(LOGIN_PATH);
+        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
       });
     });
 

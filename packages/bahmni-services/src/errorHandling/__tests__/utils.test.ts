@@ -643,6 +643,38 @@ describe('getErrorKind', () => {
     ).toBe('unauthorized');
   });
 
+  it.each([
+    ['a 401', 401, 'unauthorized'],
+    ['a 503', 503, 'server'],
+    ['a 404', 404, 'unknown'],
+  ])(
+    'looks through the cause of an error wrapping %s, as the api client rethrows it',
+    (_, status, expected) => {
+      const wrapped = new Error('Request failed', {
+        cause: new AxiosError('', undefined, undefined, undefined, {
+          status,
+        } as any),
+      });
+
+      expect(getErrorKind(wrapped)).toBe(expected);
+    },
+  );
+
+  it('classifies an error wrapping a timeout as timeout', () => {
+    const wrapped = new Error('timeout', {
+      cause: new AxiosError('timeout', 'ECONNABORTED'),
+    });
+
+    expect(getErrorKind(wrapped)).toBe('timeout');
+  });
+
+  it('classifies an error whose cause is not an Axios error as unknown', () => {
+    expect(getErrorKind(new Error('boom', { cause: new Error('inner') }))).toBe(
+      'unknown',
+    );
+    expect(getErrorKind(new Error('boom', { cause: 'text' }))).toBe('unknown');
+  });
+
   it('classifies a 5xx response as server', () => {
     expect(
       getErrorKind(
