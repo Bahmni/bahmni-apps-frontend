@@ -81,6 +81,7 @@ const ActionModal: React.FC<ActionModalProps> = ({
       open
       danger={danger}
       size="sm"
+      className={styles.modal}
       modalHeading={heading}
       primaryButtonText={submitLabel}
       primaryButtonDisabled={isSubmitting}

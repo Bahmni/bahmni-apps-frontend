@@ -229,6 +229,7 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     <MenuButton
       label={t('PROGRAM_ACTIONS_BUTTON')}
       kind="primary"
+      size="sm"
       disabled={isUpdatingState}
     >
       {renderStateMenuItems(allowedStates)}
