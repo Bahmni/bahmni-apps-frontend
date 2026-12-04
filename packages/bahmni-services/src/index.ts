@@ -550,7 +550,7 @@ export type {
   RenderRequest,
   TemplateListResponse,
 } from './templateService';
-export { getTasks } from './taskService';
+export { getTasks, TaskStatus } from './taskService';
 export {
   buildRunReportUrl,
   formatDateForQuery,
