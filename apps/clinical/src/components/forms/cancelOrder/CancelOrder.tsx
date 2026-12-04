@@ -25,7 +25,6 @@ import {
 import type { InputControl as ClinicalInputControlConfig } from '../../../providers/clinicalConfig/models';
 import {
   fetchStopReasons,
-  getCancelOrderWarnings,
   StopReason,
 } from '../../../services/cancelOrderService';
 import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
@@ -33,6 +32,7 @@ import { MEDICATIONS_CONFIG_URL } from '../medicationRequest/constants';
 import medicationConfigSchema from '../medicationRequest/schema.json';
 import StopReasonAndNote from './StopReasonAndNote';
 import styles from './styles/CancelOrder.module.scss';
+import { getCancelOrderWarnings } from './utils';
 
 interface CancelOrderProps {
   encounterSessionStartContext?: ConsultationEventPayload;

@@ -211,8 +211,7 @@ export function captureUpdatedResources(entries: InputControl[]) {
   // A cancelled order belongs to the category of the table that showed it.
   const orderToCancel = useCancelOrderStore.getState().orderToCancel;
   const cancelledOrderCategory =
-    hasData('cancelRadiologyOrder') &&
-    orderToCancel?.resourceType === 'ServiceRequest'
+    hasData('cancelOrder') && orderToCancel?.resourceType === 'ServiceRequest'
       ? orderToCancel.category?.[0]?.text?.toLowerCase()
       : undefined;
   if (cancelledOrderCategory) {

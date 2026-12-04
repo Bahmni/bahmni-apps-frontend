@@ -48,6 +48,9 @@ jest.mock('@tanstack/react-query', () => ({
 
 jest.mock('../../../../services/cancelOrderService', () => ({
   fetchStopReasons: jest.fn(),
+}));
+
+jest.mock('../utils', () => ({
   getCancelOrderWarnings: jest.fn(),
 }));
 

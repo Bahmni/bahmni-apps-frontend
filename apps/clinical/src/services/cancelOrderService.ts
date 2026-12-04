@@ -1,16 +1,7 @@
-import {
-  createBundleEntry,
-  get,
-  getActiveLinkedServiceRequests,
-  getTasks,
-  OPENMRS_FHIR_R4,
-} from '@bahmni/services';
+import { createBundleEntry, get, OPENMRS_FHIR_R4 } from '@bahmni/services';
 import type { Bundle, BundleEntry, ServiceRequest, ValueSet } from 'fhir/r4';
 import type { EncounterContext } from '../components/forms/models';
-import {
-  INITIATED_TASK_STATUSES,
-  STOP_REASON_VALUESET_EXPAND_URL,
-} from '../constants/app';
+import { STOP_REASON_VALUESET_EXPAND_URL } from '../constants/app';
 import { useCancelOrderStore } from '../stores/cancelOrderStore';
 import {
   createEncounterReferenceFromString,
@@ -54,25 +45,6 @@ export async function fetchStopReasons(
   } catch {
     return [];
   }
-}
-
-export interface CancelOrderWarnings {
-  hasLinkedOrders: boolean;
-  hasTaskInitiated: boolean;
-}
-
-export async function getCancelOrderWarnings(
-  orderUuid: string,
-): Promise<CancelOrderWarnings> {
-  const [linkedOrders, tasks] = await Promise.all([
-    getActiveLinkedServiceRequests(orderUuid),
-    getTasks(undefined, `ServiceRequest/${orderUuid}`),
-  ]);
-  const hasTaskInitiated = (tasks.entry ?? []).some(
-    ({ resource }) =>
-      resource && INITIATED_TASK_STATUSES.includes(resource?.status),
-  );
-  return { hasLinkedOrders: linkedOrders.length > 0, hasTaskInitiated };
 }
 
 export const CANCEL_ORDER_ERROR_KEYS = {
