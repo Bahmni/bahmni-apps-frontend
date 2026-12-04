@@ -31,6 +31,7 @@ const DashboardContainer: React.FC<DashboardContainerProps> = ({
   activeItemId,
   scrollTrigger,
 }) => {
+  const isPinned = sections.length > 0 && sections.every((s) => s.pinned);
   const { t } = useTranslation();
   const patientUuid = usePatientUUID();
   // Create a ref map for each section - fix the type definition here
@@ -61,6 +62,7 @@ const DashboardContainer: React.FC<DashboardContainerProps> = ({
   // Dispatch dashboard view event when component mounts
   useEffect(() => {
     if (
+      !isPinned &&
       patientUuid &&
       dashboardViewedAuditPatientUuidRef.current !== patientUuid
     ) {
@@ -71,7 +73,7 @@ const DashboardContainer: React.FC<DashboardContainerProps> = ({
       });
       dashboardViewedAuditPatientUuidRef.current = patientUuid;
     }
-  }, [patientUuid]);
+  }, [patientUuid, isPinned]);
 
   // Initialize refs for each section
   useEffect(() => {
@@ -104,8 +106,9 @@ const DashboardContainer: React.FC<DashboardContainerProps> = ({
 
   return (
     <Section
-      className={styles.sectionContainer}
+      className={isPinned ? styles.pinnedContainer : styles.sectionContainer}
       data-testid="dashboard-container"
+      testId={isPinned ? 'dashboard-pinned-container' : undefined}
     >
       {sections.map((section) => (
         <article
