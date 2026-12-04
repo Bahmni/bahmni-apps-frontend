@@ -12,10 +12,12 @@
   }
   table:has(td:nth-child(5)) {
     min-width: 62.5rem;
-    td, th {
+    td,
+    th {
       min-width: 6.875rem;
     }
-    td:first-child, th:first-child {
+    td:first-child,
+    th:first-child {
       min-width: unset !important;
     }
   }
@@ -78,7 +80,6 @@
   background-color: $yellow-20 !important;
   color: $yellow-70 !important;
 }
-
 
 .customAccordianItem {
   background-color: $layer-01;

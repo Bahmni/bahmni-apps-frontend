@@ -29,3 +29,10 @@ export interface RadiologyInvestigationViewModel {
   readonly reportedDate?: string;
   readonly linkedOrders?: RadiologyInvestigationViewModel[];
 }
+
+export interface RadiologyOrderAction {
+  label: string;
+  type: string;
+  encounterType: string;
+  requiredPrivilege?: string[];
+}

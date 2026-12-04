@@ -1,7 +1,6 @@
 import type { ConsultationEventPayload } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { useCancelOrderStore } from '../../../../stores/cancelOrderStore';
 import CancelOrder from '../CancelOrder';

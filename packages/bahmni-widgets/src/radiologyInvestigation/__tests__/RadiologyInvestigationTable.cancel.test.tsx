@@ -44,6 +44,13 @@ const CANCEL_PRIVILEGE = [
   { name: 'app:clinical:cancelOrder' },
 ] as UserPrivilege[];
 
+const CANCEL_ACTION = {
+  label: 'CANCEL_ACTION_LABEL',
+  type: 'cancel',
+  encounterType: 'Consultation',
+  requiredPrivilege: ['app:clinical:cancelOrder'],
+};
+
 const bundleOf = (...orders: ServiceRequest[]): Bundle => ({
   resourceType: 'Bundle',
   type: 'searchset',
@@ -65,6 +72,7 @@ const renderTable = (
   config: Record<string, unknown> = {
     orderType: 'Radiology order',
     groupLinkedOrders: true,
+    actions: [CANCEL_ACTION],
   },
 ) => {
   const queryClient = new QueryClient({
@@ -116,6 +124,40 @@ describe('RadiologyInvestigationTable cancel action', () => {
 
     expect(await screen.findByText('ACTIONS')).toBeInTheDocument();
     expect(screen.getByTestId('order-1-actions-menu')).toBeInTheDocument();
+  });
+
+  it('hides the Actions column when no cancel action is configured', async () => {
+    mockOrders(createMockServiceRequest({ id: 'order-1' }));
+    renderTable(CANCEL_PRIVILEGE, {
+      orderType: 'Radiology order',
+      groupLinkedOrders: true,
+    });
+
+    await screen.findByText('Chest X-Ray');
+    expect(screen.queryByText('ACTIONS')).not.toBeInTheDocument();
+  });
+
+  it('uses the label and encounter type of the configured cancel action', async () => {
+    mockOrders(createMockServiceRequest({ id: 'order-1' }));
+    renderTable(CANCEL_PRIVILEGE, {
+      orderType: 'Radiology order',
+      actions: [
+        {
+          ...CANCEL_ACTION,
+          label: 'CUSTOM_CANCEL_LABEL',
+          encounterType: 'Radiology Cancel',
+        },
+      ],
+    });
+
+    await userEvent.click(await screen.findByTestId('order-1-actions-menu'));
+    expect(await screen.findByText('CUSTOM_CANCEL_LABEL')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('order-1-action-cancel'));
+    expect(dispatchConsultationStart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: { encounterType: 'Radiology Cancel' },
+      }),
+    );
   });
 
   it('hides the Actions column without the cancel privilege', async () => {

@@ -4,8 +4,6 @@ import {
   ExpandableDataTable,
   Link,
   Modal,
-  OverflowMenu,
-  OverflowMenuItem,
   SortableDataTable,
   StatusTag,
   Tag,
@@ -15,7 +13,6 @@ import {
   AUDIT_LOG_EVENT_DETAILS,
   AuditEventType,
   dispatchAuditEvent,
-  dispatchConsultationStart,
   formatDateTime,
   getCancellationRecord,
   getCategoryUuidFromOrderTypes,
@@ -29,7 +26,7 @@ import {
   useTranslation,
 } from '@bahmni/services';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import type { DiagnosticReport, ServiceRequest } from 'fhir/r4';
+import type { DiagnosticReport } from 'fhir/r4';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
   ServiceRequestStatus,
@@ -45,8 +42,13 @@ import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
+import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
-import { CancellationDetails, RadiologyInvestigationViewModel } from './models';
+import {
+  CancellationDetails,
+  RadiologyInvestigationViewModel,
+  RadiologyOrderAction,
+} from './models';
 import { QualityAssessment } from './QualityAssessment';
 import styles from './styles/RadiologyInvestigationTable.module.scss';
 import {
@@ -57,9 +59,6 @@ import {
   sortRadiologyInvestigationsByPriority,
   toCancellationDetails,
 } from './utils';
-
-const CANCEL_ORDER_PRIVILEGE = 'app:clinical:cancelOrder';
-const CANCEL_ORDER_ENCOUNTER_TYPE = 'Consultation';
 
 export const radiologyInvestigationQueryKeys = (patientUUID: string) =>
   ['radiologyInvestigation', patientUUID] as const;
@@ -102,10 +101,15 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   const groupLinkedOrders = config?.groupLinkedOrders as boolean;
   const showInlineReport = config?.showInlineReport as boolean;
   const userPrivileges = useContext(UserPrivilegeContext)?.userPrivileges;
-  const canCancelOrders = hasPrivilege(
-    userPrivileges ?? null,
-    CANCEL_ORDER_PRIVILEGE,
+  const configActions = config?.actions as RadiologyOrderAction[] | undefined;
+  const permittedActions = useMemo(
+    () =>
+      (configActions ?? []).filter((action) =>
+        hasPrivilege(userPrivileges ?? null, action.requiredPrivilege),
+      ),
+    [configActions, userPrivileges],
   );
+  const hasActions = permittedActions.length > 0;
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
     new Set([0]),
   );
@@ -171,12 +175,12 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
       header: t('SERVICE_REQUEST_ORDERED_STATUS'),
     });
 
-    if (canCancelOrders) {
+    if (hasActions) {
       baseHeaders.push({ key: 'actions', header: t('ACTIONS') });
     }
 
     return baseHeaders;
-  }, [t, groupLinkedOrders, canCancelOrders]);
+  }, [t, groupLinkedOrders, hasActions]);
 
   const sortable = useMemo(() => {
     const baseSortable = [
@@ -191,12 +195,12 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
 
     baseSortable.push({ key: 'status', sortable: true });
 
-    if (canCancelOrders) {
+    if (hasActions) {
       baseSortable.push({ key: 'actions', sortable: false });
     }
 
     return baseSortable;
-  }, [groupLinkedOrders, canCancelOrders]);
+  }, [groupLinkedOrders, hasActions]);
 
   const loading = isLoading || isLoadingOrderTypes;
   const errorMessage =
@@ -432,25 +436,15 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     investigation.status !== 'completed' &&
     investigation.status !== 'revoked';
 
-  const handleCancelOrder = (
+  const getRowActions = (
     investigation: RadiologyInvestigationViewModel,
-  ) => {
-    const orderToCancel: ServiceRequest = {
-      resourceType: 'ServiceRequest',
-      id: investigation.id,
-      status: 'active',
-      intent: 'order',
-      subject: { reference: `Patient/${patientUUID}` },
-      code: { text: investigation.testName },
-      requester: { display: investigation.orderedBy },
-      occurrencePeriod: { start: investigation.orderedDate },
-      category: [{ text: categoryName }],
-    };
-    dispatchConsultationStart({
-      context: { encounterType: CANCEL_ORDER_ENCOUNTER_TYPE },
-      action: { type: 'delete', resources: [orderToCancel] },
-    });
-  };
+    primaryInvestigation?: RadiologyInvestigationViewModel,
+  ) =>
+    permittedActions.filter(
+      (action) =>
+        action.type !== 'cancel' ||
+        isCancelAllowed(investigation, primaryInvestigation),
+    );
 
   // Beside the test name of a cancelled order: the note captured when the order was placed, then
   // the cancellation reason and note, then below them the date it was cancelled and by whom.
@@ -573,23 +567,13 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
       case 'status':
         return renderStatusCell(investigation);
       case 'actions':
-        if (!isCancelAllowed(investigation, primaryInvestigation)) return null;
         return (
-          <OverflowMenu
-            id={`${investigation.id}-actions-menu`}
-            testId={`${investigation.id}-actions-menu`}
-            aria-label={t('RADIOLOGY_ACTIONS_MENU_LABEL')}
-            flipped
-            size="sm"
-          >
-            <OverflowMenuItem
-              id={`${investigation.id}-action-cancel`}
-              testId={`${investigation.id}-action-cancel`}
-              itemText={t('RADIOLOGY_CANCEL_ORDER_ACTION')}
-              isDelete={false}
-              onClick={() => handleCancelOrder(investigation)}
-            />
-          </OverflowMenu>
+          <Actions
+            actions={getRowActions(investigation, primaryInvestigation)}
+            investigation={investigation}
+            patientUUID={patientUUID!}
+            categoryName={categoryName}
+          />
         );
       default:
         return null;

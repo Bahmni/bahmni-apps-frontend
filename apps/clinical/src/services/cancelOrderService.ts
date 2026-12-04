@@ -27,15 +27,15 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function fetchStopReasons(
-  conceptSetUuid: string,
+  conceptSetUuidOrTitle: string,
 ): Promise<StopReason[]> {
   try {
     let valueSetId: string | undefined;
 
-    if (UUID_REGEX.test(conceptSetUuid)) {
-      valueSetId = conceptSetUuid;
+    if (UUID_REGEX.test(conceptSetUuidOrTitle)) {
+      valueSetId = conceptSetUuidOrTitle;
     } else {
-      const url = `${OPENMRS_FHIR_R4}/ValueSet?title=${encodeURIComponent(conceptSetUuid)}`;
+      const url = `${OPENMRS_FHIR_R4}/ValueSet?title=${encodeURIComponent(conceptSetUuidOrTitle)}`;
       const searchBundle = await get<Bundle>(url);
       const valueSetEntry = searchBundle.entry?.[0]?.resource as
         | ValueSet
