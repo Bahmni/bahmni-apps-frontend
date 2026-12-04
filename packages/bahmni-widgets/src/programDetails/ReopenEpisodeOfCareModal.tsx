@@ -13,7 +13,7 @@ import { ActionModal } from '../actionModal';
 import { ActionValues } from '../actionModal/models';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { fetchActionReasons } from './actionReasons';
+import { fetchActionReasons } from '../utils/actionReasons';
 import { ProgramAction } from './model';
 
 interface ReopenEpisodeOfCareModalProps {
@@ -39,7 +39,7 @@ const ReopenEpisodeOfCareModal: React.FC<ReopenEpisodeOfCareModalProps> = ({
   const { t } = useTranslation();
   const { addNotification } = useNotification();
   const patientUuid = usePatientUUID();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const { data: reasons = [], isError: isReasonsError } = useQuery({
     queryKey: reopenReasonsQueryKey(action.metadata.reasonConceptSetUuid),
@@ -60,7 +60,7 @@ const ReopenEpisodeOfCareModal: React.FC<ReopenEpisodeOfCareModalProps> = ({
 
   const handleSubmit = async ({ reason }: ActionValues) => {
     if (!reason) return;
-    setIsSubmitting(true);
+    setIsUpdating(true);
     try {
       await updateProgramState(
         programUuid,
@@ -99,7 +99,7 @@ const ReopenEpisodeOfCareModal: React.FC<ReopenEpisodeOfCareModalProps> = ({
         timeout: 7000,
       });
     } finally {
-      setIsSubmitting(false);
+      setIsUpdating(false);
     }
   };
 
@@ -109,7 +109,7 @@ const ReopenEpisodeOfCareModal: React.FC<ReopenEpisodeOfCareModalProps> = ({
       heading={t('PROGRAM_REOPEN_EOC_MODAL_HEADING')}
       submitLabel={t('PROGRAM_REOPEN_EOC_SUBMIT')}
       reasons={reasons}
-      isSubmitting={isSubmitting}
+      isSubmitting={isUpdating}
       onSubmit={handleSubmit}
       onClose={onClose}
     />

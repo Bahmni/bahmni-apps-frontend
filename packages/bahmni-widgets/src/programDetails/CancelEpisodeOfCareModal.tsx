@@ -12,7 +12,7 @@ import { ActionModal } from '../actionModal';
 import { ActionValues } from '../actionModal/models';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { fetchActionReasons } from './actionReasons';
+import { fetchActionReasons } from '../utils/actionReasons';
 import { ProgramAction } from './model';
 
 interface CancelEpisodeOfCareModalProps {
@@ -36,7 +36,7 @@ const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
   const { t } = useTranslation();
   const { addNotification } = useNotification();
   const patientUuid = usePatientUUID();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const { data: reasons = [], isError: isReasonsError } = useQuery({
     queryKey: cancelReasonsQueryKey(action.metadata.reasonConceptSetUuid),
@@ -57,7 +57,7 @@ const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
 
   const handleSubmit = async ({ reason }: ActionValues) => {
     if (!reason) return;
-    setIsSubmitting(true);
+    setIsUpdating(true);
     try {
       await updateProgramState(programUuid, stateUuid, reason.uuid);
       if (patientUuid) {
@@ -89,7 +89,7 @@ const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
         timeout: 7000,
       });
     } finally {
-      setIsSubmitting(false);
+      setIsUpdating(false);
     }
   };
 
@@ -104,7 +104,7 @@ const CancelEpisodeOfCareModal: React.FC<CancelEpisodeOfCareModalProps> = ({
         message: t('PROGRAM_CANCEL_EOC_WARNING_MESSAGE'),
       }}
       reasons={reasons}
-      isSubmitting={isSubmitting}
+      isSubmitting={isUpdating}
       onSubmit={handleSubmit}
       onClose={onClose}
     />
