@@ -115,7 +115,7 @@ describe('SearchPatient', () => {
   it.each([
     {
       description: 'clicking the search button',
-      trigger: async (_input: Element) =>
+      trigger: async () =>
         fireEvent.click(screen.getByTestId('search-patient-search-button')),
     },
     {
@@ -517,7 +517,7 @@ describe('SearchPatient', () => {
 
   it('should preserve order of search fields from config', async () => {
     const orderedConfig: SearchPatientConfig = {
-      customAttributes: [
+      searchFields: [
         {
           translationKey: 'REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER',
           fields: ['phoneNumber', 'alternatePhoneNumber'],
@@ -574,6 +574,60 @@ describe('SearchPatient', () => {
       expect(options[2]).toHaveTextContent(
         'REGISTRATION_PATIENT_SEARCH_DROPDOWN_VILLAGE',
       );
+    });
+  });
+
+  it('should notify that no search config was found when searchFields is empty', async () => {
+    renderSearchPatient({ searchFields: [] });
+
+    await waitFor(() => {
+      expect(mockAddNotification).toHaveBeenCalledWith({
+        title: 'CONFIG_ERROR_NOT_FOUND',
+        message: 'PATIENT_SEARCH_NO_CONFIG_FOUND',
+        type: 'error',
+      });
+    });
+  });
+
+  it('should preserve configured order when appointment and patient attribute fields are mixed', async () => {
+    const mixedConfig: SearchPatientConfig = {
+      searchFields: [
+        {
+          translationKey: 'REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER',
+          fields: ['phoneNumber'],
+          columnTranslationKeys: [],
+          type: 'person' as const,
+        },
+        {
+          translationKey: 'APPOINTMENT_SEARCH_DROPDOWN_DATE',
+          fields: ['appointmentDate'],
+          columnTranslationKeys: [],
+          type: 'appointment' as const,
+          actions: [],
+        },
+        {
+          translationKey: 'REGISTRATION_PATIENT_SEARCH_DROPDOWN_VILLAGE',
+          fields: ['village'],
+          columnTranslationKeys: [],
+          type: 'address' as const,
+        },
+      ],
+    };
+
+    renderSearchPatient(mixedConfig);
+
+    const dropdownButton = await screen.findByRole('combobox', {
+      name: /PATIENT_SEARCH_ATTRIBUTE_SELECTOR/,
+    });
+    await userEvent.click(dropdownButton);
+
+    await waitFor(() => {
+      const options = screen.getAllByRole('option');
+      expect(options.map((option) => option.textContent)).toEqual([
+        'REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER',
+        'APPOINTMENT_SEARCH_DROPDOWN_DATE',
+        'REGISTRATION_PATIENT_SEARCH_DROPDOWN_VILLAGE',
+      ]);
     });
   });
 
@@ -635,8 +689,7 @@ describe('SearchPatient', () => {
     const DATE_OPTION = 'APPOINTMENT_SEARCH_DROPDOWN_DATE';
 
     const appointmentConfig: SearchPatientConfig = {
-      customAttributes: [],
-      appointment: [
+      searchFields: [
         {
           translationKey: DATE_OPTION,
           fields: ['appointmentDate'],
