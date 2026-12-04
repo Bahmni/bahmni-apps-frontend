@@ -33,23 +33,33 @@ const handleLaunchFormAction = (
 const observationTime = (obs: Observation): number =>
   Date.parse(obs.effectiveDateTime ?? obs.meta?.lastUpdated ?? '') || 0;
 
-const resolveLatestEncounterWithForm = async (
-  formName: string,
-  patientId: string | undefined,
+const resolveSourceEncounterUuid = async (
+  task: TaskViewModel,
+  formName: string | null,
   queryClient: QueryClient,
   encounterUuids?: string[],
 ): Promise<string | undefined> => {
-  if (!patientId || !encounterUuids || encounterUuids.length === 0)
+  if (!formName) return undefined;
+  const serviceRequestId = extractId(task.fhirResource.basedOn?.[0]?.reference);
+  const patientId = extractId(task.fhirResource.for?.reference);
+  const encountersToRead = serviceRequestId ? undefined : encounterUuids;
+  if (!patientId || (!serviceRequestId && !encountersToRead?.length)) {
     return undefined;
+  }
 
   const bundle = await queryClient.fetchQuery({
-    queryKey: ['observationsByEncounters', patientId, encounterUuids],
+    queryKey: [
+      'observationsForTaskForm',
+      patientId,
+      serviceRequestId,
+      encountersToRead,
+    ],
     queryFn: () =>
       getPatientObservationsBundle(
         patientId,
         undefined,
-        undefined,
-        encounterUuids,
+        serviceRequestId,
+        encountersToRead,
       ),
     staleTime: 0,
   });
@@ -61,39 +71,6 @@ const resolveLatestEncounterWithForm = async (
     .filter((obs) => extractFormName(obs)?.toLowerCase() === target)
     .sort((a, b) => observationTime(b) - observationTime(a))[0];
   return extractId(latest?.encounter?.reference);
-};
-
-const resolveSourceEncounterUuid = async (
-  task: TaskViewModel,
-  formName: string | null,
-  queryClient: QueryClient,
-  encounterUuids?: string[],
-): Promise<string | undefined> => {
-  if (!formName) return undefined;
-  const serviceRequestId = extractId(task.fhirResource.basedOn?.[0]?.reference);
-  const patientId = extractId(task.fhirResource.for?.reference);
-  if (!serviceRequestId) {
-    return resolveLatestEncounterWithForm(
-      formName,
-      patientId,
-      queryClient,
-      encounterUuids,
-    );
-  }
-  if (!patientId) return undefined;
-
-  const bundle = await queryClient.fetchQuery({
-    queryKey: ['observationsByServiceRequest', serviceRequestId],
-    queryFn: () =>
-      getPatientObservationsBundle(patientId, undefined, serviceRequestId),
-  });
-
-  const target = formName.toLowerCase();
-  const firstMatch = (bundle.entry ?? [])
-    .map((entry) => entry.resource)
-    .filter((r): r is Observation => r?.resourceType === 'Observation')
-    .find((obs) => extractFormName(obs)?.toLowerCase() === target);
-  return extractId(firstMatch?.encounter?.reference);
 };
 
 const handleEditFormAction = async (
