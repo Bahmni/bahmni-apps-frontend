@@ -22,13 +22,6 @@ describe('taskService', () => {
       expect(mockedGet).toHaveBeenCalledWith(TASKS_URL(patientUuid));
     });
 
-    it('should not send a request for an empty encounterUuids array', async () => {
-      const result = await getTasks(patientUuid, undefined, []);
-
-      expect(mockedGet).not.toHaveBeenCalled();
-      expect(result.entry).toEqual([]);
-    });
-
     it('should follow next links and merge all pages', async () => {
       const task = (id: string) => ({
         resource: { resourceType: 'Task' as const, id },

@@ -184,6 +184,21 @@ describe('TaskList', () => {
       expect(screen.getByTestId('task-list-empty')).toBeInTheDocument();
       expect(mockGetTasks).not.toHaveBeenCalled();
     });
+
+    it('should not fetch when encounterUuids is empty and there is no orderReference', () => {
+      mockShouldEnableEncounterFilter.mockReturnValue(false);
+
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          episodeOfCareUuids={[]}
+          encounterUuids={[]}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(mockGetTasks).not.toHaveBeenCalled();
+    });
   });
 
   describe('Loading and Error States', () => {

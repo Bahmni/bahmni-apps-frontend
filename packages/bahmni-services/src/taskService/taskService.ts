@@ -9,7 +9,6 @@ import { TASKS_URL } from './constants';
  * @param patientUuid - The UUID of the patient
  * @param basedOnReference - Optional reference to filter tasks (e.g., "ServiceRequest/uuid")
  * @param encounterUuids - Optional array of encounter UUIDs to filter tasks.
- *   An empty array means "no encounters", so no request is made.
  * @returns Promise resolving to a Bundle of Task resources (all pages merged)
  */
 export async function getTasks(
@@ -17,10 +16,6 @@ export async function getTasks(
   basedOnReference?: string,
   encounterUuids?: string[],
 ): Promise<Bundle<Task>> {
-  if (encounterUuids?.length === 0) {
-    return { resourceType: 'Bundle', type: 'searchset', entry: [] };
-  }
-
   const bundle = await get<Bundle<Task>>(
     TASKS_URL(patientUuid, basedOnReference, encounterUuids),
   );

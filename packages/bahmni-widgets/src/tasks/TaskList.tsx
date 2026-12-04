@@ -133,7 +133,7 @@ const TaskList: React.FC<TaskListProps> = ({
     enabled:
       !!patientUuid &&
       !emptyEncounterFilter &&
-      (!!orderReference || encounterUuids !== undefined),
+      (!!orderReference || (encounterUuids?.length ?? 0) > 0),
   });
 
   useSubscribeConsultationSaved(
