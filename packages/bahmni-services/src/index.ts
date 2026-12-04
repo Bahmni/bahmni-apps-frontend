@@ -340,7 +340,9 @@ export {
 export {
   getEncountersAndVisitsForEOC,
   type EpisodeOfCareDataType,
+  type EpisodesOfCareByPatient,
   getEpisodeOfCare,
+  getEpisodesOfCareByPatientIds,
 } from './episodeOfCareService';
 
 export {
@@ -506,8 +508,10 @@ export {
 export {
   getLocationByTag,
   getFHIRLocationsByTag,
+  getFHIRLocationsByUuids,
   type Location,
   type ChildLocation,
+  type LocationsById,
 } from './locationService';
 export { getPatientImmunizations } from './immunizationService';
 export type { ImmunizationStatus } from './immunizationService';

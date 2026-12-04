@@ -1,9 +1,15 @@
+import { EpisodeOfCare } from 'fhir/r4';
 import { get } from '../../api';
 import { mockEOCBundle } from '../__mocks__/episodeOfCareMocks';
-import { EOC_BY_UUID_URL, EOC_ENCOUNTERS_URL } from '../constants';
+import {
+  EOC_BY_PATIENTS_URL,
+  EOC_BY_UUID_URL,
+  EOC_ENCOUNTERS_URL,
+} from '../constants';
 import {
   getEncountersAndVisitsForEOC,
   getEpisodeOfCare,
+  getEpisodesOfCareByPatientIds,
 } from '../episodeOfCareService';
 
 jest.mock('../../api');
@@ -183,6 +189,79 @@ describe('episodeOfCareService', () => {
       mockedGet.mockResolvedValueOnce(mockEOCBundle);
       await getEpisodeOfCare(episodeUUID);
       expect(mockedGet).toHaveBeenCalledWith(EOC_BY_UUID_URL(episodeUUID));
+    });
+  });
+
+  describe('getEpisodesOfCareByPatientIds', () => {
+    const eoc = (id: string, patientUuid?: string): EpisodeOfCare => ({
+      resourceType: 'EpisodeOfCare',
+      id,
+      status: 'active',
+      patient: {
+        reference: patientUuid ? `Patient/${patientUuid}` : undefined,
+      },
+    });
+
+    it('should return an empty object without calling the API when no ids are given', async () => {
+      const result = await getEpisodesOfCareByPatientIds([]);
+
+      expect(result).toEqual({});
+      expect(mockedGet).not.toHaveBeenCalled();
+    });
+
+    it('should call the API with a comma separated patient list', async () => {
+      mockedGet.mockResolvedValueOnce({
+        resourceType: 'Bundle',
+        type: 'searchset',
+      });
+
+      await getEpisodesOfCareByPatientIds(['p1', 'p2']);
+
+      expect(mockedGet).toHaveBeenCalledWith(EOC_BY_PATIENTS_URL('p1,p2'));
+      expect(EOC_BY_PATIENTS_URL('p1,p2')).toContain(
+        '/EpisodeOfCare?patient=p1,p2',
+      );
+    });
+
+    it('should group the episodes by patient uuid', async () => {
+      mockedGet.mockResolvedValueOnce({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [
+          { resource: eoc('e1', 'p1') },
+          { resource: eoc('e2', 'p2') },
+          { resource: eoc('e3', 'p1') },
+        ],
+      });
+
+      const result = await getEpisodesOfCareByPatientIds(['p1', 'p2']);
+
+      expect(result['p1'].map((e) => e.id)).toEqual(['e1', 'e3']);
+      expect(result['p2'].map((e) => e.id)).toEqual(['e2']);
+    });
+
+    it('should ignore non EpisodeOfCare entries and episodes without a patient reference', async () => {
+      mockedGet.mockResolvedValueOnce({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [
+          { resource: eoc('e1', 'p1') },
+          { resource: { resourceType: 'OperationOutcome', issue: [] } },
+          { resource: eoc('e2') },
+          {},
+        ],
+      });
+
+      const result = await getEpisodesOfCareByPatientIds(['p1']);
+
+      expect(Object.keys(result)).toEqual(['p1']);
+      expect(result['p1'].map((e) => e.id)).toEqual(['e1']);
+    });
+
+    it('should return an empty object when the bundle has no entries', async () => {
+      mockedGet.mockResolvedValueOnce({ resourceType: 'Bundle' });
+
+      expect(await getEpisodesOfCareByPatientIds(['p1'])).toEqual({});
     });
   });
 });
