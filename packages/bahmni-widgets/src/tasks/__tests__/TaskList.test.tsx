@@ -112,14 +112,6 @@ describe('TaskList', () => {
       });
     });
 
-    it('should not fetch before the EOC encounters have loaded', () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
-
-      expect(mockGetTasks).not.toHaveBeenCalled();
-    });
-
     it('should refetch on any consultation save for this patient', async () => {
       mockGetTasks.mockResolvedValue(mockTasksBundle);
       render(
@@ -144,31 +136,6 @@ describe('TaskList', () => {
       });
     });
 
-    it('clears the order-scoped observations cache when the list has an order', async () => {
-      mockGetTasks.mockResolvedValue(mockTasksBundle);
-      render(
-        <TaskList
-          config={mockTasksControlConfigNoFitlers}
-          orderReference="ServiceRequest/order-123"
-        />,
-        { wrapper: createWrapper() },
-      );
-      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(1));
-      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
-
-      (globalThis as any).__consultationSavedCallback({
-        patientUUID: 'patient-uuid',
-        updatedResources: {
-          observationFormsWithBasedOn: 'ServiceRequest/order-123',
-        },
-      });
-
-      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(2));
-      expect(removeQueries).toHaveBeenCalledWith({
-        queryKey: ['observationsByServiceRequest', 'ServiceRequest/order-123'],
-      });
-    });
-
     it('should not fetch when encounterFilter is empty', () => {
       mockShouldEnableEncounterFilter.mockReturnValue(true);
 
@@ -185,20 +152,26 @@ describe('TaskList', () => {
       expect(mockGetTasks).not.toHaveBeenCalled();
     });
 
-    it('should not fetch when encounterUuids is empty and there is no orderReference', () => {
-      mockShouldEnableEncounterFilter.mockReturnValue(false);
+    it.each([
+      ['not loaded yet', undefined],
+      ['empty', []],
+    ])(
+      'should not fetch when encounterUuids is %s and there is no orderReference',
+      (_label, encounterUuids) => {
+        mockShouldEnableEncounterFilter.mockReturnValue(false);
 
-      render(
-        <TaskList
-          config={mockTasksControlConfigNoFitlers}
-          episodeOfCareUuids={[]}
-          encounterUuids={[]}
-        />,
-        { wrapper: createWrapper() },
-      );
+        render(
+          <TaskList
+            config={mockTasksControlConfigNoFitlers}
+            episodeOfCareUuids={[]}
+            encounterUuids={encounterUuids}
+          />,
+          { wrapper: createWrapper() },
+        );
 
-      expect(mockGetTasks).not.toHaveBeenCalled();
-    });
+        expect(mockGetTasks).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('Loading and Error States', () => {

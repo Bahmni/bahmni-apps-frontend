@@ -240,10 +240,10 @@ const ConsultationPage: React.FC = () => {
     };
   }, [dashboardConfig, userPrivileges]);
 
-  const { pinnedSections, normalSections } = useMemo(() => {
+  const { pinnedSection, normalSections } = useMemo(() => {
     const sections = filteredDashboardConfig?.sections ?? [];
     return {
-      pinnedSections: sections.filter((s) => s.pinned),
+      pinnedSection: sections.find((s) => s.pinned),
       normalSections: sections.filter((s) => !s.pinned),
     };
   }, [filteredDashboardConfig]);
@@ -400,8 +400,8 @@ const ConsultationPage: React.FC = () => {
                     printOptions={filteredPrintOptions}
                   />
                   {renderContextInformation()}
-                  {pinnedSections.length > 0 && (
-                    <DashboardContainer sections={pinnedSections} />
+                  {pinnedSection && (
+                    <DashboardContainer sections={[pinnedSection]} />
                   )}
                 </div>
                 <DashboardContainer

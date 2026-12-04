@@ -899,6 +899,53 @@ describe('ConsultationPage', () => {
     });
   });
 
+  describe('Pinned section', () => {
+    it('renders only the first pinned section as pinned and ignores extra pinned sections', async () => {
+      (getConfig as jest.Mock).mockResolvedValue({
+        sections: [
+          {
+            id: 'tasks',
+            name: 'Tasks',
+            icon: 'fa-tasks',
+            pinned: true,
+            controls: [{ type: 'widget', name: 'tasks-widget' }],
+          },
+          {
+            id: 'second-pinned',
+            name: 'SecondPinned',
+            icon: 'fa-star',
+            pinned: true,
+            controls: [{ type: 'widget', name: 'other-widget' }],
+          },
+          {
+            id: 'vitals',
+            name: 'Vitals',
+            icon: 'fa-heartbeat',
+            controls: [{ type: 'widget', name: 'vitals-widget' }],
+          },
+        ],
+      });
+
+      renderWithProvider();
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('carbon-loading')).not.toBeInTheDocument();
+      });
+
+      expect(
+        screen.getAllByTestId('dashboard-section-article-Tasks'),
+      ).toHaveLength(1);
+      expect(
+        screen.getByTestId('dashboard-section-article-Vitals'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('dashboard-section-article-SecondPinned'),
+      ).not.toBeInTheDocument();
+      // one container for the pinned section, one for the normal sections
+      expect(screen.getAllByTestId('dashboard-container')).toHaveLength(2);
+    });
+  });
+
   describe('Dashboard config error handling', () => {
     it('should show error div and call addNotification when dashboard config fetch fails', async () => {
       const mockAddNotification = jest.fn();

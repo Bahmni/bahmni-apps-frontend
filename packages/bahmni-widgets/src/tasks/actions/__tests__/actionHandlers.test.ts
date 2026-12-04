@@ -196,7 +196,7 @@ describe('handleTaskAction', () => {
   });
 });
 
-describe('handleTaskAction editForm without basedOn', () => {
+describe('handleTaskAction editForm', () => {
   const editAction = {
     type: 'editForm',
     label: 'TASK_ACTION_EDIT_FORM_KEY',
@@ -295,6 +295,43 @@ describe('handleTaskAction editForm without basedOn', () => {
       );
     },
   );
+
+  it('uses the order observations, not the EOC encounters, when the task has basedOn', async () => {
+    const orderTask = {
+      ...task,
+      fhirResource: {
+        ...task.fhirResource,
+        basedOn: [{ reference: 'ServiceRequest/sr-1' }],
+      },
+    };
+    (getPatientObservationsBundle as jest.Mock).mockResolvedValue({
+      entry: [
+        obs('a', 'enc-old', 'Vitals', '2026-01-01T10:00:00Z'),
+        obs('b', 'enc-order', 'Vitals', '2026-02-01T10:00:00Z'),
+      ],
+    });
+
+    await handleTaskAction(editAction, orderTask, new QueryClient(), [
+      'enc-eoc-1',
+      'enc-eoc-2',
+    ]);
+
+    expect(getPatientObservationsBundle).toHaveBeenCalledWith(
+      'patient-uuid',
+      undefined,
+      'sr-1',
+      undefined,
+    );
+    expect(dispatchEventSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          context: expect.objectContaining({
+            encounter: { resourceType: 'Encounter', id: 'enc-order' },
+          }),
+        }),
+      }),
+    );
+  });
 
   it('opens without a source encounter when no encounters are given', async () => {
     await handleTaskAction(editAction, task, new QueryClient(), []);

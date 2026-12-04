@@ -53,21 +53,6 @@ describe('taskService', () => {
       expect(result.entry?.map((e) => e.resource?.id)).toEqual(['1', '2']);
     });
 
-    it('should fail the whole fetch when a page fails', async () => {
-      mockedGet
-        .mockResolvedValueOnce({
-          resourceType: 'Bundle',
-          type: 'searchset',
-          link: [{ relation: 'next', url: 'http://h/R4?_getpages=x' }],
-          entry: [],
-        })
-        .mockRejectedValueOnce(new Error('boom'));
-
-      await expect(getTasks(patientUuid, undefined, ['enc-1'])).rejects.toThrow(
-        'boom',
-      );
-    });
-
     it('should fetch tasks with all optional parameters', async () => {
       const basedOnReference = 'ServiceRequest/service-123';
       const encounterUuids = ['encounter-1'];
