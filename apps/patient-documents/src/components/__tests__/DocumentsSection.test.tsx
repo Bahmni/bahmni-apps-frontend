@@ -391,6 +391,36 @@ describe('DocumentsSection', () => {
         screen.getAllByRole('img', { name: iconLabel })[1],
       );
     });
+
+    it('gives every visit with documents its own distinct icon id', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: [
+          { ...visitGroups[0], documents: [imageDoc] },
+          { ...visitGroups[1], documents: [videoDoc] },
+          { ...visitGroups[2], documents: [pdfDoc] },
+        ],
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      const icons = screen.getAllByRole('img', { name: iconLabel });
+      expect(icons).toHaveLength(3);
+      expect(new Set(icons.map((icon) => icon.id)).size).toBe(3);
+    });
+
+    it('shows no icon on any header when no visit has documents', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: visitGroups.map((group) => ({ ...group, documents: [] })),
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      expect(screen.queryAllByRole('img', { name: iconLabel })).toHaveLength(0);
+    });
   });
 
   it('shows one thumbnail per document and previews all its attachments on click', () => {

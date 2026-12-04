@@ -24,7 +24,7 @@ import {
 import type { DocumentEntry } from '@bahmni/widgets';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useQuery } from '@tanstack/react-query';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
 import {
@@ -98,6 +98,25 @@ const toDocumentSaveInput = (entry: DocumentEntry): DocumentSaveInput => ({
 const filledEntries = (entries: DocumentEntry[] = []) =>
   entries.filter((entry) => entry.files.length > 0);
 
+// Rendered inside Carbon's accordion heading <button>, so the icon must stay a non-interactive
+// span: a focusable/toggletip control here would nest inside that button, which is invalid HTML
+// and breaks both the heading's click-to-toggle behaviour and the nested control itself.
+const renderVisitTitle = (
+  visitLabel: string,
+  hasDocuments: boolean,
+  iconId: string,
+  hasDocumentsLabel: string,
+) => (
+  <span className={styles.visitTitle}>
+    {visitLabel}
+    {hasDocuments && (
+      <span title={hasDocumentsLabel}>
+        <Icon id={iconId} name="fa-file-lines" ariaLabel={hasDocumentsLabel} />
+      </span>
+    )}
+  </span>
+);
+
 export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   patientUuid,
   documentEncounterType,
@@ -111,6 +130,10 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     patientUuid,
     [documentEncounterType.uuid],
   );
+  // Unique per mounted instance so the icon's id can't collide if this section is ever rendered
+  // more than once on the same page.
+  const instanceId = useId();
+  const hasDocumentsLabel = t('DOCUMENTS_VISIT_HAS_DOCUMENTS');
 
   const { practitioner } = useActivePractitioner();
   const [pendingByVisit, setPendingByVisit] = useState<
@@ -378,27 +401,20 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
             visitLabel = t('DOCUMENTS_VISIT_ON', { date: startDate });
           }
           const visitKey = visitKeys[index];
+          const hasDocuments = group.documents.length > 0;
 
           return (
             <AccordionItem
               key={visitKey}
-              title={
-                <span className={styles.visitTitle}>
-                  {visitLabel}
-                  {group.documents.length > 0 && (
-                    <span title={t('DOCUMENTS_VISIT_HAS_DOCUMENTS')}>
-                      <Icon
-                        id={`visit-has-documents-${visitKey}`}
-                        name="fa-file-lines"
-                        ariaLabel={t('DOCUMENTS_VISIT_HAS_DOCUMENTS')}
-                      />
-                    </span>
-                  )}
-                </span>
-              }
+              title={renderVisitTitle(
+                visitLabel,
+                hasDocuments,
+                `${instanceId}-visit-has-documents-${visitKey}`,
+                hasDocumentsLabel,
+              )}
               open={index === 0}
             >
-              {group.documents.length > 0 && (
+              {hasDocuments && (
                 <div className={styles.table}>
                   <div className={styles.headerRow}>
                     <span className={styles.fileCol}>
