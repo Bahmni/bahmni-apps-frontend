@@ -2,7 +2,6 @@ import { DataTable, Modal } from '@bahmni/design-system';
 import {
   formatDateTime,
   getEncounterByUuid,
-  getObservationsBundleByEncounterUuids,
   getPatientObservationsBundle,
   groupObservationsByEncounter,
   useTranslation,
@@ -87,8 +86,14 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
     isLoading: isLoadingByEncounter,
     error: errorByEncounter,
   } = useQuery<Bundle<Observation>, Error>({
-    queryKey: ['observationsByEncounters', encountersToRead],
-    queryFn: () => getObservationsBundleByEncounterUuids(encountersToRead),
+    queryKey: ['observationsByEncounters', patientUuid, encountersToRead],
+    queryFn: () =>
+      getPatientObservationsBundle(
+        patientUuid,
+        undefined,
+        undefined,
+        encountersToRead,
+      ),
     enabled:
       open &&
       !!task &&

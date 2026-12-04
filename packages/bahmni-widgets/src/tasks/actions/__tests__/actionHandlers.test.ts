@@ -1,4 +1,4 @@
-import { getObservationsBundleByEncounterUuids } from '@bahmni/services';
+import { getPatientObservationsBundle } from '@bahmni/services';
 import { QueryClient } from '@tanstack/react-query';
 import {
   mockLaunchFormAction,
@@ -17,7 +17,7 @@ import { handleTaskAction } from '../actionHandlers';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
-  getObservationsBundleByEncounterUuids: jest.fn(),
+  getPatientObservationsBundle: jest.fn(),
 }));
 
 describe('isFormActionVisible', () => {
@@ -202,7 +202,13 @@ describe('handleTaskAction editForm without basedOn', () => {
     label: 'TASK_ACTION_EDIT_FORM_KEY',
     handlerConfig: { formInputCode: 'form-name-input-type' },
   } as never;
-  const task = mockTaskWithFormInput;
+  const task = {
+    ...mockTaskWithFormInput,
+    fhirResource: {
+      ...mockTaskWithFormInput.fhirResource,
+      for: { reference: 'Patient/patient-uuid' },
+    },
+  };
   const obs = (id: string, enc: string, form: string, at: string) => ({
     resource: {
       resourceType: 'Observation',
@@ -228,7 +234,7 @@ describe('handleTaskAction editForm without basedOn', () => {
   afterEach(() => dispatchEventSpy.mockRestore());
 
   it('uses the latest EOC encounter that holds the task form', async () => {
-    (getObservationsBundleByEncounterUuids as jest.Mock).mockResolvedValue({
+    (getPatientObservationsBundle as jest.Mock).mockResolvedValue({
       entry: [
         obs('a', 'enc-old', 'Vitals', '2026-01-01T10:00:00Z'),
         obs('b', 'enc-new', 'Vitals', '2026-02-01T10:00:00Z'),
@@ -242,6 +248,12 @@ describe('handleTaskAction editForm without basedOn', () => {
       'enc-other',
     ]);
 
+    expect(getPatientObservationsBundle).toHaveBeenCalledWith(
+      'patient-uuid',
+      undefined,
+      undefined,
+      ['enc-old', 'enc-new', 'enc-other'],
+    );
     expect(dispatchEventSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         detail: expect.objectContaining({
@@ -259,7 +271,7 @@ describe('handleTaskAction editForm without basedOn', () => {
   ])(
     'passes the handler encounterType when %s',
     async (_label, configured, expected) => {
-      (getObservationsBundleByEncounterUuids as jest.Mock).mockResolvedValue({
+      (getPatientObservationsBundle as jest.Mock).mockResolvedValue({
         entry: [],
       });
       const action = {
@@ -287,7 +299,7 @@ describe('handleTaskAction editForm without basedOn', () => {
   it('opens without a source encounter when no encounters are given', async () => {
     await handleTaskAction(editAction, task, new QueryClient(), []);
 
-    expect(getObservationsBundleByEncounterUuids).not.toHaveBeenCalled();
+    expect(getPatientObservationsBundle).not.toHaveBeenCalled();
     expect(dispatchEventSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         detail: expect.objectContaining({

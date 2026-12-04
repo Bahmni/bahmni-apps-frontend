@@ -289,7 +289,6 @@ export {
   getPatientLatestObservations,
   getPatientObservations,
   getObservationsBundleByEncounterUuid,
-  getObservationsBundleByEncounterUuids,
   groupObservationsByEncounter,
   type EncounterGroup,
 } from './observationService';

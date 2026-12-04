@@ -1,8 +1,4 @@
-import {
-  formatDateTime,
-  getEncounterByUuid,
-  getObservationsBundleByEncounterUuids,
-} from '@bahmni/services';
+import { formatDateTime, getEncounterByUuid } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import type { Bundle, Observation } from 'fhir/r4';
@@ -25,7 +21,6 @@ import ViewFormData from '../ViewFormData';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getPatientObservationsBundle: jest.fn(),
-  getObservationsBundleByEncounterUuids: jest.fn(),
   getEncounterByUuid: jest.fn(),
   formatDateTime: jest.fn(),
 }));
@@ -55,10 +50,6 @@ const { ObservationsRenderer: mockObservationsRenderer } = jest.requireMock(
   '../../../../observationsRenderer',
 );
 
-const mockGetObservationsBundleByEncounterUuids =
-  getObservationsBundleByEncounterUuids as jest.MockedFunction<
-    typeof getObservationsBundleByEncounterUuids
-  >;
 const mockGetEncounterByUuid = getEncounterByUuid as jest.MockedFunction<
   typeof getEncounterByUuid
 >;
@@ -205,7 +196,7 @@ describe('ViewFormData', () => {
         },
       };
 
-      mockGetObservationsBundleByEncounterUuids.mockResolvedValue(
+      mockGetPatientObservationsBundle.mockResolvedValue(
         mockObservationAndEncounterBundle as Bundle<Observation>,
       );
       mockGetEncounterByUuid.mockResolvedValue(mockEncounterWithProvider);
@@ -213,10 +204,13 @@ describe('ViewFormData', () => {
       renderComponent(true, taskWithEncounterOnly);
 
       await waitFor(() => {
-        expect(mockGetPatientObservationsBundle).not.toHaveBeenCalled();
-        expect(mockGetObservationsBundleByEncounterUuids).toHaveBeenCalledWith([
-          'encounter-123',
-        ]);
+        expect(mockGetPatientObservationsBundle).toHaveBeenCalledTimes(1);
+        expect(mockGetPatientObservationsBundle).toHaveBeenCalledWith(
+          'patient-uuid',
+          undefined,
+          undefined,
+          ['encounter-123'],
+        );
       });
     });
 
@@ -244,9 +238,7 @@ describe('ViewFormData', () => {
           undefined,
           'service-request-123',
         );
-        expect(
-          mockGetObservationsBundleByEncounterUuids,
-        ).not.toHaveBeenCalled();
+        expect(mockGetPatientObservationsBundle).toHaveBeenCalledTimes(1);
       });
     });
   });
@@ -337,7 +329,7 @@ describe('ViewFormData', () => {
     });
 
     it('reads every EOC encounter and keeps only the exact form name', async () => {
-      mockGetObservationsBundleByEncounterUuids.mockResolvedValue({
+      mockGetPatientObservationsBundle.mockResolvedValue({
         resourceType: 'Bundle',
         type: 'searchset',
         entry: [
@@ -361,10 +353,12 @@ describe('ViewFormData', () => {
       );
 
       await waitFor(() => {
-        expect(mockGetObservationsBundleByEncounterUuids).toHaveBeenCalledWith([
-          'enc-1',
-          'enc-2',
-        ]);
+        expect(mockGetPatientObservationsBundle).toHaveBeenCalledWith(
+          'patient-uuid',
+          undefined,
+          undefined,
+          ['enc-1', 'enc-2'],
+        );
         expect(mockGetEncounterByUuid).toHaveBeenCalledWith('enc-1');
         expect(mockGetEncounterByUuid).toHaveBeenCalledWith('enc-2');
       });

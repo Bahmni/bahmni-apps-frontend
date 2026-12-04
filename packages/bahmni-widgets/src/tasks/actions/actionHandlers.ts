@@ -1,6 +1,5 @@
 import {
   dispatchConsultationStart,
-  getObservationsBundleByEncounterUuids,
   getPatientObservationsBundle,
 } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
@@ -36,14 +35,22 @@ const observationTime = (obs: Observation): number =>
 
 const resolveLatestEncounterWithForm = async (
   formName: string,
+  patientId: string | undefined,
   queryClient: QueryClient,
   encounterUuids?: string[],
 ): Promise<string | undefined> => {
-  if (!encounterUuids || encounterUuids.length === 0) return undefined;
+  if (!patientId || !encounterUuids || encounterUuids.length === 0)
+    return undefined;
 
   const bundle = await queryClient.fetchQuery({
-    queryKey: ['observationsByEncounters', encounterUuids],
-    queryFn: () => getObservationsBundleByEncounterUuids(encounterUuids),
+    queryKey: ['observationsByEncounters', patientId, encounterUuids],
+    queryFn: () =>
+      getPatientObservationsBundle(
+        patientId,
+        undefined,
+        undefined,
+        encounterUuids,
+      ),
     staleTime: 0,
   });
 
@@ -68,6 +75,7 @@ const resolveSourceEncounterUuid = async (
   if (!serviceRequestId) {
     return resolveLatestEncounterWithForm(
       formName,
+      patientId,
       queryClient,
       encounterUuids,
     );

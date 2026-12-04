@@ -11,9 +11,17 @@ export async function getPatientObservationsBundle(
   patientUuid: string,
   conceptCodes?: string[],
   serviceRequestId?: string,
+  encounterUuids?: string[],
+  includeEncounter?: boolean,
 ): Promise<Bundle<Observation>> {
   const bundle = await get<Bundle<Observation>>(
-    FHIR_OBSERVATION_URL(patientUuid, conceptCodes, serviceRequestId),
+    FHIR_OBSERVATION_URL(
+      patientUuid,
+      conceptCodes,
+      serviceRequestId,
+      includeEncounter,
+      encounterUuids,
+    ),
   );
 
   let nextUrl = getNextPageUrl(bundle);
@@ -82,19 +90,6 @@ export async function getObservationsBundleByEncounterUuid(
   return await get<Bundle<Observation>>(
     FHIR_OBSERVATIONS_BY_ENCOUNTER_URL(encounterUUID, basedOn),
   );
-}
-
-export async function getObservationsBundleByEncounterUuids(
-  encounterUuids: string[],
-): Promise<Bundle<Observation>> {
-  const bundles = await Promise.all(
-    encounterUuids.map((uuid) => getObservationsBundleByEncounterUuid(uuid)),
-  );
-  return {
-    resourceType: 'Bundle',
-    type: 'searchset',
-    entry: bundles.flatMap((b) => b.entry ?? []),
-  };
 }
 
 export interface EncounterGroup {
