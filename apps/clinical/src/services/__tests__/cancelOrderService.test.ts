@@ -78,7 +78,7 @@ describe('getCancelOrderWarnings', () => {
   });
 
   it.each(['in-progress', 'on-hold', 'completed'])(
-    'warns that work has begun when the rad tech task is %s',
+    'warns that work has begun when a task is %s',
     async (status) => {
       mockGetTasks.mockResolvedValue(
         taskBundle({ name: 'Imaging Task', status }),
@@ -91,25 +91,8 @@ describe('getCancelOrderWarnings', () => {
     },
   );
 
-  it.each([
-    ['the reporting task', 'Diagnostic Reporting Task'],
-    ['the fulfilment task', 'Radiology Service Fulfillment Task'],
-  ])(
-    'does not count %s being started as rad tech work',
-    async (_label, name) => {
-      mockGetTasks.mockResolvedValue(
-        taskBundle({ name, status: 'in-progress' }),
-      );
-
-      await expect(getCancelOrderWarnings('order-1')).resolves.toEqual({
-        hasLinkedOrders: false,
-        hasTaskInitiated: false,
-      });
-    },
-  );
-
   it.each(['requested', 'ready', 'draft', 'cancelled'])(
-    'does not warn when the rad tech task is only %s',
+    'does not warn when a task is only %s',
     async (status) => {
       mockGetTasks.mockResolvedValue(
         taskBundle({ name: 'Imaging Task', status }),
@@ -567,7 +550,7 @@ describe('fetchStopReasons', () => {
       .mockResolvedValueOnce(searchBundle)
       .mockResolvedValueOnce(expandedValueSet);
 
-    const result = await fetchStopReasons();
+    const result = await fetchStopReasons('Stopped Order Reason');
 
     expect(result).toEqual([
       { uuid: '', display: '' },

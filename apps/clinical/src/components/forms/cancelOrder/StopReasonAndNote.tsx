@@ -12,10 +12,6 @@ interface StopReasonAndNoteProps {
   reasons: StopReason[];
 }
 
-/**
- * The reason dropdown and note shared by every stop / cancel form. It reads and
- * writes the store, so the form around it only decides which reasons to show.
- */
 const StopReasonAndNote: React.FC<StopReasonAndNoteProps> = ({ reasons }) => {
   const { t } = useTranslation();
   const { stopReason, note, errors, fieldConfig, setStopReason, setNote } =

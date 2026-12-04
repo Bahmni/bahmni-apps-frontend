@@ -2,13 +2,11 @@
 @use '@carbon/react/scss/type' as *;
 @use '@carbon/react/scss/theme' as *;
 
-// Space between the encounter details above and the order card.
 .orderColumn {
   padding-block-start: $spacing-07;
   padding-bottom: $spacing-05;
 }
 
-// The order being stopped or cancelled: its name and, for an order, who ordered it and when.
 .orderCard {
   padding: $spacing-05;
   background-color: $layer-01;
@@ -27,12 +25,10 @@
   padding-bottom: $spacing-05;
 }
 
-// Space between the warnings and the Cancel reason below them.
 .warningColumn {
   padding-bottom: $spacing-05;
 }
 
-// The warnings stack flush against each other.
 .warning {
   max-inline-size: 100%;
   margin-bottom: 0;

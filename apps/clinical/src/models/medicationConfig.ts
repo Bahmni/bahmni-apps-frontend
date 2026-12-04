@@ -9,19 +9,19 @@ export interface DrugFormDefault {
   route?: string;
 }
 
-export interface CancelOrderFieldConfig {
+export interface StopMedicationFieldConfig {
   isVisible?: boolean;
   isMandatory?: boolean;
 }
 
-export interface CancelOrderConfig {
-  stopDate?: CancelOrderFieldConfig;
-  stopReason?: CancelOrderFieldConfig;
-  note?: CancelOrderFieldConfig;
+export interface StopMedicationConfig {
+  stopDate?: StopMedicationFieldConfig;
+  stopReason?: StopMedicationFieldConfig;
+  note?: StopMedicationFieldConfig;
 }
 
 export interface MedicationJSONConfig {
   drugFormDefaults?: Record<string, DrugFormDefault>;
   stopReasons?: string[];
-  stopMedicationFields?: CancelOrderConfig;
+  stopMedicationFields?: StopMedicationConfig;
 }

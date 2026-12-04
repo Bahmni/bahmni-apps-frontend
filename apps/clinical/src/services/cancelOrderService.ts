@@ -10,7 +10,6 @@ import type { Bundle, BundleEntry, ServiceRequest, ValueSet } from 'fhir/r4';
 import type { EncounterContext } from '../components/forms/models';
 import {
   INITIATED_TASK_STATUSES,
-  RAD_TECH_TASK_NAME,
   STOP_REASON_VALUESET_EXPAND_URL,
 } from '../constants/app';
 import { useCancelOrderStore } from '../stores/cancelOrderStore';
@@ -72,8 +71,7 @@ export async function getCancelOrderWarnings(
   ]);
   const hasTaskInitiated = (tasks.entry ?? []).some(
     ({ resource }) =>
-      resource?.code?.text === RAD_TECH_TASK_NAME &&
-      INITIATED_TASK_STATUSES.includes(resource.status),
+      resource && INITIATED_TASK_STATUSES.includes(resource?.status),
   );
   return { hasLinkedOrders: linkedOrders.length > 0, hasTaskInitiated };
 }
@@ -103,10 +101,6 @@ const errorText = (error: unknown): string => {
   return `${body} ${err?.message ?? ''}`;
 };
 
-/**
- * Turns a failed cancellation into an Error whose message is a translation key,
- * which the consultation pad translates and shows as the error toast.
- */
 export const toCancelOrderError = (error: unknown): Error => {
   const text = errorText(error);
   if (COMPLETED_MARKERS.some((marker) => text.includes(marker))) {
@@ -122,11 +116,6 @@ export const toCancelOrderError = (error: unknown): Error => {
   return new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC, { cause: error });
 };
 
-/**
- * The order in the store comes from the orders table and only carries display
- * text, but the backend needs the order's real code to accept a cancellation.
- * Fetches the full order into the store so createCancelOrderEntry can copy it.
- */
 export async function prepareCancelOrder(): Promise<void> {
   const { orderToCancel, setFullOrder } = useCancelOrderStore.getState();
   setFullOrder(null);
@@ -139,11 +128,6 @@ export async function prepareCancelOrder(): Promise<void> {
   }
 }
 
-/**
- * Builds the encounter bundle entry that cancels the order held in the store: a
- * ServiceRequest that replaces it, which the backend turns into a discontinuation
- * of the original order. It is saved with the consultation's encounter.
- */
 export function createCancelOrderEntry(ctx: EncounterContext): BundleEntry[] {
   const { orderToCancel, fullOrder, stopReason, note } =
     useCancelOrderStore.getState();

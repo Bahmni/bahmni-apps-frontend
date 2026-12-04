@@ -49,8 +49,6 @@ registerInputControl({
   onSubmitSuccess: dispatchStopMedicationAuditEvent,
 });
 
-// Cancels an order (a ServiceRequest). The cancellation is a ServiceRequest entry in
-// the encounter bundle, so it is saved with the consultation's encounter.
 registerInputControl({
   key: CANCEL_ORDER_INPUT_CONTROL_KEY,
   handledActionTypes: ['delete'],
