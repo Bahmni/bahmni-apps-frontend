@@ -1,4 +1,4 @@
-import { del, get } from '../api';
+import { delWithFullResponse, get } from '../api';
 import { LOGIN_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -15,12 +15,18 @@ const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
 
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
- * the local session cookies and redirecting to the login page.
+ * the local session cookies and redirecting to the login page. When the backend
+ * returns a Location header on the session call (SSO logout), the browser is
+ * sent to that URL instead.
  *
  */
 export const logout = async (): Promise<void> => {
+  let redirectUrl: string | undefined;
   try {
-    await del(SESSION_URL, { timeout: LOGOUT_REQUEST_TIMEOUT_MS });
+    const response = await delWithFullResponse(SESSION_URL, {
+      timeout: LOGOUT_REQUEST_TIMEOUT_MS,
+    });
+    redirectUrl = response.headers?.location as string | undefined;
   } catch (error) {
     // A 401 means the session had already ended server-side — the api client
     // interceptor redirects to login on its own, but local cookies must still
@@ -31,7 +37,7 @@ export const logout = async (): Promise<void> => {
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = LOGIN_PATH;
+  globalThis.location.href = redirectUrl?.length ? redirectUrl : LOGIN_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while
