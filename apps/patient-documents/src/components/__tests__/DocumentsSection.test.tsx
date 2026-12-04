@@ -5,8 +5,13 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe, toHaveNoViolations } from 'jest-axe';
 import { DocumentsSection } from '../DocumentsSection';
+
+expect.extend(toHaveNoViolations);
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -94,6 +99,7 @@ jest.mock('@bahmni/widgets', () => ({
           <button
             key={entry.id}
             data-testid="select-file"
+            aria-label="Select file"
             onClick={() => {
               const fileId = `pending-${mockNextDocumentId++}`;
               const file = {
@@ -113,6 +119,7 @@ jest.mock('@bahmni/widgets', () => ({
         ))}
         <button
           data-testid="add-document"
+          aria-label="Add document"
           onClick={() =>
             onDocumentsChange([
               ...shown,
@@ -122,6 +129,7 @@ jest.mock('@bahmni/widgets', () => ({
         />
         <button
           data-testid="discard-file"
+          aria-label="Discard file"
           onClick={() =>
             onDocumentsChange(shown.map((entry) => ({ ...entry, files: [] })))
           }
@@ -201,7 +209,11 @@ const visitGroups = [
     documents: [],
   },
   {
-    visit: { resourceType: 'Encounter', id: 'visit-3' },
+    visit: {
+      resourceType: 'Encounter',
+      id: 'visit-3',
+      period: { start: '2026-06-10T09:00:00Z', end: '2026-06-10T11:00:00Z' },
+    },
     documents: [],
   },
 ];
@@ -395,14 +407,218 @@ describe('DocumentsSection', () => {
     });
   });
 
-  it('opens only the latest (first) visit accordion by default', () => {
-    const { container } = renderSection();
+  describe('active visit', () => {
+    const closedVisit = (id: string) => ({
+      visit: {
+        resourceType: 'Encounter',
+        id,
+        period: { start: '2026-06-01T09:00:00Z', end: '2026-06-01T11:00:00Z' },
+      },
+      documents: [],
+    });
+    const activeVisit = (id: string) => ({
+      visit: {
+        resourceType: 'Encounter',
+        id,
+        period: { start: '2026-06-30T09:00:00Z' },
+      },
+      documents: [],
+    });
+    const showGroups = (groups: unknown[]) =>
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: groups,
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+    const visitHeadings = () =>
+      screen.queryAllByRole('button', { name: /^visit/i });
+    const expandedStates = () =>
+      visitHeadings().map((heading) => heading.getAttribute('aria-expanded'));
+    const rerenderSection = (rerender: (ui: React.ReactElement) => void) =>
+      rerender(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <DocumentsSection
+            patientUuid="patient-uuid"
+            documentEncounterType={documentEncounterType}
+            searchHref={SEARCH_HREF}
+          />
+        </QueryClientProvider>,
+      );
 
-    const headings = container.querySelectorAll('.cds--accordion__heading');
-    expect(headings).toHaveLength(3);
-    expect(headings[0].getAttribute('aria-expanded')).toBe('true');
-    expect(headings[1].getAttribute('aria-expanded')).toBe('false');
-    expect(headings[2].getAttribute('aria-expanded')).toBe('false');
+    describe('default expanded state', () => {
+      it.each([
+        [
+          'the active visit is not first listed',
+          undefined,
+          ['false', 'true', 'false'],
+        ],
+        [
+          'the active visit is first listed',
+          [activeVisit('a'), closedVisit('b'), closedVisit('c')],
+          ['true', 'false', 'false'],
+        ],
+        ['a single visit is active', [activeVisit('a')], ['true']],
+        [
+          'a visit has no period at all',
+          [{ visit: { resourceType: 'Encounter', id: 'a' }, documents: [] }],
+          ['true'],
+        ],
+        [
+          'several visits are active',
+          [activeVisit('a'), activeVisit('b'), closedVisit('c')],
+          ['true', 'true', 'false'],
+        ],
+        [
+          'no visit is active',
+          [closedVisit('a'), closedVisit('b')],
+          ['false', 'false'],
+        ],
+        ['a single visit is closed', [closedVisit('a')], ['false']],
+      ])('expands the right visits when %s', (_, groups, expected) => {
+        if (groups) showGroups(groups);
+
+        renderSection();
+
+        expect(expandedStates()).toEqual(expected);
+      });
+
+      it('renders no accordion when there are no visits', () => {
+        showGroups([]);
+
+        renderSection();
+
+        expect(visitHeadings()).toHaveLength(0);
+      });
+    });
+
+    describe('Active tag', () => {
+      it('shows the Active tag on the active visit only, and not on ended visits', () => {
+        renderSection();
+
+        expect(screen.getAllByText('Active')).toHaveLength(1);
+        const [activeHeading] = visitHeadings().filter((heading) =>
+          within(heading).queryByText('Active'),
+        );
+        expect(activeHeading).toBe(visitHeadings()[1]);
+      });
+
+      it('shows no Active tag when no visit is active', () => {
+        showGroups([closedVisit('a'), closedVisit('b')]);
+
+        renderSection();
+
+        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+      });
+
+      it('keeps the Active tag in the heading name when the visit is collapsed', async () => {
+        const user = userEvent.setup();
+        renderSection();
+
+        await user.click(visitHeadings()[1]);
+
+        expect(visitHeadings()[1]).toHaveAttribute('aria-expanded', 'false');
+        expect(
+          screen.getByRole('button', { name: /^visit.*active$/i }),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe('toggling', () => {
+      it('lets the user toggle visits and keeps that choice when the data is refetched', async () => {
+        const user = userEvent.setup();
+        const { rerender } = renderSection();
+
+        await user.click(visitHeadings()[0]);
+        await user.click(visitHeadings()[1]);
+        expect(expandedStates()).toEqual(['true', 'false', 'false']);
+
+        showGroups(JSON.parse(JSON.stringify(visitGroups)));
+        rerenderSection(rerender);
+
+        expect(expandedStates()).toEqual(['true', 'false', 'false']);
+      });
+
+      it('applies the new default when a refetch changes which visit is active', () => {
+        showGroups([activeVisit('a'), closedVisit('b')]);
+        const { rerender } = renderSection();
+        expect(expandedStates()).toEqual(['true', 'false']);
+
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        rerenderSection(rerender);
+
+        expect(expandedStates()).toEqual(['false', 'false']);
+        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+      });
+
+      it('expands and tags a visit that becomes active on refetch', () => {
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        const { rerender } = renderSection();
+
+        showGroups([activeVisit('n'), closedVisit('a'), closedVisit('b')]);
+        rerenderSection(rerender);
+
+        expect(expandedStates()).toEqual(['true', 'false', 'false']);
+        expect(screen.getAllByText('Active')).toHaveLength(1);
+      });
+
+      it('toggles the accordion when the Active tag itself is clicked', async () => {
+        const user = userEvent.setup();
+        renderSection();
+        const heading = visitHeadings()[1];
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+        await user.click(within(heading).getByText('Active'));
+        expect(heading).toHaveAttribute('aria-expanded', 'false');
+
+        await user.click(within(heading).getByText('Active'));
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
+      });
+    });
+
+    describe('keyboard', () => {
+      it('toggles the focused visit heading with Enter and Space', async () => {
+        const user = userEvent.setup();
+        renderSection();
+        const heading = visitHeadings()[0];
+
+        await user.tab();
+        expect(heading).toHaveFocus();
+
+        await user.keyboard('{Enter}');
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+        await user.keyboard(' ');
+        expect(heading).toHaveAttribute('aria-expanded', 'false');
+      });
+    });
+
+    describe('accessibility', () => {
+      it('has no violations with an active visit expanded and tagged', async () => {
+        const { container } = renderSection();
+
+        expect(await axe(container)).toHaveNoViolations();
+      });
+
+      it('has no violations with the active visit collapsed', async () => {
+        const user = userEvent.setup();
+        const { container } = renderSection();
+
+        await user.click(visitHeadings()[1]);
+
+        expect(await axe(container)).toHaveNoViolations();
+      });
+
+      it('has no violations when no visit is active', async () => {
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        const { container } = renderSection();
+
+        expect(await axe(container)).toHaveNoViolations();
+      });
+    });
   });
 
   it('renders the footer with back to search on one end and save on the other', () => {

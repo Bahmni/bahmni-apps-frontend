@@ -34,6 +34,14 @@
   padding: $spacing-05 $spacing-06;
 }
 
+.visitTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-03;
+  width: 100%;
+}
+
 .table {
   display: flex;
   flex-direction: column;

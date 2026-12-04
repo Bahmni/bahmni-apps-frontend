@@ -3,6 +3,7 @@ import {
   AccordionItem,
   Button,
   SkeletonPlaceholder,
+  Tag,
 } from '@bahmni/design-system';
 import {
   DocumentSaveTarget,
@@ -23,6 +24,7 @@ import {
 import type { DocumentEntry } from '@bahmni/widgets';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useQuery } from '@tanstack/react-query';
+import type { Encounter } from 'fhir/r4';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
@@ -93,6 +95,8 @@ const toDocumentSaveInput = (entry: DocumentEntry): DocumentSaveInput => ({
   documentType: entry.documentType,
   note: entry.note,
 });
+
+const isActiveVisit = (visit: Encounter) => !visit.period?.end;
 
 const filledEntries = (entries: DocumentEntry[] = []) =>
   entries.filter((entry) => entry.files.length > 0);
@@ -377,9 +381,27 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
             visitLabel = t('DOCUMENTS_VISIT_ON', { date: startDate });
           }
           const visitKey = visitKeys[index];
+          const isActive = isActiveVisit(group.visit);
 
           return (
-            <AccordionItem key={visitKey} title={visitLabel} open={index === 0}>
+            <AccordionItem
+              key={visitKey}
+              title={
+                <span className={styles.visitTitle}>
+                  {visitLabel}
+                  {isActive && (
+                    <Tag
+                      type="green"
+                      size="sm"
+                      testId={`visit-active-${visitKey}`}
+                    >
+                      {t('DOCUMENTS_VISIT_ACTIVE')}
+                    </Tag>
+                  )}
+                </span>
+              }
+              open={isActive}
+            >
               {group.documents.length > 0 && (
                 <div className={styles.table}>
                   <div className={styles.headerRow}>
