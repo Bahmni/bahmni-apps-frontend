@@ -36,6 +36,7 @@ import {
   ProgramDetailsViewModel,
   ProgramField,
 } from './model';
+import ReopenEpisodeOfCareModal from './ReopenEpisodeOfCareModal';
 import styles from './styles/ProgramDetails.module.scss';
 import {
   createProgramDetailsViewModel,
@@ -81,6 +82,7 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
   const { addNotification } = useNotification();
   const [isUpdatingState, setIsUpdatingState] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
   const { userPrivileges } = useUserPrivilege();
   const hasEditPatientProgramsPrivilege = hasPrivilege(
     userPrivileges,
@@ -187,18 +189,25 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     (state) => !isActionState(state),
   );
 
-  const cancelAction = actions.find(
-    (action) =>
-      action.type === 'cancel' &&
-      data.allowedStates.some(
-        (state) => state.conceptUuid === action.stateConceptUuid,
-      ) &&
-      action.requiredPrivileges.every((privilege) =>
-        hasPrivilege(userPrivileges, privilege),
-      ),
-  );
+  const findAvailableAction = (type: string) =>
+    actions.find(
+      (action) =>
+        action.type === type &&
+        data.allowedStates.some(
+          (state) => state.conceptUuid === action.stateConceptUuid,
+        ) &&
+        action.requiredPrivileges.every((privilege) =>
+          hasPrivilege(userPrivileges, privilege),
+        ),
+    );
+
+  const cancelAction = findAvailableAction('cancel');
   const cancelState = data.allowedStates.find(
     (state) => state.conceptUuid === cancelAction?.stateConceptUuid,
+  );
+  const reopenAction = findAvailableAction('reopen');
+  const reopenState = data.allowedStates.find(
+    (state) => state.conceptUuid === reopenAction?.stateConceptUuid,
   );
 
   const renderStateMenuItems = (allowedStates: AllowedState[]) =>
@@ -220,10 +229,22 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     <MenuButton
       label={t('PROGRAM_ACTIONS_BUTTON')}
       kind="primary"
+      size="sm"
       disabled={isUpdatingState}
     >
       {renderStateMenuItems(allowedStates)}
-      {allowedStates.length > 0 && cancelAction && <MenuItemDivider />}
+      {reopenAction && (
+        <MenuItem
+          id="patient-programs-reopen-action"
+          testId="patient-programs-reopen-action-test-id"
+          aria-label="patient-programs-reopen-action-aria-label"
+          label={t(reopenAction.label)}
+          onClick={() => setIsReopenModalOpen(true)}
+        />
+      )}
+      {(allowedStates.length > 0 || reopenAction) && cancelAction && (
+        <MenuItemDivider />
+      )}
       {cancelAction && (
         <MenuItem
           id="patient-programs-cancel-action"
@@ -242,7 +263,7 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     data.allowedStates &&
     data.allowedStates.length > 0 &&
     hasEditPatientProgramsPrivilege &&
-    (transitionStates.length > 0 || !!cancelAction);
+    (transitionStates.length > 0 || !!cancelAction || !!reopenAction);
 
   const renderAttributeValue = (field: string) => {
     const raw = data?.attributes?.[field];
@@ -344,6 +365,19 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
           onClose={() => setIsCancelModalOpen(false)}
           onSuccess={() => {
             setIsCancelModalOpen(false);
+            refetch();
+          }}
+        />
+      )}
+      {isReopenModalOpen && reopenAction && reopenState && (
+        <ReopenEpisodeOfCareModal
+          programUuid={programUUID}
+          stateUuid={reopenState.uuid}
+          dateCompleted={data.dateCompleted}
+          action={reopenAction}
+          onClose={() => setIsReopenModalOpen(false)}
+          onSuccess={() => {
+            setIsReopenModalOpen(false);
             refetch();
           }}
         />

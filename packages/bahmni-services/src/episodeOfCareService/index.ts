@@ -1,5 +1,6 @@
 export {
   getEncountersAndVisitsForEOC,
   getEpisodeOfCare,
+  getEpisodesOfCareByPatientIds,
 } from './episodeOfCareService';
-export type { EpisodeOfCareDataType } from './models';
+export type { EpisodeOfCareDataType, EpisodesOfCareByPatient } from './models';
