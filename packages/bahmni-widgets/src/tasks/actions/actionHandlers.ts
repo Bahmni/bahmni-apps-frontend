@@ -48,12 +48,9 @@ const resolveSourceEncounterUuid = async (
   }
 
   const bundle = await queryClient.fetchQuery({
-    queryKey: [
-      'observationsForTaskForm',
-      patientId,
-      serviceRequestId,
-      encountersToRead,
-    ],
+    queryKey: serviceRequestId
+      ? ['observationsByServiceRequest', serviceRequestId]
+      : ['observationsByEncounters', patientId, encountersToRead],
     queryFn: () =>
       getPatientObservationsBundle(
         patientId,
@@ -61,7 +58,7 @@ const resolveSourceEncounterUuid = async (
         serviceRequestId,
         encountersToRead,
       ),
-    staleTime: 0,
+    ...(serviceRequestId ? {} : { staleTime: 0 }),
   });
 
   const target = formName.toLowerCase();
