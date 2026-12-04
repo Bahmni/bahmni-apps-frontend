@@ -3,6 +3,7 @@ import {
   dispatchAuditEvent,
   dispatchConsultationStart,
   dispatchEocLocked,
+  dispatchEocUnlocked,
   getVisitLocationUUID,
   getUserLoginLocation,
   useTranslation,
@@ -487,6 +488,44 @@ describe('ConsultationPadContainer', () => {
       expect(mockInvalidateQueries).toHaveBeenCalledWith({
         queryKey: ['activeVisitAtLoginLocation', PATIENT_UUID],
       });
+    });
+
+    it('shows the consultation pad again when the EoC is reopened while the lock page is showing', () => {
+      withActiveVisit();
+      renderComponent();
+      act(() => dispatchEocLocked());
+      expect(screen.getByTestId('consultation-pad-lock')).toBeInTheDocument();
+
+      act(() => dispatchEocUnlocked());
+
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('consultation-pad-lock'),
+      ).not.toBeInTheDocument();
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['activeVisitAtLoginLocation', PATIENT_UUID],
+      });
+    });
+
+    it('does not refetch the visit when the EoC is reopened while the pad was not locked', () => {
+      withActiveVisit();
+      renderComponent();
+
+      act(() => dispatchEocUnlocked());
+
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+    });
+
+    it('locks again when the reopened EoC is locked once more', () => {
+      withActiveVisit();
+      renderComponent();
+      act(() => dispatchEocLocked());
+      act(() => dispatchEocUnlocked());
+
+      act(() => dispatchEocLocked());
+
+      expect(screen.getByTestId('consultation-pad-lock')).toBeInTheDocument();
     });
 
     it('does not refetch the visit on a consultation start when the EoC was not locked', () => {

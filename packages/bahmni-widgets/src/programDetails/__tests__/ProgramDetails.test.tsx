@@ -503,6 +503,139 @@ describe('ProgramDetails', () => {
     });
   });
 
+  describe('Reopen action', () => {
+    const reopenAction = {
+      type: 'reopen',
+      label: 'PROGRAM_ACTION_REOPEN_EOC',
+      stateConceptUuid: 'completed-concept-uuid',
+      requiredPrivileges: ['app:eoc:reopen'],
+      metadata: { reasonConceptSetUuid: 'reopen-reason-set-uuid' },
+    };
+    const cancelAction = {
+      type: 'cancel',
+      label: 'PROGRAM_ACTION_CANCEL_EOC',
+      stateConceptUuid: 'cancelled-concept-uuid',
+      requiredPrivileges: ['app:eoc:cancel'],
+      metadata: { reasonConceptSetUuid: 'reason-set-uuid' },
+    };
+    const submitState = {
+      uuid: 'submitted-state-uuid',
+      display: 'Assessment Submitted',
+      conceptUuid: 'submitted-concept-uuid',
+    };
+    const completedState = {
+      uuid: 'completed-state-uuid',
+      display: 'Assessment in progress',
+      conceptUuid: 'completed-concept-uuid',
+    };
+    const cancelledState = {
+      uuid: 'cancelled-state-uuid',
+      display: 'Assessment Cancelled',
+      conceptUuid: 'cancelled-concept-uuid',
+    };
+
+    const renderWithAllowedStates = (
+      allowedStates: (typeof completedState)[],
+      privileges = ['Edit Patient Programs', 'app:eoc:reopen'],
+      actions: unknown[] = [reopenAction],
+    ) => {
+      (useUserPrivilege as jest.Mock).mockReturnValue({
+        userPrivileges: privileges.map((name, i) => ({
+          uuid: `privilege-uuid-${i}`,
+          name,
+        })),
+      });
+      (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
+        if (queryKey[0] === 'eocReopenReasons') {
+          return { data: [], isError: false };
+        }
+        return {
+          data: {
+            id: 'program-1',
+            uuid: 'program-uuid-1',
+            programName: 'HA Program',
+            dateEnrolled: '2023-01-15T10:30:00.000+00:00',
+            dateCompleted: null,
+            outcomeName: null,
+            outcomeDetails: null,
+            currentStateName: 'Submitted',
+            attributes: {},
+            allowedStates,
+          },
+          error: null,
+          isError: false,
+          isLoading: false,
+        };
+      });
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ProgramDetails
+            programUUID="test-program-uuid"
+            config={{
+              fields: [{ name: 'programName' }],
+              actions: actions as never,
+            }}
+          />
+        </QueryClientProvider>,
+      );
+    };
+
+    it('should show Reopen as the only action on a locked EOC', async () => {
+      renderWithAllowedStates([completedState]);
+
+      await userEvent.click(screen.getByText('PROGRAM_ACTIONS_BUTTON'));
+
+      const items = screen.getAllByRole('menuitem');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toHaveTextContent('PROGRAM_ACTION_REOPEN_EOC');
+      expect(
+        screen.queryByTestId(
+          'patient-programs-completed-state-uuid-button-test-id',
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    it('should list Reopen after the other allowed states', async () => {
+      renderWithAllowedStates([submitState, completedState]);
+
+      await userEvent.click(screen.getByText('PROGRAM_ACTIONS_BUTTON'));
+
+      const items = screen.getAllByRole('menuitem');
+      expect(items).toHaveLength(2);
+      expect(items[0]).toHaveTextContent('Assessment Submitted');
+      expect(items[1]).toHaveTextContent('PROGRAM_ACTION_REOPEN_EOC');
+    });
+
+    it('should not offer Reopen when the user lacks the reopen privilege', () => {
+      renderWithAllowedStates([completedState], ['Edit Patient Programs']);
+
+      expect(
+        screen.queryByText('PROGRAM_ACTIONS_BUTTON'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('should not offer Reopen when the user lacks Edit Patient Programs', () => {
+      renderWithAllowedStates([completedState], ['app:eoc:reopen']);
+
+      expect(
+        screen.queryByText('PROGRAM_ACTIONS_BUTTON'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('should open the reopen dialog instead of changing the program state', async () => {
+      renderWithAllowedStates([completedState]);
+
+      await userEvent.click(screen.getByText('PROGRAM_ACTIONS_BUTTON'));
+      await userEvent.click(screen.getByText('PROGRAM_ACTION_REOPEN_EOC'));
+
+      expect(
+        await screen.findByText('PROGRAM_REOPEN_EOC_MODAL_HEADING'),
+      ).toBeInTheDocument();
+      expect(updateProgramState).not.toHaveBeenCalled();
+    });
+  });
+
   it('should update state when update button is clicked', async () => {
     const mockRefetch = jest.fn();
     (useQuery as jest.Mock).mockReturnValue({
