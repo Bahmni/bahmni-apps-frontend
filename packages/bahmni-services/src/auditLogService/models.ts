@@ -20,6 +20,7 @@ export type AuditEventType =
   | 'VIEWED_RADIOLOGY_RESULTS'
   | 'STOP_MEDICATION'
   | 'CANCEL_EOC'
+  | 'REOPEN_EOC'
   | 'UPLOAD_PATIENT_DOCUMENT'
   | 'START_VISIT'
   | 'RUN_REPORT';
