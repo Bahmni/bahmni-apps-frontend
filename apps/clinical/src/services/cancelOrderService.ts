@@ -2,7 +2,6 @@ import {
   createBundleEntry,
   get,
   getActiveLinkedServiceRequests,
-  getServiceRequestById,
   getTasks,
   OPENMRS_FHIR_R4,
 } from '@bahmni/services';
@@ -116,21 +115,8 @@ export const toCancelOrderError = (error: unknown): Error => {
   return new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC, { cause: error });
 };
 
-export async function prepareCancelOrder(): Promise<void> {
-  const { orderToCancel, setFullOrder } = useCancelOrderStore.getState();
-  setFullOrder(null);
-  if (orderToCancel?.resourceType !== 'ServiceRequest') return;
-  if (!orderToCancel.id) return;
-  try {
-    setFullOrder(await getServiceRequestById(orderToCancel.id));
-  } catch (error) {
-    throw toCancelOrderError(error);
-  }
-}
-
 export function createCancelOrderEntry(ctx: EncounterContext): BundleEntry[] {
-  const { orderToCancel, fullOrder, stopReason, note } =
-    useCancelOrderStore.getState();
+  const { orderToCancel, stopReason, note } = useCancelOrderStore.getState();
   if (
     orderToCancel?.resourceType !== 'ServiceRequest' ||
     !orderToCancel.id ||
@@ -138,11 +124,8 @@ export function createCancelOrderEntry(ctx: EncounterContext): BundleEntry[] {
   ) {
     return [];
   }
-  if (fullOrder?.id !== orderToCancel.id) {
-    throw new Error(CANCEL_ORDER_ERROR_KEYS.GENERIC);
-  }
 
-  const original = fullOrder;
+  const original = orderToCancel;
   const trimmedNote = note?.trim();
   const cancellation: ServiceRequest = {
     resourceType: 'ServiceRequest',

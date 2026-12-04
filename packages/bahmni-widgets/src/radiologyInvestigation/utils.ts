@@ -252,6 +252,7 @@ export function createRadiologyInvestigationViewModels(
       orderedBy: order.requester!.display!,
       orderedDate: orderedDate,
       status: order.status.toLowerCase(),
+      serviceRequest: order,
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(basedOn && basedOn.length > 0 && { basedOn }),
       ...(note && { note }),

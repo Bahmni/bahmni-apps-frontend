@@ -1,6 +1,6 @@
 import { MedicationRequest, ServiceRequest } from 'fhir/r4';
 import { create } from 'zustand';
-import { CancelOrderConfig } from '../models/medicationConfig';
+import { StopMedicationConfig } from '../models/medicationConfig';
 import type { StopReason } from '../services/cancelOrderService';
 
 export interface CancelOrderState {
@@ -8,9 +8,7 @@ export interface CancelOrderState {
   stopReason: StopReason | null;
   note: string;
   orderToCancel: MedicationRequest | ServiceRequest | null;
-  /** The order being cancelled as the server returns it, fetched at submit time. */
-  fullOrder: ServiceRequest | null;
-  fieldConfig: CancelOrderConfig;
+  fieldConfig: StopMedicationConfig;
   errors: Record<string, string>;
   inputControlKey: string;
 
@@ -20,15 +18,14 @@ export interface CancelOrderState {
   setOrderToCancel: (
     medication: MedicationRequest | ServiceRequest | null,
   ) => void;
-  setFullOrder: (order: ServiceRequest | null) => void;
-  setFieldConfig: (config: CancelOrderConfig) => void;
+  setFieldConfig: (config: StopMedicationConfig) => void;
   setInputControlKey: (key: string) => void;
   validate: () => boolean;
   hasData: () => boolean;
   reset: () => void;
 }
 
-const DEFAULT_FIELD_CONFIG: CancelOrderConfig = {
+const DEFAULT_FIELD_CONFIG: StopMedicationConfig = {
   stopDate: { isVisible: true, isMandatory: true },
   stopReason: { isVisible: true, isMandatory: true },
   note: { isVisible: true, isMandatory: false },
@@ -39,7 +36,6 @@ export const useCancelOrderStore = create<CancelOrderState>((set, get) => ({
   stopReason: null,
   note: '',
   orderToCancel: null,
-  fullOrder: null,
   fieldConfig: DEFAULT_FIELD_CONFIG,
   errors: {},
   inputControlKey: 'stopMedications',
@@ -72,15 +68,11 @@ export const useCancelOrderStore = create<CancelOrderState>((set, get) => ({
     set({ orderToCancel: medication });
   },
 
-  setFullOrder: (order: ServiceRequest | null) => {
-    set({ fullOrder: order });
-  },
-
   setInputControlKey: (key: string) => {
     set({ inputControlKey: key });
   },
 
-  setFieldConfig: (config: CancelOrderConfig) => {
+  setFieldConfig: (config: StopMedicationConfig) => {
     set({
       fieldConfig: {
         stopDate: { ...DEFAULT_FIELD_CONFIG.stopDate, ...config.stopDate },
@@ -143,7 +135,6 @@ export const useCancelOrderStore = create<CancelOrderState>((set, get) => ({
       stopReason: null,
       note: '',
       orderToCancel: null,
-      fullOrder: null,
       fieldConfig: DEFAULT_FIELD_CONFIG,
       errors: {},
       inputControlKey: 'stopMedications',

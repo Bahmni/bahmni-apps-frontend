@@ -1,8 +1,5 @@
 import { dispatchAuditEvent } from '@bahmni/services';
-import {
-  createCancelOrderEntry,
-  prepareCancelOrder,
-} from '../../../../services/cancelOrderService';
+import { createCancelOrderEntry } from '../../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../../services/stopMedicationService';
 import { useCancelOrderStore } from '../../../../stores/cancelOrderStore';
 import { getRegisteredInputControls } from '../../registry';
@@ -133,7 +130,7 @@ describe('cancelOrder input control', () => {
     const control = getCancelOrderControl();
 
     expect(control!.createBundleEntries).toBe(createCancelOrderEntry);
-    expect(control!.prepareBundleEntries).toBe(prepareCancelOrder);
+    expect(control!.prepareBundleEntries).toBeUndefined();
     expect(control!.onDirectSubmit).toBeUndefined();
   });
 

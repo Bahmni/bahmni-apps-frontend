@@ -1,3 +1,5 @@
+import type { ServiceRequest } from 'fhir/r4';
+
 export interface ImagingStudy {
   id: string;
   StudyInstanceUIDs: string;
@@ -28,6 +30,7 @@ export interface RadiologyInvestigationViewModel {
   readonly reportedBy?: string;
   readonly reportedDate?: string;
   readonly linkedOrders?: RadiologyInvestigationViewModel[];
+  readonly serviceRequest?: ServiceRequest;
 }
 
 export interface RadiologyOrderAction {

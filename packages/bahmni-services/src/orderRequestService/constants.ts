@@ -29,9 +29,6 @@ export const SERVICE_REQUESTS_URL = (
   return url;
 };
 
-export const SERVICE_REQUEST_URL = (orderUuid: string) =>
-  `${OPENMRS_FHIR_R4}/ServiceRequest/${orderUuid}`;
-
 export const LINKED_SERVICE_REQUESTS_URL = (orderUuid: string) =>
   `${OPENMRS_FHIR_R4}/ServiceRequest?based-on=${orderUuid}`;
 

@@ -4,10 +4,7 @@ import {
   dispatchAuditEvent,
 } from '@bahmni/services';
 import { CANCEL_ORDER_INPUT_CONTROL_KEY } from '../../../constants/app';
-import {
-  createCancelOrderEntry,
-  prepareCancelOrder,
-} from '../../../services/cancelOrderService';
+import { createCancelOrderEntry } from '../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../services/stopMedicationService';
 import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
 import type { SubmissionResult } from '../models';
@@ -58,6 +55,5 @@ registerInputControl({
   validate: () => useCancelOrderStore.getState().validate(),
   hasData: () => useCancelOrderStore.getState().hasData(),
   subscribe: (cb) => useCancelOrderStore.subscribe(cb),
-  prepareBundleEntries: prepareCancelOrder,
   createBundleEntries: createCancelOrderEntry,
 });

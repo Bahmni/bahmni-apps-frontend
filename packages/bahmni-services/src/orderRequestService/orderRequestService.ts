@@ -3,7 +3,6 @@ import { get } from '../api';
 import {
   INACTIVE_SERVICE_REQUEST_STATUSES,
   LINKED_SERVICE_REQUESTS_URL,
-  SERVICE_REQUEST_URL,
   SERVICE_REQUESTS_URL,
 } from './constants';
 
@@ -40,15 +39,6 @@ export async function getServiceRequests<T extends Resource = ServiceRequest>(
   );
 
   return bundle;
-}
-
-/**
- * Fetches a single service request by its order uuid
- */
-export async function getServiceRequestById(
-  orderUuid: string,
-): Promise<ServiceRequest> {
-  return get<ServiceRequest>(SERVICE_REQUEST_URL(orderUuid));
 }
 
 /**

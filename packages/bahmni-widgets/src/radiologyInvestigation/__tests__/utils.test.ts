@@ -120,7 +120,8 @@ describe('radiologyInvestigation utilities', () => {
 
   describe('createRadiologyInvestigationViewModels', () => {
     it('should transform FHIR ServiceRequest to view model', () => {
-      const bundle = createMockServiceRequestBundle(createMockServiceRequest());
+      const serviceRequest = createMockServiceRequest();
+      const bundle = createMockServiceRequestBundle(serviceRequest);
 
       const result = createRadiologyInvestigationViewModels(bundle);
 
@@ -132,6 +133,7 @@ describe('radiologyInvestigation utilities', () => {
           orderedBy: 'Dr. Smith',
           orderedDate: '2023-10-15T10:30:00.000Z',
           status: 'active',
+          serviceRequest,
         },
       ]);
     });

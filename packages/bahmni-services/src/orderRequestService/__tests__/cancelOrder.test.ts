@@ -1,10 +1,9 @@
 import type { Bundle, ServiceRequest } from 'fhir/r4';
 import { get } from '../../api';
-import { LINKED_SERVICE_REQUESTS_URL, SERVICE_REQUEST_URL } from '../constants';
+import { LINKED_SERVICE_REQUESTS_URL } from '../constants';
 import {
   getActiveLinkedServiceRequests,
   getCancellationRecord,
-  getServiceRequestById,
 } from '../orderRequestService';
 
 jest.mock('../../api');
@@ -26,15 +25,6 @@ const bundleOf = (...resources: ServiceRequest[]): Bundle<ServiceRequest> => ({
   resourceType: 'Bundle',
   type: 'searchset',
   entry: resources.map((resource) => ({ resource })),
-});
-
-describe('getServiceRequestById', () => {
-  it('fetches the order by uuid', async () => {
-    mockGet.mockResolvedValue(original);
-
-    await expect(getServiceRequestById('order-1')).resolves.toBe(original);
-    expect(mockGet).toHaveBeenCalledWith(SERVICE_REQUEST_URL('order-1'));
-  });
 });
 
 describe('getCancellationRecord', () => {

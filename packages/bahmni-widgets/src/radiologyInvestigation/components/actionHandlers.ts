@@ -11,17 +11,10 @@ export interface RadiologyActionContext {
 }
 
 const toServiceRequest = (
-  investigation: RadiologyInvestigationViewModel,
-  { patientUUID, categoryName }: RadiologyActionContext,
+  serviceRequest: ServiceRequest,
+  { categoryName }: RadiologyActionContext,
 ): ServiceRequest => ({
-  resourceType: 'ServiceRequest',
-  id: investigation.id,
-  status: 'active',
-  intent: 'order',
-  subject: { reference: `Patient/${patientUUID}` },
-  code: { text: investigation.testName },
-  requester: { display: investigation.orderedBy },
-  occurrencePeriod: { start: investigation.orderedDate },
+  ...serviceRequest,
   category: [{ text: categoryName }],
 });
 
@@ -30,11 +23,12 @@ const handleCancelAction = (
   investigation: RadiologyInvestigationViewModel,
   context: RadiologyActionContext,
 ): void => {
+  if (!investigation.serviceRequest) return;
   dispatchConsultationStart({
     context: { encounterType: action.encounterType },
     action: {
       type: 'delete',
-      resources: [toServiceRequest(investigation, context)],
+      resources: [toServiceRequest(investigation.serviceRequest, context)],
     },
   });
 };
