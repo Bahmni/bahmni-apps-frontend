@@ -1,4 +1,5 @@
 import { AxiosRequestConfig } from 'axios';
+import type { Bundle } from 'fhir/r4';
 import { decode } from 'html-entities';
 import { TEMPLATE_SERVICE_BASE } from '../templateService/constants';
 
@@ -47,3 +48,10 @@ export const isTemplateServiceApi = (url: string): boolean => {
 export const getResponseUrl = (config: AxiosRequestConfig): string => {
   return config.url ?? config.baseURL ?? '';
 };
+
+export function getNextPageUrl(bundle: Bundle): string | undefined {
+  const next = bundle.link?.find((l) => l.relation === 'next')?.url;
+  if (!next) return undefined;
+  const { pathname, search } = new URL(next, 'https://placeholder');
+  return `${pathname}${search}`;
+}

@@ -5,6 +5,7 @@ export {
   useTranslation,
   normalizeTranslationKey,
   getUserPreferredLocale,
+  translate,
 } from './i18n';
 export { useCamera } from './cameraService';
 export {
@@ -19,6 +20,8 @@ export {
   updatePatient,
   createFhirPatient,
   updateFhirPatient,
+  matchFhirPatient,
+  recordNonDuplicates,
   generateIdentifier,
   getIdentifierData,
   getGenders,
@@ -116,7 +119,9 @@ export {
 export {
   getFormattedError,
   getErrorKind,
+  getValidationMessage,
   PATIENT_NOT_FOUND_ERROR_KEY,
+  EOC_LOCKED_ERROR_KEY,
 } from './errorHandling';
 export type { ErrorKind } from './errorHandling';
 export {
@@ -176,6 +181,7 @@ export {
   type SaveAllergyResponse,
   OPENMRS_ALLERGEN_TYPE,
   isNonCodedAllergen,
+  resolveNonCodedAllergenName,
   OTHER_NON_CODED_ALLERGEN_UUID,
   mapAllergyToInputEntry,
   getAllergies,
@@ -262,6 +268,7 @@ export {
   getUserLoginLocation,
   getAvailableLocations,
   getDefaultDateFormat,
+  getAllowedDomains,
   saveUserLocation,
   updateSessionLocation,
   encodeSearchCriteria,
@@ -333,7 +340,9 @@ export {
 export {
   getEncountersAndVisitsForEOC,
   type EpisodeOfCareDataType,
+  type EpisodesOfCareByPatient,
   getEpisodeOfCare,
+  getEpisodesOfCareByPatientIds,
 } from './episodeOfCareService';
 
 export {
@@ -450,6 +459,11 @@ export {
   useSubscribeConsultationSaved,
   CONSULTATION_SAVED_EVENT,
   type ConsultationSavedEventPayload,
+  dispatchEocLocked,
+  useSubscribeEocLocked,
+  EOC_LOCKED_EVENT,
+  dispatchEocUnlocked,
+  useSubscribeEocUnlocked,
   dispatchConsultationStart,
   useSubscribeConsultationStart,
   CONSULTATION_START_EVENT,
@@ -491,8 +505,10 @@ export {
 export {
   getLocationByTag,
   getFHIRLocationsByTag,
+  getFHIRLocationsByUuids,
   type Location,
   type ChildLocation,
+  type LocationsById,
 } from './locationService';
 export { getPatientImmunizations } from './immunizationService';
 export type { ImmunizationStatus } from './immunizationService';

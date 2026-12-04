@@ -541,6 +541,7 @@ describe('TaskActions', () => {
           PATIENT_UUID_COMPLETED,
           undefined,
           SERVICE_REQUEST_UUID_COMPLETED,
+          undefined,
         );
       });
 

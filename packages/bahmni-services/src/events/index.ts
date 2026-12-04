@@ -6,6 +6,17 @@ export {
 } from './consultationEvents';
 
 export {
+  dispatchEocLocked,
+  useSubscribeEocLocked,
+  EOC_LOCKED_EVENT,
+} from './eocLockedEvent';
+
+export {
+  dispatchEocUnlocked,
+  useSubscribeEocUnlocked,
+} from './eocUnlockedEvent';
+
+export {
   dispatchConsultationStart,
   useSubscribeConsultationStart,
   CONSULTATION_START_EVENT,

@@ -338,6 +338,22 @@ describe('DashboardContainer Component', () => {
     expect(mockScrollIntoView).not.toHaveBeenCalled();
   });
 
+  describe('pinned sections', () => {
+    it('uses its own test id and does not emit the audit event', async () => {
+      mockUsePatientUUID.mockReturnValue('patient-123');
+
+      renderDashboardContainerWithProvider(
+        mockSections.map((section) => ({ ...section, pinned: true })),
+      );
+
+      expect(
+        await screen.findByTestId('dashboard-pinned-container'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('dashboard-container')).toBeNull();
+      expect(mockDispatchAuditEvent).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Audit Event Dispatching', () => {
     it('should dispatch audit event with correct event type when component mounts with patient UUID', async () => {
       const patientUuid = 'patient-123';

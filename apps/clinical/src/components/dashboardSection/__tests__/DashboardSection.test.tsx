@@ -29,6 +29,15 @@ jest.mock('@bahmni/design-system', () => ({
     </div>
   )),
   Loading: jest.fn(() => <div data-testid="loading" />),
+  Accordion: jest.fn(({ children }) => (
+    <div data-testid="accordion">{children}</div>
+  )),
+  AccordionItem: jest.fn(({ children, title, open, testId }) => (
+    <div data-testid={testId} data-open={String(!!open)}>
+      <span data-testid="accordion-title">{title}</span>
+      {children}
+    </div>
+  )),
 }));
 
 jest.mock('@bahmni/services', () => {
@@ -124,6 +133,28 @@ const renderSection = (
 
 describe('DashboardSection Component', () => {
   const mockRef = React.createRef<HTMLDivElement>();
+
+  it('renders a pinned section as an open accordion with the widgets inside', () => {
+    mockGetWidget.mockReturnValue(MockAllergiesWidget);
+
+    renderSection({
+      id: 'pinned-id',
+      name: 'Task',
+      translationKey: 'custom.translation.key',
+      icon: 'task',
+      pinned: true,
+      controls: [{ type: 'allergies', name: 'Allergies' }],
+    });
+
+    expect(screen.getByTestId('accordion-title')).toHaveTextContent(
+      'Translated Title',
+    );
+    expect(
+      screen.getByTestId('dashboard-section-accordion-Task'),
+    ).toHaveAttribute('data-open', 'true');
+    expect(screen.getByTestId('allergies-widget')).toBeInTheDocument();
+    expect(screen.queryByTestId('carbon-tile')).not.toBeInTheDocument();
+  });
 
   beforeEach(() => {
     mockGetWidget.mockReset();
