@@ -7,7 +7,7 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
     data-testid="selected-allergy-item-grid-test-allergy-1"
   >
     <div
-      class="selectedAllergyTitle cds--sm:col-span-4 cds--md:col-span-5 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
+      class="selectedAllergyTitle cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
     >
       <span
         data-testid="allergy-display-name-test-allergy-1"
@@ -26,7 +26,7 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
       </a>
     </div>
     <div
-      class="selectedAllergySeverity cds--sm:col-span-4 cds--md:col-span-3 cds--lg:col-span-3 cds--xlg:col-span-3 cds--css-grid-column"
+      class="selectedAllergySeverity cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
     >
       <div
         class="cds--dropdown__wrapper cds--list-box__wrapper"
@@ -34,8 +34,8 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
       >
         <label
           class="cds--label"
-          for="downshift-_r_88_-toggle-button"
-          id="downshift-_r_88_-label"
+          for="downshift-_r_9c_-toggle-button"
+          id="downshift-_r_9c_-label"
         >
           Severity
         </label>
@@ -45,12 +45,12 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
         >
           <button
             aria-activedescendant=""
-            aria-controls="downshift-_r_88_-menu"
+            aria-controls="downshift-_r_9c_-menu"
             aria-expanded="false"
             aria-haspopup="listbox"
             aria-label="Select severity for this allergy"
             class="cds--list-box__field"
-            id="downshift-_r_88_-toggle-button"
+            id="downshift-_r_9c_-toggle-button"
             role="combobox"
             tabindex="0"
             title="Mild"
@@ -86,9 +86,9 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
             </div>
           </button>
           <ul
-            aria-labelledby="downshift-_r_88_-label"
+            aria-labelledby="downshift-_r_9c_-label"
             class="cds--list-box__menu"
-            id="downshift-_r_88_-menu"
+            id="downshift-_r_9c_-menu"
             role="listbox"
             style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
           />
@@ -96,44 +96,85 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
       </div>
     </div>
     <div
-      class="selectedAllergyReactions cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4 cds--xlg:col-span-4 cds--css-grid-column"
+      class="selectedAllergyReactions cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
     >
       <div
-        class="cds--multi-select__wrapper cds--multi-select--filterable__wrapper cds--list-box__wrapper cds--autoalign"
+        title="REACTION_HIVES"
       >
-        <label
-          class="cds--label"
-          for="allergy-reactions-multiselect-test-allergy-1-input"
-          id="allergy-reactions-multiselect-test-allergy-1-label"
-        >
-          Reactions
-          <span
-            class="cds--visually-hidden"
-          >
-            Total items selected:  1. To clear selection, press Delete or Backspace.
-          </span>
-        </label>
         <div
-          class="cds--multi-select cds--combo-box cds--multi-select--filterable cds--multi-select--selected cds--list-box"
-          id="allergy-reactions-multiselect-test-allergy-1"
+          class="cds--multi-select__wrapper cds--multi-select--filterable__wrapper cds--list-box__wrapper cds--autoalign"
         >
+          <label
+            class="cds--label"
+            for="allergy-reactions-multiselect-test-allergy-1-input"
+            id="allergy-reactions-multiselect-test-allergy-1-label"
+          >
+            Reactions
+            <span
+              class="cds--visually-hidden"
+            >
+              Total items selected:  1. To clear selection, press Delete or Backspace.
+            </span>
+          </label>
           <div
-            class="cds--list-box__field"
+            class="cds--multi-select cds--combo-box cds--multi-select--filterable cds--multi-select--selected cds--list-box"
+            id="allergy-reactions-multiselect-test-allergy-1"
           >
             <div
-              class="cds--tag cds--tag--filter cds--tag--high-contrast"
+              class="cds--list-box__field"
             >
-              <span
-                class="cds--tag__label"
-                title="1"
+              <div
+                class="cds--tag cds--tag--filter cds--tag--high-contrast"
               >
-                1
-              </span>
+                <span
+                  class="cds--tag__label"
+                  title="1"
+                >
+                  1
+                </span>
+                <button
+                  aria-label="Clear all selected items"
+                  class="cds--tag__close-icon"
+                  tabindex="-1"
+                  title="Clear all selected items"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    fill="currentColor"
+                    focusable="false"
+                    height="16"
+                    preserveAspectRatio="xMidYMid meet"
+                    viewBox="0 0 32 32"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M17.4141 16L24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <input
+                aria-activedescendant=""
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+                autocomplete="off"
+                class="cds--text-input cds--text-input--empty"
+                id="allergy-reactions-multiselect-test-allergy-1-input"
+                placeholder="Select Reactions"
+                role="combobox"
+                value=""
+              />
               <button
-                aria-label="Clear all selected items"
-                class="cds--tag__close-icon"
+                aria-controls="allergy-reactions-multiselect-test-allergy-1__menu"
+                aria-expanded="false"
+                aria-label="Open"
+                class="cds--list-box__menu-icon"
+                id="allergy-reactions-multiselect-test-allergy-1-toggle-button"
                 tabindex="-1"
-                title="Clear all selected items"
+                title="Open"
                 type="button"
               >
                 <svg
@@ -142,61 +183,24 @@ exports[`SelectedAllergyItem Snapshot Tests default rendering matches snapshot 1
                   focusable="false"
                   height="16"
                   preserveAspectRatio="xMidYMid meet"
-                  viewBox="0 0 32 32"
+                  viewBox="0 0 16 16"
                   width="16"
                   xmlns="http://www.w3.org/2000/svg"
                 >
                   <path
-                    d="M17.4141 16L24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"
+                    d="M8 11L3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"
                   />
                 </svg>
               </button>
             </div>
-            <input
-              aria-activedescendant=""
-              aria-autocomplete="list"
-              aria-expanded="false"
-              aria-haspopup="listbox"
-              autocomplete="off"
-              class="cds--text-input cds--text-input--empty"
-              id="allergy-reactions-multiselect-test-allergy-1-input"
-              placeholder="Select Reactions"
-              role="combobox"
-              value=""
+            <ul
+              aria-labelledby="allergy-reactions-multiselect-test-allergy-1-label"
+              class="cds--list-box__menu"
+              id="allergy-reactions-multiselect-test-allergy-1__menu"
+              role="listbox"
+              style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
             />
-            <button
-              aria-controls="allergy-reactions-multiselect-test-allergy-1__menu"
-              aria-expanded="false"
-              aria-label="Open"
-              class="cds--list-box__menu-icon"
-              id="allergy-reactions-multiselect-test-allergy-1-toggle-button"
-              tabindex="-1"
-              title="Open"
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                fill="currentColor"
-                focusable="false"
-                height="16"
-                preserveAspectRatio="xMidYMid meet"
-                viewBox="0 0 16 16"
-                width="16"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M8 11L3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"
-                />
-              </svg>
-            </button>
           </div>
-          <ul
-            aria-labelledby="allergy-reactions-multiselect-test-allergy-1-label"
-            class="cds--list-box__menu"
-            id="allergy-reactions-multiselect-test-allergy-1__menu"
-            role="listbox"
-            style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
-          />
         </div>
       </div>
     </div>
@@ -211,7 +215,7 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
     data-testid="selected-allergy-item-grid-test-allergy-1"
   >
     <div
-      class="selectedAllergyTitle cds--sm:col-span-4 cds--md:col-span-5 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
+      class="selectedAllergyTitle cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
     >
       <span
         data-testid="allergy-display-name-test-allergy-1"
@@ -230,7 +234,7 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
       </a>
     </div>
     <div
-      class="selectedAllergySeverity cds--sm:col-span-4 cds--md:col-span-3 cds--lg:col-span-3 cds--xlg:col-span-3 cds--css-grid-column"
+      class="selectedAllergySeverity cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
     >
       <div
         class="cds--dropdown__wrapper cds--list-box__wrapper"
@@ -238,8 +242,8 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
       >
         <label
           class="cds--label"
-          for="downshift-_r_8e_-toggle-button"
-          id="downshift-_r_8e_-label"
+          for="downshift-_r_9i_-toggle-button"
+          id="downshift-_r_9i_-label"
         >
           Severity
         </label>
@@ -270,12 +274,12 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
           </svg>
           <button
             aria-activedescendant=""
-            aria-controls="downshift-_r_8e_-menu"
+            aria-controls="downshift-_r_9i_-menu"
             aria-expanded="false"
             aria-haspopup="listbox"
             aria-label="Select severity for this allergy"
             class="cds--list-box__field"
-            id="downshift-_r_8e_-toggle-button"
+            id="downshift-_r_9i_-toggle-button"
             role="combobox"
             tabindex="0"
             title="Select Severity"
@@ -311,9 +315,9 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
             </div>
           </button>
           <ul
-            aria-labelledby="downshift-_r_8e_-label"
+            aria-labelledby="downshift-_r_9i_-label"
             class="cds--list-box__menu"
-            id="downshift-_r_8e_-menu"
+            id="downshift-_r_9i_-menu"
             role="listbox"
             style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
           />
@@ -326,44 +330,85 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
       </div>
     </div>
     <div
-      class="selectedAllergyReactions cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-4 cds--xlg:col-span-4 cds--css-grid-column"
+      class="selectedAllergyReactions cds--sm:col-span-4 cds--md:col-span-4 cds--lg:col-span-8 cds--xlg:col-span-8 cds--css-grid-column"
     >
       <div
-        class="cds--multi-select__wrapper cds--multi-select--filterable__wrapper cds--list-box__wrapper cds--autoalign"
+        title="REACTION_HIVES"
       >
-        <label
-          class="cds--label"
-          for="allergy-reactions-multiselect-test-allergy-1-input"
-          id="allergy-reactions-multiselect-test-allergy-1-label"
-        >
-          Reactions
-          <span
-            class="cds--visually-hidden"
-          >
-            Total items selected:  1. To clear selection, press Delete or Backspace.
-          </span>
-        </label>
         <div
-          class="cds--multi-select cds--combo-box cds--multi-select--filterable cds--multi-select--selected cds--list-box"
-          id="allergy-reactions-multiselect-test-allergy-1"
+          class="cds--multi-select__wrapper cds--multi-select--filterable__wrapper cds--list-box__wrapper cds--autoalign"
         >
+          <label
+            class="cds--label"
+            for="allergy-reactions-multiselect-test-allergy-1-input"
+            id="allergy-reactions-multiselect-test-allergy-1-label"
+          >
+            Reactions
+            <span
+              class="cds--visually-hidden"
+            >
+              Total items selected:  1. To clear selection, press Delete or Backspace.
+            </span>
+          </label>
           <div
-            class="cds--list-box__field"
+            class="cds--multi-select cds--combo-box cds--multi-select--filterable cds--multi-select--selected cds--list-box"
+            id="allergy-reactions-multiselect-test-allergy-1"
           >
             <div
-              class="cds--tag cds--tag--filter cds--tag--high-contrast"
+              class="cds--list-box__field"
             >
-              <span
-                class="cds--tag__label"
-                title="1"
+              <div
+                class="cds--tag cds--tag--filter cds--tag--high-contrast"
               >
-                1
-              </span>
+                <span
+                  class="cds--tag__label"
+                  title="1"
+                >
+                  1
+                </span>
+                <button
+                  aria-label="Clear all selected items"
+                  class="cds--tag__close-icon"
+                  tabindex="-1"
+                  title="Clear all selected items"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    fill="currentColor"
+                    focusable="false"
+                    height="16"
+                    preserveAspectRatio="xMidYMid meet"
+                    viewBox="0 0 32 32"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M17.4141 16L24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <input
+                aria-activedescendant=""
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+                autocomplete="off"
+                class="cds--text-input cds--text-input--empty"
+                id="allergy-reactions-multiselect-test-allergy-1-input"
+                placeholder="Select Reactions"
+                role="combobox"
+                value=""
+              />
               <button
-                aria-label="Clear all selected items"
-                class="cds--tag__close-icon"
+                aria-controls="allergy-reactions-multiselect-test-allergy-1__menu"
+                aria-expanded="false"
+                aria-label="Open"
+                class="cds--list-box__menu-icon"
+                id="allergy-reactions-multiselect-test-allergy-1-toggle-button"
                 tabindex="-1"
-                title="Clear all selected items"
+                title="Open"
                 type="button"
               >
                 <svg
@@ -372,61 +417,24 @@ exports[`SelectedAllergyItem Snapshot Tests rendering with validation errors mat
                   focusable="false"
                   height="16"
                   preserveAspectRatio="xMidYMid meet"
-                  viewBox="0 0 32 32"
+                  viewBox="0 0 16 16"
                   width="16"
                   xmlns="http://www.w3.org/2000/svg"
                 >
                   <path
-                    d="M17.4141 16L24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"
+                    d="M8 11L3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"
                   />
                 </svg>
               </button>
             </div>
-            <input
-              aria-activedescendant=""
-              aria-autocomplete="list"
-              aria-expanded="false"
-              aria-haspopup="listbox"
-              autocomplete="off"
-              class="cds--text-input cds--text-input--empty"
-              id="allergy-reactions-multiselect-test-allergy-1-input"
-              placeholder="Select Reactions"
-              role="combobox"
-              value=""
+            <ul
+              aria-labelledby="allergy-reactions-multiselect-test-allergy-1-label"
+              class="cds--list-box__menu"
+              id="allergy-reactions-multiselect-test-allergy-1__menu"
+              role="listbox"
+              style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
             />
-            <button
-              aria-controls="allergy-reactions-multiselect-test-allergy-1__menu"
-              aria-expanded="false"
-              aria-label="Open"
-              class="cds--list-box__menu-icon"
-              id="allergy-reactions-multiselect-test-allergy-1-toggle-button"
-              tabindex="-1"
-              title="Open"
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                fill="currentColor"
-                focusable="false"
-                height="16"
-                preserveAspectRatio="xMidYMid meet"
-                viewBox="0 0 16 16"
-                width="16"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M8 11L3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"
-                />
-              </svg>
-            </button>
           </div>
-          <ul
-            aria-labelledby="allergy-reactions-multiselect-test-allergy-1-label"
-            class="cds--list-box__menu"
-            id="allergy-reactions-multiselect-test-allergy-1__menu"
-            role="listbox"
-            style="position: fixed; left: 0px; top: 0px; visibility: visible; transform: translate(0px, 0px);"
-          />
         </div>
       </div>
     </div>
