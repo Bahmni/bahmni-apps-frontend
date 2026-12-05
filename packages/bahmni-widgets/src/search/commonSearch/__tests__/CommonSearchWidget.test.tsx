@@ -92,12 +92,14 @@ let capturedCursorPagination: {
   onSetChange: (direction: 'next' | 'prev') => void;
 } | null = null;
 let capturedTotalCount: number | undefined;
+let capturedRowSelectMode: string | undefined;
 
 jest.mock('../components/ResultsTable', () => ({
   __esModule: true,
-  default: ({ cursorPagination, totalCount }: any) => {
+  default: ({ cursorPagination, totalCount, config }: any) => {
     capturedCursorPagination = cursorPagination;
     capturedTotalCount = totalCount;
+    capturedRowSelectMode = config?.rowSelectMode;
     return <div data-testid="results-table" />;
   },
 }));
@@ -484,6 +486,42 @@ describe('CommonSearchWidget', () => {
         );
       });
       expect(mockDispatchAuditEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('row selection', () => {
+    const searchWith = async (rowSelectMode?: 'single' | 'multi') => {
+      const config = [
+        { ...mockCommonSearchWidgetConfig[0], rowSelectMode },
+      ] as typeof mockCommonSearchWidgetConfig;
+      (getConfig as jest.Mock).mockResolvedValueOnce(config);
+      mockPost.mockResolvedValueOnce({
+        results: [{ id: '1' }],
+        meta: { totalCount: 1 },
+      });
+      render(
+        <CommonSearchWidget extensionParams={{ configUrl: '/api/config' }} />,
+        { wrapper },
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('search-form')).toBeInTheDocument(),
+      );
+      await act(async () => {
+        capturedOnSearch!([mockRowWithValidValue], config[0]);
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('results-table')).toBeInTheDocument(),
+      );
+    };
+
+    it('passes the configured rowSelectMode to the results table through config', async () => {
+      await searchWith('single');
+      expect(capturedRowSelectMode).toBe('single');
+    });
+
+    it('leaves rowSelectMode unset when the config does not define it', async () => {
+      await searchWith(undefined);
+      expect(capturedRowSelectMode).toBeUndefined();
     });
   });
 
