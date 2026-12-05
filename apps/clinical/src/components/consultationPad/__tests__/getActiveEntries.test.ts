@@ -16,7 +16,7 @@ import '../../forms/immunization';
 import '../../forms/investigations';
 import '../../forms/medicationRequest';
 import '../../forms/observations';
-import '../../forms/stopMedications';
+import '../../forms/cancelOrder';
 
 jest.mock('../../forms/allergies/AllergiesForm', () => 'AllergiesForm');
 jest.mock(
@@ -45,10 +45,7 @@ jest.mock(
   '../../forms/observations/ObservationFormsPanel',
   () => 'ObservationFormsPanel',
 );
-jest.mock(
-  '../../forms/stopMedications/StopMedicationForm',
-  () => 'StopMedicationForm',
-);
+jest.mock('../../forms/cancelOrder/CancelOrder', () => 'CancelOrder');
 
 // Mirrors the deployed consultationPad config: every control is limited to
 // the encounter type it is configured for, as in standard-config app.json.
@@ -350,6 +347,11 @@ describe('getPadTitleKey', () => {
       'stop medication',
       { type: 'delete', resources: [{ resourceType: 'MedicationRequest' }] },
       'STOP_MEDICATION_FORM_TITLE',
+    ],
+    [
+      'cancel order',
+      { type: 'delete', resources: [{ resourceType: 'ServiceRequest' }] },
+      'CANCEL_ORDER_FORM_TITLE',
     ],
     [
       'add document',

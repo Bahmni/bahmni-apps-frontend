@@ -439,7 +439,11 @@ export {
   type VitalFlowSheetConceptDetail,
 } from './vitalFlowSheetService';
 
-export { getServiceRequests } from './orderRequestService';
+export {
+  getServiceRequests,
+  getActiveLinkedServiceRequests,
+  getCancellationRecord,
+} from './orderRequestService';
 export {
   getPatientPrograms,
   getPatientProgramsPage,
@@ -548,7 +552,7 @@ export type {
   RenderRequest,
   TemplateListResponse,
 } from './templateService';
-export { getTasks } from './taskService';
+export { getTasks, TaskStatus } from './taskService';
 export {
   buildRunReportUrl,
   formatDateForQuery,

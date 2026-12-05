@@ -28,3 +28,12 @@ export const SERVICE_REQUESTS_URL = (
 
   return url;
 };
+
+export const LINKED_SERVICE_REQUESTS_URL = (orderUuid: string) =>
+  `${OPENMRS_FHIR_R4}/ServiceRequest?based-on=${orderUuid}`;
+
+// Statuses of orders that no longer count as live linked orders.
+export const INACTIVE_SERVICE_REQUEST_STATUSES = [
+  'revoked',
+  'entered-in-error',
+];
