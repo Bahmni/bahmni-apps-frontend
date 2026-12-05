@@ -47,9 +47,9 @@ const fetchAndTransformTasks = async (
   t: (key: string) => string,
   patientUuid?: string,
   orderReference?: string,
-  // encounterUuids?: string[], Would work once backend supports encounter filter for tasks API.
+  encounterUuids?: string[],
 ): Promise<TaskViewModel[]> => {
-  const data = await getTasks(patientUuid, orderReference);
+  const data = await getTasks(patientUuid, orderReference, encounterUuids);
 
   if (!data?.entry || data.entry.length === 0) {
     return [];
@@ -123,23 +123,35 @@ const TaskList: React.FC<TaskListProps> = ({
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['tasks', patientUuid, orderReference, encounterUuids],
-    queryFn: () => fetchAndTransformTasks(t, patientUuid ?? '', orderReference),
-    enabled: !!patientUuid && !emptyEncounterFilter,
+    queryFn: () =>
+      fetchAndTransformTasks(
+        t,
+        patientUuid ?? '',
+        orderReference,
+        orderReference ? undefined : encounterUuids,
+      ),
+    enabled:
+      !!patientUuid &&
+      !emptyEncounterFilter &&
+      (!!orderReference || (encounterUuids?.length ?? 0) > 0),
   });
 
   useSubscribeConsultationSaved(
     (payload) => {
+      if (payload.patientUUID !== patientUuid) return;
       if (
-        payload.patientUUID === patientUuid &&
+        !orderReference ||
         payload.updatedResources.observationFormsWithBasedOn === orderReference
       ) {
         refetch();
         queryClient.removeQueries({
-          queryKey: ['observationsByServiceRequest', orderReference],
+          queryKey: orderReference
+            ? ['observationsByServiceRequest', orderReference]
+            : ['observationsByEncounters'],
         });
       }
     },
-    [patientUuid, refetch],
+    [patientUuid, refetch, orderReference],
   );
 
   const filteredTasks = useMemo(() => {
@@ -211,20 +223,25 @@ const TaskList: React.FC<TaskListProps> = ({
               <TaskViewResults
                 task={task}
                 taskConfig={taskListConfig.taskConfig}
+                encounterUuids={orderReference ? undefined : encounterUuids}
               />
             )
           );
         case 'actions':
           return (
             taskListConfig?.taskConfig && (
-              <TaskActions task={task} taskConfig={taskListConfig.taskConfig} />
+              <TaskActions
+                task={task}
+                taskConfig={taskListConfig.taskConfig}
+                encounterUuids={orderReference ? undefined : encounterUuids}
+              />
             )
           );
         default:
           return null;
       }
     },
-    [t, taskListConfig?.taskConfig],
+    [t, taskListConfig?.taskConfig, orderReference, encounterUuids],
   );
 
   if (emptyEncounterFilter) {
