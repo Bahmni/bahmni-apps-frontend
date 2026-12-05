@@ -6,7 +6,6 @@ import {
   InlineNotification,
 } from '@bahmni/design-system';
 import {
-  formatDateTime,
   get,
   getConfig,
   fetchMedicationOrdersMetadata,
@@ -14,7 +13,6 @@ import {
   type ConsultationEventPayload,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import type { MedicationRequest, ServiceRequest } from 'fhir/r4';
 import React, { useEffect, useMemo, useRef } from 'react';
 
 import { STOP_REASON_VALUESET_TITLE } from '../../../constants/app';
@@ -23,16 +21,18 @@ import {
   MedicationJSONConfig,
 } from '../../../models/medicationConfig';
 import type { InputControl as ClinicalInputControlConfig } from '../../../providers/clinicalConfig/models';
-import {
-  fetchStopReasons,
-  StopReason,
-} from '../../../services/cancelOrderService';
+import { fetchStopReasons } from '../../../services/cancelOrderService';
 import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
 import { MEDICATIONS_CONFIG_URL } from '../medicationRequest/constants';
 import medicationConfigSchema from '../medicationRequest/schema.json';
 import StopReasonAndNote from './StopReasonAndNote';
 import styles from './styles/CancelOrder.module.scss';
-import { getCancelOrderWarnings } from './utils';
+import {
+  buildServiceRequestDetails,
+  getCancelOrderWarnings,
+  getOrderToCancel,
+  resolveStopReasons,
+} from './utils';
 
 interface CancelOrderProps {
   encounterSessionStartContext?: ConsultationEventPayload;
@@ -42,13 +42,7 @@ interface CancelOrderProps {
 const CancelOrder: React.FC<CancelOrderProps> = React.memo(
   ({ encounterSessionStartContext, inputControlConfig }) => {
     const { t } = useTranslation();
-    const order =
-      encounterSessionStartContext?.action?.type === 'delete'
-        ? (encounterSessionStartContext.action.resources?.[0] as
-            | MedicationRequest
-            | ServiceRequest
-            | undefined)
-        : undefined;
+    const order = getOrderToCancel(encounterSessionStartContext);
     const isServiceRequest = order?.resourceType === 'ServiceRequest';
     const controlType = inputControlConfig?.type ?? 'stopMedications';
 
@@ -153,14 +147,11 @@ const CancelOrder: React.FC<CancelOrderProps> = React.memo(
         ? (order.code?.text ?? '')
         : (order.medicationReference?.display ?? '');
 
-    // Use concept-based reasons from API. Only medications fall back to config-based strings.
-    let reasons: StopReason[] = conceptStopReasons ?? [];
-    if (!isServiceRequest && reasons.length === 0) {
-      reasons = (medicationConfig?.stopReasons ?? []).map((r) => ({
-        uuid: r,
-        display: r,
-      }));
-    }
+    const reasons = resolveStopReasons(
+      conceptStopReasons,
+      isServiceRequest,
+      medicationConfig?.stopReasons,
+    );
 
     const isStopDateVisible =
       controlType === 'stopMedications' &&
@@ -169,19 +160,10 @@ const CancelOrder: React.FC<CancelOrderProps> = React.memo(
     const hasLinkedOrders = Boolean(warnings?.hasLinkedOrders);
     const hasTaskInitiated = Boolean(warnings?.hasTaskInitiated);
 
-    let orderDetails = '';
-    if (order.resourceType === 'ServiceRequest') {
-      const orderedOn = order.occurrencePeriod?.start
-        ? formatDateTime(order.occurrencePeriod.start, t, true).formattedResult
+    const orderDetails =
+      order.resourceType === 'ServiceRequest'
+        ? buildServiceRequestDetails(order, t)
         : '';
-      orderDetails = [
-        order.requester?.display &&
-          `${t('CANCEL_ORDER_ORDERED_BY')} ${order.requester.display}`,
-        orderedOn && `${t('CANCEL_ORDER_ORDERED_ON')} ${orderedOn}`,
-      ]
-        .filter(Boolean)
-        .join(' | ');
-    }
 
     return (
       <div data-testid="cancel-order-form-tile">

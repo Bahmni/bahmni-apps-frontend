@@ -45,6 +45,7 @@ jest.mock('../../../../services/cancelOrderService', () => ({
 }));
 
 jest.mock('../utils', () => ({
+  ...jest.requireActual('../utils'),
   getCancelOrderWarnings: jest.fn(),
 }));
 

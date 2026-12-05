@@ -251,9 +251,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  // The reason, note, who and when of a cancelled order live on the record that cancelled it. It is
-  // looked up per cancelled order rather than taken from the list, whose encounter filter may leave
-  // that record out.
   const cancelledOrderIds = useMemo(
     () =>
       (data ?? [])
@@ -446,8 +443,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
-  // Beside the test name of a cancelled order: the note captured when the order was placed, then
-  // the cancellation reason and note, then below them the date it was cancelled and by whom.
   const renderCancellationTooltip = (
     investigation: RadiologyInvestigationViewModel,
   ) => {
@@ -464,9 +459,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     ]
       .filter(Boolean)
       .join(' ');
-    // Cancelling also stores the cancellation note on the order as its fulfiller comment, which
-    // the server returns as a note of the order, so an order without a note of its own would
-    // show the cancellation note twice.
+
     const orderNote =
       investigation.note !== cancellation.note ? investigation.note : undefined;
     const reasonAndNote = [cancellation.reason, cancellation.note].filter(

@@ -1,5 +1,12 @@
 import { getActiveLinkedServiceRequests, getTasks } from '@bahmni/services';
-import { getCancelOrderWarnings } from '../utils';
+import type { ConsultationEventPayload } from '@bahmni/services';
+import type { ServiceRequest } from 'fhir/r4';
+import {
+  buildServiceRequestDetails,
+  getCancelOrderWarnings,
+  getOrderToCancel,
+  resolveStopReasons,
+} from '../utils';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -72,6 +79,75 @@ describe('getCancelOrderWarnings', () => {
     });
     expect((await getCancelOrderWarnings('order-1')).hasTaskInitiated).toBe(
       false,
+    );
+  });
+});
+
+describe('getOrderToCancel', () => {
+  const contextWith = (type: string) =>
+    ({
+      action: {
+        type,
+        resources: [{ resourceType: 'ServiceRequest', id: '1' }],
+      },
+    }) as unknown as ConsultationEventPayload;
+
+  it('returns the first resource of a delete action', () => {
+    expect(getOrderToCancel(contextWith('delete'))).toEqual({
+      resourceType: 'ServiceRequest',
+      id: '1',
+    });
+  });
+
+  it('returns undefined for other actions or no context', () => {
+    expect(getOrderToCancel(contextWith('edit'))).toBeUndefined();
+    expect(getOrderToCancel(undefined)).toBeUndefined();
+  });
+});
+
+describe('resolveStopReasons', () => {
+  const concept = [{ uuid: 'c1', display: 'Concept reason' }];
+
+  it('prefers concept reasons when available', () => {
+    expect(resolveStopReasons(concept, false, ['Config'])).toEqual(concept);
+  });
+
+  it('falls back to config reasons for medications without concept reasons', () => {
+    expect(resolveStopReasons([], false, ['Config'])).toEqual([
+      { uuid: 'Config', display: 'Config' },
+    ]);
+    expect(resolveStopReasons(undefined, false, undefined)).toEqual([]);
+  });
+
+  it('does not fall back to config reasons for service requests', () => {
+    expect(resolveStopReasons([], true, ['Config'])).toEqual([]);
+  });
+});
+
+describe('buildServiceRequestDetails', () => {
+  const t = ((key: string) => key) as never;
+
+  it('is empty when requester and date are missing', () => {
+    expect(
+      buildServiceRequestDetails(
+        { resourceType: 'ServiceRequest' } as ServiceRequest,
+        t,
+      ),
+    ).toBe('');
+  });
+
+  it('joins the available requester and date parts with a separator', () => {
+    const details = buildServiceRequestDetails(
+      {
+        resourceType: 'ServiceRequest',
+        requester: { display: 'Dr. Who' },
+        occurrencePeriod: { start: '2026-01-15T10:30:00.000Z' },
+      } as ServiceRequest,
+      t,
+    );
+
+    expect(details).toMatch(
+      /^CANCEL_ORDER_ORDERED_BY Dr\. Who \| CANCEL_ORDER_ORDERED_ON .+/,
     );
   });
 });
