@@ -24,8 +24,6 @@ export interface RadiologyInvestigationViewModel {
   readonly basedOn?: string[];
   readonly imagingStudies?: ImagingStudy[];
   readonly note?: string;
-  /** True for orders billed as part of a care service package (CSP). */
-  readonly billingExempt?: boolean;
   readonly reportIds?: string[];
   readonly reportedBy?: string;
   readonly reportedDate?: string;

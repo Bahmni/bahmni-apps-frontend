@@ -436,46 +436,4 @@ describe('radiologyInvestigation utilities', () => {
       expect(toCancellationDetails(input)).toBeUndefined();
     });
   });
-
-  describe('createRadiologyInvestigationViewModels billing exempt', () => {
-    const url = 'http://fhir.bahmni.org/ext/service-request/isbillingexempt';
-
-    const modelFor = (extension?: object[]) =>
-      createRadiologyInvestigationViewModels({
-        resourceType: 'Bundle',
-        type: 'searchset',
-        entry: [
-          {
-            resource: {
-              resourceType: 'ServiceRequest',
-              id: 'order-1',
-              status: 'active',
-              intent: 'order',
-              subject: { reference: 'Patient/1' },
-              code: { text: 'Chest X-Ray' },
-              priority: 'routine',
-              requester: { display: 'Dr Test' },
-              occurrencePeriod: { start: '2026-11-25T10:00:00Z' },
-              ...(extension && { extension }),
-            },
-          },
-        ],
-      } as never)[0];
-
-    it('flags a boolean true extension', () => {
-      expect(modelFor([{ url, valueBoolean: true }]).billingExempt).toBe(true);
-    });
-
-    it('flags a string "true" extension', () => {
-      expect(modelFor([{ url, valueString: 'true' }]).billingExempt).toBe(true);
-    });
-
-    it.each([
-      ['false', [{ url, valueBoolean: false }]],
-      ['another extension', [{ url: 'http://x/other', valueBoolean: true }]],
-      ['no extension', undefined],
-    ])('does not flag %s', (_label, extension) => {
-      expect(modelFor(extension).billingExempt).toBeUndefined();
-    });
-  });
 });

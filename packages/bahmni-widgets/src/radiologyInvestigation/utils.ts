@@ -17,16 +17,6 @@ import {
  */
 export const PRIORITY_ORDER = ['stat', 'routine'];
 
-export const BILLING_EXEMPT_EXTENSION_URL =
-  'http://fhir.bahmni.org/ext/service-request/isbillingexempt';
-
-const isBillingExempt = (order: ServiceRequest): boolean =>
-  order.extension?.some(
-    (extension) =>
-      extension.url === BILLING_EXEMPT_EXTENSION_URL &&
-      (extension.valueBoolean === true || extension.valueString === 'true'),
-  ) ?? false;
-
 /**
  * Maps radiology investigation priority to numeric priority for sorting
  * Uses generic getPriorityByOrder function with PRIORITY_ORDER
@@ -256,7 +246,6 @@ export function createRadiologyInvestigationViewModels(
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(basedOn && basedOn.length > 0 && { basedOn }),
       ...(note && { note }),
-      ...(isBillingExempt(order) && { billingExempt: true }),
       ...(imagingStudiesViewModels.length > 0 && {
         imagingStudies: imagingStudiesViewModels,
       }),
