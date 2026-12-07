@@ -390,11 +390,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                 <span className={styles.visitTitle}>
                   {visitLabel}
                   {isActive && (
-                    <Tag
-                      type="green"
-                      size="sm"
-                      testId={`visit-active-${visitKey}`}
-                    >
+                    <Tag type="green" size="sm">
                       {t('DOCUMENTS_VISIT_ACTIVE')}
                     </Tag>
                   )}

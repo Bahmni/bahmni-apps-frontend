@@ -21,6 +21,7 @@ const EXISTING_ENCOUNTER_TARGET = {
     resourceType: 'Encounter' as const,
     id: 'encounter-uuid',
     status: 'finished' as const,
+    class: { code: 'AMB' },
     subject: { reference: 'Patient/patient-uuid' },
     partOf: { reference: 'Encounter/visit-uuid' },
   },

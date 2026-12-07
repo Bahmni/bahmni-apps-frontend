@@ -221,11 +221,13 @@ const visitGroups = [
 const SEARCH_HREF =
   '/bahmni/document-upload/?encounterType=Patient%20Document#/search';
 
+let queryClient: QueryClient;
+
 const renderSection = (
   topLevelConcept?: string | null,
   defaultOption?: string | null,
 ) => {
-  const queryClient = new QueryClient({
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
@@ -436,11 +438,7 @@ describe('DocumentsSection', () => {
       visitHeadings().map((heading) => heading.getAttribute('aria-expanded'));
     const rerenderSection = (rerender: (ui: React.ReactElement) => void) =>
       rerender(
-        <QueryClientProvider
-          client={
-            new QueryClient({ defaultOptions: { queries: { retry: false } } })
-          }
-        >
+        <QueryClientProvider client={queryClient}>
           <DocumentsSection
             patientUuid="patient-uuid"
             documentEncounterType={documentEncounterType}
@@ -499,11 +497,12 @@ describe('DocumentsSection', () => {
       it('shows the Active tag on the active visit only, and not on ended visits', () => {
         renderSection();
 
+        const taggedHeadings = screen.getAllByRole('button', {
+          name: /^visit.*active$/i,
+        });
+        expect(taggedHeadings).toHaveLength(1);
+        expect(taggedHeadings[0]).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getAllByText('Active')).toHaveLength(1);
-        const [activeHeading] = visitHeadings().filter((heading) =>
-          within(heading).queryByText('Active'),
-        );
-        expect(activeHeading).toBe(visitHeadings()[1]);
       });
 
       it('shows no Active tag when no visit is active', () => {
@@ -552,6 +551,35 @@ describe('DocumentsSection', () => {
 
         expect(expandedStates()).toEqual(['false', 'false']);
         expect(screen.queryByText('Active')).not.toBeInTheDocument();
+      });
+
+      it('lets the new default win when a manually collapsed active visit ends on refetch', async () => {
+        const user = userEvent.setup();
+        showGroups([activeVisit('a'), closedVisit('b')]);
+        const { rerender } = renderSection();
+
+        await user.click(visitHeadings()[0]);
+        expect(expandedStates()).toEqual(['false', 'false']);
+
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        rerenderSection(rerender);
+
+        expect(expandedStates()).toEqual(['false', 'false']);
+        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+      });
+
+      it('collapses a manually expanded visit when it stops being active on refetch', async () => {
+        const user = userEvent.setup();
+        showGroups([activeVisit('a'), closedVisit('b')]);
+        const { rerender } = renderSection();
+
+        await user.click(visitHeadings()[1]);
+        expect(expandedStates()).toEqual(['true', 'true']);
+
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        rerenderSection(rerender);
+
+        expect(expandedStates()).toEqual(['false', 'true']);
       });
 
       it('expands and tags a visit that becomes active on refetch', () => {
