@@ -2,7 +2,6 @@ import { DataTable, Modal } from '@bahmni/design-system';
 import {
   formatDateTime,
   getEncounterByUuid,
-  getObservationsBundleByEncounterUuid,
   getPatientObservationsBundle,
   groupObservationsByEncounter,
   useTranslation,
@@ -11,7 +10,10 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { Bundle, Encounter, Observation } from 'fhir/r4';
 import React, { useMemo } from 'react';
-import { extractFormFieldPath } from '../../../observations/utils';
+import {
+  extractFormFieldPath,
+  extractFormName,
+} from '../../../observations/utils';
 import { ObservationsRenderer } from '../../../observationsRenderer';
 import { extractId } from '../../../utils/Observations';
 import type { TaskView, TaskViewModel } from '../../models';
@@ -24,6 +26,7 @@ interface ViewFormDataProps {
   view: TaskView | null;
   patientUuid: string;
   onClose: () => void;
+  encounterUuids?: string[];
 }
 
 // Headers are never shown (the skeleton hides its header row) — only their
@@ -39,6 +42,7 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
   view,
   patientUuid,
   onClose,
+  encounterUuids: eocEncounterUuids,
 }) => {
   const { t } = useTranslation();
 
@@ -49,7 +53,17 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
 
   const serviceRequestRef = task?.fhirResource.basedOn?.[0]?.reference;
   const serviceRequestId = extractId(serviceRequestRef ?? '') ?? undefined;
-  const encounterRef = task?.fhirResource.encounter?.reference;
+  const taskEncounterUuid =
+    extractId(task?.fhirResource.encounter?.reference ?? '') ?? undefined;
+  const encountersToRead = useMemo(
+    () =>
+      eocEncounterUuids && eocEncounterUuids.length > 0
+        ? eocEncounterUuids
+        : taskEncounterUuid
+          ? [taskEncounterUuid]
+          : [],
+    [eocEncounterUuids, taskEncounterUuid],
+  );
 
   const {
     data: bundleByServiceRequest,
@@ -72,13 +86,20 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
     isLoading: isLoadingByEncounter,
     error: errorByEncounter,
   } = useQuery<Bundle<Observation>, Error>({
-    queryKey: ['observationsByEncounter', encounterRef],
-    queryFn: async () => {
-      const encounterUuid = extractId(encounterRef!) ?? '';
-      return await getObservationsBundleByEncounterUuid(encounterUuid);
-    },
+    queryKey: ['observationsByEncounters', patientUuid, encountersToRead],
+    queryFn: () =>
+      getPatientObservationsBundle(
+        patientUuid,
+        undefined,
+        undefined,
+        encountersToRead,
+      ),
     enabled:
-      open && !!task && !!formName && !serviceRequestRef && !!encounterRef,
+      open &&
+      !!task &&
+      !!formName &&
+      !serviceRequestRef &&
+      encountersToRead.length > 0,
   });
 
   const bundle = bundleByServiceRequest ?? bundleByEncounter;
@@ -94,13 +115,16 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
         ?.filter((entry) => entry.resource?.resourceType === 'Observation')
         .map((entry) => entry.resource as Observation) ?? [];
 
+    const target = formName.toLowerCase();
     return allObservations.filter((obs) => {
-      const path = extractFormFieldPath(obs);
-      return path?.toLowerCase().includes(formName.toLowerCase());
+      if (serviceRequestId) {
+        return extractFormFieldPath(obs)?.toLowerCase().includes(target);
+      }
+      return extractFormName(obs)?.toLowerCase() === target;
     });
-  }, [bundle, formName]);
+  }, [bundle, formName, serviceRequestId]);
 
-  const encounterUuids = useMemo(() => {
+  const observationEncounterUuids = useMemo(() => {
     const uuids = new Set<string>();
     filteredObservations.forEach((obs) => {
       if (obs.encounter?.reference) {
@@ -112,10 +136,10 @@ const ViewFormData: React.FC<ViewFormDataProps> = ({
   }, [filteredObservations]);
 
   const encounterQueries = useQueries({
-    queries: encounterUuids.map((uuid) => ({
+    queries: observationEncounterUuids.map((uuid) => ({
       queryKey: ['encounter', uuid],
       queryFn: () => getEncounterByUuid(uuid),
-      enabled: open && encounterUuids.length > 0,
+      enabled: open && observationEncounterUuids.length > 0,
     })),
   });
 

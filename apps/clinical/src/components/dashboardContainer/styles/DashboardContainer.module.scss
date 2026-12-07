@@ -14,6 +14,13 @@
   scrollbar-width: none;
 }
 
+.pinnedContainer {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 40vh;
+  overflow-y: auto;
+}
+
 .displayControlSection {
   width: 100%;
 }

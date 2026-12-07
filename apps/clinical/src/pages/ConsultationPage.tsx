@@ -240,6 +240,14 @@ const ConsultationPage: React.FC = () => {
     };
   }, [dashboardConfig, userPrivileges]);
 
+  const { pinnedSection, normalSections } = useMemo(() => {
+    const sections = filteredDashboardConfig?.sections ?? [];
+    return {
+      pinnedSection: sections.find((s) => s.pinned),
+      normalSections: sections.filter((s) => !s.pinned),
+    };
+  }, [filteredDashboardConfig]);
+
   const filteredPrintOptions = useMemo(() => {
     if (!currentDashboard?.printOptions || !userPrivileges) return [];
     return currentDashboard.printOptions.filter((option) =>
@@ -249,8 +257,8 @@ const ConsultationPage: React.FC = () => {
 
   const sidebarItems = useMemo(() => {
     if (!filteredDashboardConfig) return [];
-    return getSidebarItems(filteredDashboardConfig, t);
-  }, [filteredDashboardConfig, t]);
+    return getSidebarItems({ sections: normalSections }, t);
+  }, [filteredDashboardConfig, normalSections, t]);
 
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const { activeItemId, handleItemClick: originalHandleItemClick } =
@@ -392,9 +400,12 @@ const ConsultationPage: React.FC = () => {
                     printOptions={filteredPrintOptions}
                   />
                   {renderContextInformation()}
+                  {pinnedSection && (
+                    <DashboardContainer sections={[pinnedSection]} />
+                  )}
                 </div>
                 <DashboardContainer
-                  sections={filteredDashboardConfig!.sections}
+                  sections={normalSections}
                   activeItemId={activeItemId}
                   scrollTrigger={scrollTrigger}
                 />

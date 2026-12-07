@@ -1,4 +1,4 @@
-import { Tile } from '@bahmni/design-system';
+import { Accordion, AccordionItem, Tile } from '@bahmni/design-system';
 import { useTranslation, useEncounterSessionStore } from '@bahmni/services';
 import { getWidget } from '@bahmni/widgets';
 import React, { Suspense } from 'react';
@@ -86,6 +86,28 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
       </>
     );
   };
+
+  if (section.pinned) {
+    return (
+      <div
+        id={`section-${section.id}`}
+        ref={ref}
+        className={styles.pinnedWrapper}
+        data-testid={`dashboard-section-wrapper-${section.name}`}
+      >
+        <Accordion align="start">
+          <AccordionItem
+            title={t(section.translationKey ?? section.name)}
+            className={styles.customAccordianItem}
+            testId={`dashboard-section-accordion-${section.name}`}
+            open
+          >
+            {renderSectionContent(section)}
+          </AccordionItem>
+        </Accordion>
+      </div>
+    );
+  }
 
   return (
     <div

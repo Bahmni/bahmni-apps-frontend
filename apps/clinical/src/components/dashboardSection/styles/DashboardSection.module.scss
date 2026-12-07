@@ -44,3 +44,22 @@
   font-style: italic;
   text-align: center;
 }
+
+.pinnedWrapper {
+  inline-size: 100%;
+}
+
+.customAccordianItem {
+  background-color: $layer-01;
+  :global(.cds--accordion__content) {
+    margin-inline-start: 0rem !important;
+    padding-inline: 0rem !important;
+  }
+  :global(.cds--accordion__title) {
+    @include type-style("heading-compact-01");
+  }
+  :global(.cds--accordion__wrapper) {
+    padding-block: 0rem !important;
+    padding-block-end: 0rem !important;
+  }
+}

@@ -12,10 +12,12 @@
   }
   table:has(td:nth-child(5)) {
     min-width: 62.5rem;
-    td, th {
+    td,
+    th {
       min-width: 6.875rem;
     }
-    td:first-child, th:first-child {
+    td:first-child,
+    th:first-child {
       min-width: unset !important;
     }
   }
@@ -31,6 +33,20 @@
 
 .revokedStatus {
   color: $cool-gray-20;
+}
+
+.cancellationDetails {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+}
+
+.cancellationFooter {
+  margin-block-start: $spacing-04;
+}
+
+.cancellationOrderNote {
+  margin-block-end: $spacing-04;
 }
 
 .unknownStatus {
@@ -64,7 +80,6 @@
   background-color: $yellow-20 !important;
   color: $yellow-70 !important;
 }
-
 
 .customAccordianItem {
   background-color: $layer-01;

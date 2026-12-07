@@ -6,7 +6,7 @@ import './medicationRequest';
 import './immunization';
 import './documents';
 import './observations';
-import './stopMedications';
+import './cancelOrder';
 import './disposition';
 
 export type {

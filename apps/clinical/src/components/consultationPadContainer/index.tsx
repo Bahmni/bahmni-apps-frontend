@@ -8,6 +8,7 @@ import {
   getUserLoginLocation,
   useSubscribeConsultationStart,
   useSubscribeEocLocked,
+  useSubscribeEocUnlocked,
   useTranslation,
   type ConsultationEventPayload,
 } from '@bahmni/services';
@@ -88,6 +89,16 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
     useCallback(() => {
       setIsEocLocked(true);
     }, []),
+  );
+
+  useSubscribeEocUnlocked(
+    useCallback(() => {
+      if (!isEocLocked) return;
+      setIsEocLocked(false);
+      queryClient.invalidateQueries({
+        queryKey: ['activeVisitAtLoginLocation', patientUuid],
+      });
+    }, [isEocLocked, queryClient, patientUuid]),
   );
 
   useSubscribeConsultationStart(

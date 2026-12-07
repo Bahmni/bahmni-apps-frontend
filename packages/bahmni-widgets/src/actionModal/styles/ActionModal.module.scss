@@ -2,6 +2,30 @@
 @use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/type" as *;
 
+.modal {
+  :global(.cds--modal-content) {
+    overflow: visible;
+  }
+
+  :global(.cds--list-box__menu) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  :global(.cds--list-box__menu-item),
+  :global(.cds--list-box__menu-item__option) {
+    height: auto;
+    min-height: $spacing-08;
+  }
+
+  :global(.cds--list-box__menu-item__option) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    padding-block: $spacing-03;
+  }
+}
+
 .modalContent {
   display: flex;
   flex-direction: column;

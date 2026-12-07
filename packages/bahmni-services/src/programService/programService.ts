@@ -70,18 +70,26 @@ export const getProgramByUUID = async (
  * @param programEnrollmentUUID - The UUID of the program enrollment to update
  * @param stateUUID - The UUID of the program workflow state to move the enrollment to
  * @param outcomeUUID - Optional UUID of the outcome concept to set, e.g. the reason an enrollment is cancelled
+ * @param startDate - Optional start date of the new state. Without one the server uses the current time
+ * @param stateTransitionReasonUUID - Optional reason for the state change. It is sent inside the posted state, and the server stores it against the transition. It is not the program outcome
  * @returns Promise resolving to the updated program enrollment
  */
 export const updateProgramState = async (
   programEnrollmentUUID: string,
   stateUUID: string,
   outcomeUUID?: string,
+  startDate?: string,
+  stateTransitionReasonUUID?: string,
 ): Promise<ProgramEnrollment> => {
   const body = {
     uuid: programEnrollmentUUID,
     states: [
       {
         state: { uuid: stateUUID },
+        ...(startDate && { startDate }),
+        ...(stateTransitionReasonUUID && {
+          reason: stateTransitionReasonUUID,
+        }),
       },
     ],
     ...(outcomeUUID && { outcome: outcomeUUID }),
