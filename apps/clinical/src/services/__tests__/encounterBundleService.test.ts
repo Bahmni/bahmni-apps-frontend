@@ -1993,12 +1993,12 @@ describe('encounterBundleService', () => {
       it('should handle conditions with months duration', () => {
         const result = buildEntries(
           [withDuration(null, 3, null)],
-          new Date('2025-01-15T10:30:00Z'),
+          new Date(2025, 0, 15, 10, 30),
         );
 
         const condition = result[0].resource as Condition;
         // 3 months ago from 2025-01-15 should be 2024-10-15
-        expect(condition.onsetDateTime).toBe('2024-10-15T10:30:00.000Z');
+        expect(condition.onsetDateTime).toBe(localISO(2024, 9, 15));
       });
 
       it('should handle a years-only duration', () => {
