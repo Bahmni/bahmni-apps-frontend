@@ -96,6 +96,29 @@ describe('observationService', () => {
       expect(result).toEqual(mockBundle);
     });
 
+    it('should call API with encounterUuids filter and includeEncounter', async () => {
+      const mockBundle = { resourceType: 'Bundle', entry: [] };
+      (api.get as jest.Mock).mockResolvedValue(mockBundle);
+
+      await getPatientObservationsBundle(
+        'patient-uuid-123',
+        ['concept-1'],
+        undefined,
+        ['enc-1', 'enc-2'],
+        true,
+      );
+
+      expect(api.get).toHaveBeenCalledWith(
+        FHIR_OBSERVATION_URL(
+          'patient-uuid-123',
+          ['concept-1'],
+          undefined,
+          true,
+          ['enc-1', 'enc-2'],
+        ),
+      );
+    });
+
     it('should handle API errors', async () => {
       const mockError = new Error('API error');
       (api.get as jest.Mock).mockRejectedValue(mockError);

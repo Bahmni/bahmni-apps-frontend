@@ -1561,7 +1561,11 @@ describe('GenericServiceRequestTable', () => {
         );
 
         await waitFor(() => {
-          expect(mockGetTasks).toHaveBeenCalledWith('patient-123', 'service-1');
+          expect(mockGetTasks).toHaveBeenCalledWith(
+            'patient-123',
+            'service-1',
+            undefined,
+          );
         });
       });
 

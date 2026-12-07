@@ -3,6 +3,7 @@ import type { ConsultationPad } from '../../../providers/clinicalConfig/models';
 import {
   useServiceRequestStore,
   useObservationFormsStore,
+  useCancelOrderStore,
 } from '../../../stores';
 import type { InputControl } from '../../forms';
 import {
@@ -55,8 +56,15 @@ jest.mock('../../forms/registry', () => ({
   getRegisteredInputControls: jest.fn(() => mockStubs),
 }));
 
+const mockCancelOrderState = (orderToCancel: unknown = null) => {
+  (useCancelOrderStore as unknown as { getState: jest.Mock }).getState = jest
+    .fn()
+    .mockReturnValue({ orderToCancel });
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCancelOrderState();
   (useServiceRequestStore as unknown as { getState: jest.Mock }).getState = jest
     .fn()
     .mockReturnValue({ selectedServiceRequests: new Map() });
@@ -328,6 +336,58 @@ describe('captureUpdatedResources', () => {
     ];
 
     expect(captureUpdatedResources(entries).immunizationHistory).toBe(false);
+  });
+
+  describe('a cancelled order', () => {
+    const cancelledOrder = {
+      resourceType: 'ServiceRequest',
+      id: 'order-1',
+      category: [{ text: 'Radiology Order' }],
+    };
+    const cancelOrderEntry = (hasData: boolean) =>
+      makeMockEntry('cancelOrder', {
+        hasData: jest.fn().mockReturnValue(hasData),
+      });
+
+    it("flags its table's category so that table refreshes", () => {
+      mockCancelOrderState(cancelledOrder);
+
+      const result = captureUpdatedResources([cancelOrderEntry(true)]);
+
+      expect(result.serviceRequests).toEqual({ 'radiology order': true });
+    });
+
+    it('does not flag medications', () => {
+      mockCancelOrderState(cancelledOrder);
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).medications,
+      ).toBe(false);
+    });
+
+    it('flags no category when the cancel control has no data', () => {
+      mockCancelOrderState(cancelledOrder);
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(false)]).serviceRequests,
+      ).toEqual({});
+    });
+
+    it('flags no category when the order has none', () => {
+      mockCancelOrderState({ resourceType: 'ServiceRequest', id: 'o-2' });
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,
+      ).toEqual({});
+    });
+
+    it('flags no category when the stored resource is a medication', () => {
+      mockCancelOrderState({ resourceType: 'MedicationRequest', id: 'm-1' });
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,
+      ).toEqual({});
+    });
   });
 
   it('maps selected service request categories to lowercase boolean flags', () => {

@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router';
 import { ClinicalApp } from '../App';
 
 jest.mock('@bahmni/services', () => ({
+  TaskStatus: jest.requireActual('@bahmni/services').TaskStatus,
   initAppI18n: jest.fn().mockResolvedValue(undefined),
   initializeAuditListener: jest.fn(),
 }));

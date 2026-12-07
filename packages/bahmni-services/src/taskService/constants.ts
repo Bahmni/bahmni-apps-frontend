@@ -1,5 +1,11 @@
 import { OPENMRS_FHIR_R4 } from '../constants/app';
 
+export enum TaskStatus {
+  InProgress = 'in-progress',
+  OnHold = 'on-hold',
+  Completed = 'completed',
+}
+
 export const TASKS_URL = (
   patientUuid?: string,
   basedOnReference?: string,

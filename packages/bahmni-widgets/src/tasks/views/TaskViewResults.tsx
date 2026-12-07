@@ -10,11 +10,13 @@ import { handleTaskView } from './viewHandlers';
 interface TaskViewResultsProps {
   task: TaskViewModel;
   taskConfig: TaskConfig[];
+  encounterUuids?: string[];
 }
 
 const TaskViewResults: React.FC<TaskViewResultsProps> = ({
   task,
   taskConfig,
+  encounterUuids,
 }) => {
   const { userPrivileges } = useUserPrivilege();
   const { t } = useTranslation();
@@ -54,8 +56,12 @@ const TaskViewResults: React.FC<TaskViewResultsProps> = ({
           {t(view.label)}
         </Link>
         {selectedView &&
-          handleTaskView(selectedView, task, patientUuid ?? '', () =>
-            setSelectedView(null),
+          handleTaskView(
+            selectedView,
+            task,
+            patientUuid ?? '',
+            () => setSelectedView(null),
+            encounterUuids,
           )}
       </>
     );
@@ -82,8 +88,12 @@ const TaskViewResults: React.FC<TaskViewResultsProps> = ({
         ))}
       </OverflowMenu>
       {selectedView &&
-        handleTaskView(selectedView, task, patientUuid ?? '', () =>
-          setSelectedView(null),
+        handleTaskView(
+          selectedView,
+          task,
+          patientUuid ?? '',
+          () => setSelectedView(null),
+          encounterUuids,
         )}
     </>
   );
