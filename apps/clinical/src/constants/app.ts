@@ -1,4 +1,4 @@
-import { OPENMRS_REST_V1, OPENMRS_FHIR_R4 } from '@bahmni/services';
+import { OPENMRS_REST_V1, OPENMRS_FHIR_R4, TaskStatus } from '@bahmni/services';
 
 export const BAHMNI_CLINICAL_PATH = '/bahmni/clinical/';
 export const ENCOUNTER_CONCEPTS_URL =
@@ -22,6 +22,14 @@ export const CLINICAL_V2_CONFIG_BASE_URL =
   '/bahmni_config/openmrs/apps/clinical/v2';
 
 export const CDSS_SERVER_CONFIG_URL = `${CLINICAL_V2_CONFIG_BASE_URL}/cdss-servers.json`;
+
+export const CANCEL_ORDER_INPUT_CONTROL_KEY = 'cancelOrder';
+
+export const INITIATED_TASK_STATUSES: readonly string[] = [
+  TaskStatus.InProgress,
+  TaskStatus.OnHold,
+  TaskStatus.Completed,
+];
 
 export const STOP_REASON_VALUESET_TITLE = 'Stopped Order Reason';
 export const STOP_REASON_VALUESET_URL =
