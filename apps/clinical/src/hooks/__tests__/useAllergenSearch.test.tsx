@@ -12,6 +12,7 @@ import useAllergenSearch from '../useAllergenSearch';
 // Mock hooks
 jest.mock('../../providers/clinicalConfig');
 jest.mock('@bahmni/services', () => ({
+  TaskStatus: jest.requireActual('@bahmni/services').TaskStatus,
   fetchAndFormatAllergenConcepts: jest.fn(),
   fetchReactionConcepts: jest.fn(),
   getFormattedError: jest.fn(),

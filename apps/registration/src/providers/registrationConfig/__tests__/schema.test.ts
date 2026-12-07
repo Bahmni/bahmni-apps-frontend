@@ -1,11 +1,11 @@
-import Ajv from 'ajv';
+import Ajv2019 from 'ajv/dist/2019';
 import schema from '../schema.json';
 
 // Mirrors how getConfig() in @bahmni/services validates the registration
 // config at load time. strict is off only to keep the pre-existing
 // strictTypes warnings for the extensions block out of the test output; it does
 // not change what validates.
-const validate = new Ajv({ strict: false }).compile(schema);
+const validate = new Ajv2019({ strict: false }).compile(schema);
 
 const printOption = (overrides: Record<string, unknown> = {}) => ({
   translationKey: 'REGISTRATION_PRINT_REGISTRATION_CARD',

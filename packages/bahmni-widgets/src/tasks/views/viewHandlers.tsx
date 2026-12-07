@@ -8,6 +8,7 @@ export const handleTaskView = (
   task: TaskViewModel,
   patientUuid: string,
   onClose: () => void,
+  encounterUuids?: string[],
 ): React.ReactNode => {
   if (view.type === TaskViewType.VIEW_FORM) {
     return (
@@ -17,6 +18,7 @@ export const handleTaskView = (
         view={view}
         patientUuid={patientUuid}
         onClose={onClose}
+        encounterUuids={encounterUuids}
       />
     );
   }
