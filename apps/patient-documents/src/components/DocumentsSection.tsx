@@ -2,7 +2,6 @@ import {
   Accordion,
   AccordionItem,
   Button,
-  Icon,
   SkeletonPlaceholder,
 } from '@bahmni/design-system';
 import {
@@ -22,6 +21,7 @@ import {
   useNotification,
 } from '@bahmni/widgets';
 import type { DocumentEntry } from '@bahmni/widgets';
+import { Document as DocumentIcon } from '@carbon/icons-react';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useQuery } from '@tanstack/react-query';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -108,10 +108,10 @@ const renderVisitTitle = (
   hasDocumentsLabel: string,
 ) => (
   <span className={styles.visitTitle}>
-    {visitLabel}
+    <span>{visitLabel}</span>
     {hasDocuments && (
-      <span title={hasDocumentsLabel}>
-        <Icon id={iconId} name="fa-file-lines" ariaLabel={hasDocumentsLabel} />
+      <span className={styles.documentsIcon} title={hasDocumentsLabel}>
+        <DocumentIcon id={iconId} size={20} aria-label={hasDocumentsLabel} />
       </span>
     )}
   </span>
