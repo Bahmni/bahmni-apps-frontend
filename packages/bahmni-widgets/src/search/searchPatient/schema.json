@@ -15,6 +15,14 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["translationKey", "fields"],
+        "if": {
+          "required": ["type"],
+          "properties": { "type": { "const": "appointment" } }
+        },
+        "then": true,
+        "else": {
+          "not": { "required": ["actions"] }
+        },
         "properties": {
           "translationKey": {
             "type": "string",

@@ -577,17 +577,23 @@ describe('SearchPatient', () => {
     });
   });
 
-  it('should notify that no search config was found when searchFields is empty', async () => {
-    renderSearchPatient({ searchFields: [] });
+  it.each<[string, SearchPatientConfig]>([
+    ['empty', { searchFields: [] }],
+    ['omitted', { patientDetailUrl: '/patient/{{patientUuid}}' }],
+  ])(
+    'should notify that no search config was found when searchFields is %s',
+    async (_, config) => {
+      renderSearchPatient(config);
 
-    await waitFor(() => {
-      expect(mockAddNotification).toHaveBeenCalledWith({
-        title: 'CONFIG_ERROR_NOT_FOUND',
-        message: 'PATIENT_SEARCH_NO_CONFIG_FOUND',
-        type: 'error',
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalledWith({
+          title: 'CONFIG_ERROR_NOT_FOUND',
+          message: 'PATIENT_SEARCH_NO_CONFIG_FOUND',
+          type: 'error',
+        });
       });
-    });
-  });
+    },
+  );
 
   it('should preserve configured order when appointment and patient attribute fields are mixed', async () => {
     const mixedConfig: SearchPatientConfig = {
