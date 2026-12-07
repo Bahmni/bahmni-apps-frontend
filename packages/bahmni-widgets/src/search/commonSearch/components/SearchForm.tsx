@@ -13,9 +13,9 @@ import {
 } from '../utils';
 import CriterionRowComponent from './CriterionRow';
 
-interface SearchFormProps {
+export interface SearchFormProps {
   config: SearchContextConfig[];
-  location: UserLocation;
+  location?: UserLocation;
   onSearch: (
     rows: CriterionRow[],
     context: SearchContextConfig,
@@ -93,6 +93,10 @@ const SearchForm = ({
     setRows((prev) => reconcile(prev.filter((r) => r.rowId !== rowId)));
   };
 
+  if (activeContext.locationAware && !location) {
+    throw new Error('Unable to fetch location for search');
+  }
+
   const availableCriteria = criteriaAvailableToAdd(
     activeContext.criteria,
     rows,
@@ -128,7 +132,7 @@ const SearchForm = ({
           onChange={handleContextChange}
         />
       </div>
-      {activeContext.locationAware && (
+      {activeContext.locationAware && location && (
         <div className={styles.dropdownCol}>
           <Dropdown
             id="location-selector"

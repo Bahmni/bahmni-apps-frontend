@@ -9,19 +9,23 @@ import jsonata from 'jsonata';
 import {
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react';
-import { useUserPrivilege } from '../../../userPrivileges/useUserPrivilege';
+import { UserPrivilegeContext } from '../../../userPrivileges/UserPrivilegeContext';
 import { resolveNavigationURL } from '../../../utils/urlUtils';
-import { ActionConfig, CursorDirection, ResultFieldConfig } from '../models';
+import {
+  ActionConfig,
+  CursorDirection,
+  ResultFieldConfig,
+  SearchContextConfig,
+} from '../models';
 import styles from '../styles/CommonSearchWidget.module.scss';
 import { needsDisplayKey, resultTransforms } from '../utils';
 
 interface ResultsTablePagination {
-  batchSize: number;
-  pageSize: number;
   currentSet: number;
   searchId: string;
   hasNextSet: boolean;
@@ -29,12 +33,17 @@ interface ResultsTablePagination {
   onSetChange: (direction: CursorDirection) => void;
 }
 
-interface ResultsTableProps {
-  resultFields: ResultFieldConfig[];
+export type ResultsTableConfig = Pick<
+  SearchContextConfig,
+  'resultFields' | 'actions' | 'pageSize' | 'batchSize' | 'rowSelectMode'
+>;
+
+export interface ResultsTableProps {
+  config: ResultsTableConfig;
   results: unknown[];
-  actions?: ActionConfig[];
   cursorPagination?: ResultsTablePagination;
   totalCount?: number;
+  onRowSelect?: (rows: Record<string, unknown>[]) => void;
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
@@ -102,14 +111,16 @@ const evaluateRows = async (
 };
 
 const ResultsTable = ({
-  resultFields,
+  config,
   results,
-  actions,
   cursorPagination,
   totalCount,
+  onRowSelect,
 }: ResultsTableProps) => {
+  const { resultFields, actions, pageSize, batchSize, rowSelectMode } = config;
   const { t } = useTranslation();
-  const { userPrivileges } = useUserPrivilege();
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
 
@@ -208,10 +219,7 @@ const ResultsTable = ({
 
   const startPage = cursorPagination
     ? cursorPagination.currentSet *
-        Math.max(
-          Math.ceil(cursorPagination.batchSize / cursorPagination.pageSize),
-          1,
-        ) +
+        Math.max(Math.ceil(batchSize / pageSize), 1) +
       1
     : undefined;
 
@@ -230,6 +238,8 @@ const ResultsTable = ({
       }
       columns={columns}
       rows={rows}
+      rowSelectMode={rowSelectMode}
+      onRowSelectionChange={onRowSelect}
       renderCell={renderCell}
       errorStateMessage={errorStateMessage}
       emptyStateMessage={t('COMMON_SEARCH_NO_RESULTS')}
@@ -237,7 +247,7 @@ const ResultsTable = ({
       pagination={
         cursorPagination && {
           mode: 'cursor',
-          pageSize: cursorPagination.pageSize,
+          pageSize,
           startPage,
           hasNext: cursorPagination.hasNextSet,
           hasPrevious: cursorPagination.hasPreviousSet,
