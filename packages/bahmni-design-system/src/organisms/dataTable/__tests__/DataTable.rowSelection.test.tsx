@@ -113,6 +113,38 @@ describe('DataTable row selection', () => {
     });
   });
 
+  describe('with expandable rows', () => {
+    const renderExpandable = () =>
+      renderTable({
+        rowSelectMode: 'single',
+        renderExpandedContent: (row: Client) => (
+          <tr>
+            <td>Details for {row.name}</td>
+          </tr>
+        ),
+        shouldRowBeExpandable: (row: Client) => row.id !== '2',
+      });
+
+    it('highlights a selected expandable row', async () => {
+      renderExpandable();
+      const row = screen.getByTestId('table-row-1');
+      expect(row).not.toHaveClass('selectedRow');
+
+      await userEvent.click(screen.getAllByRole('radio')[0]);
+
+      expect(row).toHaveClass('selectedRow');
+      expect(screen.getByTestId('table-row-3')).not.toHaveClass('selectedRow');
+    });
+
+    it('highlights a selected non-expandable row in an expandable table', async () => {
+      renderExpandable();
+
+      await userEvent.click(screen.getAllByRole('radio')[1]);
+
+      expect(screen.getByTestId('table-row-2')).toHaveClass('selectedRow');
+    });
+  });
+
   it('keeps the filter row aligned with the selection column', async () => {
     const filterable: DataTableColumn<Client>[] = [
       { key: 'name', header: 'Name', enableFiltering: true },

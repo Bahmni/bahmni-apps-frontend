@@ -114,6 +114,7 @@ export const DataTable = <T extends { id: string }>({
           )}
         </DataTableHeaderRow>
         <DataTableBody
+          dataTestId={dataTestId}
           table={table}
           columns={columns}
           emptyStateMessage={emptyStateMessage}

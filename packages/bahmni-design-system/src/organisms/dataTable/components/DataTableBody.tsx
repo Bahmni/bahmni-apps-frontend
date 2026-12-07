@@ -18,6 +18,7 @@ interface DataTableBodyProps<T extends { id: string }> {
   rowSelectMode?: DataTableRowSelectMode;
   renderExpandedContent?: (row: T) => ReactNode;
   shouldRowBeExpandable?: (row: T) => boolean;
+  dataTestId?: string;
 }
 
 const renderRowCells = <T,>(row: Row<T>) =>
@@ -37,6 +38,7 @@ export const DataTableBody = <T extends { id: string }>({
   rowSelectMode,
   renderExpandedContent,
   shouldRowBeExpandable,
+  dataTestId,
 }: DataTableBodyProps<T>) => {
   const rows = table.getRowModel().rows;
   const expandable = !!renderExpandedContent;
@@ -78,8 +80,9 @@ export const DataTableBody = <T extends { id: string }>({
           <>
             {rowSelectMode && (
               <TableSelectRow
-                id={`${row.id}-select`}
-                name="data-table-select"
+                id={`${dataTestId}-${row.id}-select`}
+                className={styles.selectRow}
+                name={`${dataTestId}-${row.id}-select`}
                 radio={rowSelectMode === 'single'}
                 aria-label={`Select row ${row.id}`}
                 checked={row.getIsSelected()}
@@ -92,12 +95,16 @@ export const DataTableBody = <T extends { id: string }>({
           </>
         );
         const testId = `table-row-${row.original.id}`;
+        const selectedRowClassName = row.getIsSelected()
+          ? styles.selectedRow
+          : undefined;
 
         if (!expandable) {
           return (
             <TableRow
               key={row.id}
               data-testid={testId}
+              className={selectedRowClassName}
               isSelected={row.getIsSelected()}
             >
               {cells}
@@ -107,7 +114,12 @@ export const DataTableBody = <T extends { id: string }>({
 
         if (!isExpandable) {
           return (
-            <TableRow key={row.id} data-testid={testId} isSelected={row.getIsSelected()}>
+            <TableRow
+              key={row.id}
+              data-testid={testId}
+              className={selectedRowClassName}
+              isSelected={row.getIsSelected()}
+            >
               <TableCell key={`expand-spacer-${row.original.id}`} />
               {cells}
             </TableRow>
@@ -121,6 +133,8 @@ export const DataTableBody = <T extends { id: string }>({
                 isExpanded ? 'Collapse current row' : 'Expand current row'
               }
               isExpanded={isExpanded}
+              className={selectedRowClassName}
+              isSelected={row.getIsSelected()}
               onExpand={() => row.toggleExpanded()}
               data-testid={testId}
             >
