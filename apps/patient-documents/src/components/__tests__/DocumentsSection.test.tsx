@@ -329,6 +329,100 @@ describe('DocumentsSection', () => {
     expect(screen.getByDisplayValue('take twice daily')).toBeInTheDocument();
   });
 
+  describe('visit header documents icon', () => {
+    const iconLabel = 'Visit has documents';
+    const headingOf = (index: number) =>
+      document.querySelectorAll('.cds--accordion__heading')[index];
+
+    it('shows the icon with a tooltip and label only on a visit that has documents', () => {
+      renderSection();
+
+      const icons = screen.getAllByRole('img', { name: iconLabel });
+      expect(icons).toHaveLength(1);
+      expect(headingOf(0)).toContainElement(icons[0]);
+      expect(icons[0].parentElement).toHaveAttribute('title', iconLabel);
+      expect(headingOf(1)).not.toContainElement(icons[0]);
+      expect(headingOf(2)).not.toContainElement(icons[0]);
+    });
+
+    it('keeps the icon on the header when the visit is collapsed', () => {
+      renderSection();
+
+      fireEvent.click(headingOf(0));
+
+      expect(headingOf(0).getAttribute('aria-expanded')).toBe('false');
+      expect(headingOf(0)).toContainElement(
+        screen.getByRole('img', { name: iconLabel }),
+      );
+    });
+
+    it('shows no icon for a visit that only has unsaved files', () => {
+      renderSection();
+
+      fireEvent.click(screen.getAllByTestId('select-file')[1]);
+
+      expect(screen.getAllByRole('img', { name: iconLabel })).toHaveLength(1);
+      expect(headingOf(1)).not.toContainElement(
+        screen.getByRole('img', { name: iconLabel }),
+      );
+    });
+
+    it('shows the icon once the documents are saved and the list refreshes', async () => {
+      renderSection();
+      fireEvent.click(screen.getAllByTestId('select-file')[1]);
+      mockRefetch.mockImplementationOnce(async () => {
+        mockUseVisitDocuments.mockReturnValue({
+          visitGroups: [
+            visitGroups[0],
+            { ...visitGroups[1], documents: [imageDoc] },
+            visitGroups[2],
+          ],
+          isLoading: false,
+          refetch: mockRefetch,
+        });
+      });
+
+      fireEvent.click(screen.getByTestId('save-documents'));
+
+      await waitFor(() =>
+        expect(screen.getAllByRole('img', { name: iconLabel })).toHaveLength(2),
+      );
+      expect(headingOf(1)).toContainElement(
+        screen.getAllByRole('img', { name: iconLabel })[1],
+      );
+    });
+
+    it('gives every visit with documents its own distinct icon id', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: [
+          { ...visitGroups[0], documents: [imageDoc] },
+          { ...visitGroups[1], documents: [videoDoc] },
+          { ...visitGroups[2], documents: [pdfDoc] },
+        ],
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      const icons = screen.getAllByRole('img', { name: iconLabel });
+      expect(icons).toHaveLength(3);
+      expect(new Set(icons.map((icon) => icon.id)).size).toBe(3);
+    });
+
+    it('shows no icon on any header when no visit has documents', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: visitGroups.map((group) => ({ ...group, documents: [] })),
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      expect(screen.queryAllByRole('img', { name: iconLabel })).toHaveLength(0);
+    });
+  });
+
   it('shows one thumbnail per document and previews all its attachments on click', () => {
     mockUseVisitDocuments.mockReturnValue({
       visitGroups: [

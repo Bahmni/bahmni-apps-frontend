@@ -28,6 +28,21 @@
   padding: $spacing-05 $spacing-06;
 }
 
+// Fills the accordion heading's title slot (inline-size: 100% in Carbon's own styles) so the
+// documents icon can be pushed to the far end of the header, away from the visit label.
+.visitTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  gap: $spacing-03;
+}
+
+.documentsIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
 .loadError {
   @include type-style("body-compact-01");
   color: $text-secondary;
