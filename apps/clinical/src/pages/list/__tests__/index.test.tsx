@@ -6,6 +6,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { useClinicalConfig } from '../../../providers/clinicalConfig';
 import ClinicalList from '../index';
 import {
+  mockOrderedSearchExtensions,
   mockOtherExtension,
   mockPrivilegedSearchExtension,
   mockSearchExtension,
@@ -15,8 +16,15 @@ expect.extend(toHaveNoViolations);
 
 jest.mock('../constants', () => ({
   EXTENSION_HANDLERS: {
-    'org.bahmni.clinical.v2.search': () => (
-      <div data-testid="mock-search-handler-test-id" />
+    'org.bahmni.clinical.v2.search': ({
+      extensions,
+    }: {
+      extensions: { id: string }[];
+    }) => (
+      <div
+        data-testid="mock-search-handler-test-id"
+        data-extension-ids={extensions.map((e) => e.id).join(',')}
+      />
     ),
   },
 }));
@@ -139,6 +147,20 @@ describe('ClinicalList', () => {
       ).toBeInTheDocument();
     },
   );
+
+  it('passes extensions to the handler sorted by order, unordered ones last', async () => {
+    mockUseClinicalConfig.mockReturnValue({
+      clinicalConfig: { extensions: mockOrderedSearchExtensions } as any,
+      isLoading: false,
+      error: null,
+    });
+    renderPage();
+    const handler = await screen.findByTestId('mock-search-handler-test-id');
+    expect(handler).toHaveAttribute(
+      'data-extension-ids',
+      'ext-order-1,ext-order-2,ext-order-3,ext-no-order',
+    );
+  });
 
   describe('Accessibility', () => {
     it('has no accessibility violations', async () => {

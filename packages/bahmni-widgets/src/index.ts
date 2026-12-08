@@ -109,6 +109,7 @@ export {
   type SearchWidget,
   type SearchWidgetProps,
   CommonSearchWidget,
+  ApiListWidget,
 } from './search';
 
 // Widget Registry

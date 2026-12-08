@@ -18,6 +18,11 @@ import { resolveNavigationURL } from '../../../utils/urlUtils';
 import { ActionConfig, CursorDirection, ResultFieldConfig } from '../models';
 import styles from '../styles/CommonSearchWidget.module.scss';
 import { needsDisplayKey, resultTransforms } from '../utils';
+import PhotoCell from './PhotoCell';
+
+// In an auto-width table spare space is shared by content size, so a photo
+// column asks for the least width it needs instead of a fixed size.
+const SHRINK_TO_CONTENT_WIDTH = '1%';
 
 interface ResultsTablePagination {
   batchSize: number;
@@ -35,6 +40,10 @@ interface ResultsTableProps {
   actions?: ActionConfig[];
   cursorPagination?: ResultsTablePagination;
   totalCount?: number;
+  id?: string;
+  title?: string;
+  emptyStateMessage?: string;
+  pageSize?: number;
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
@@ -107,6 +116,10 @@ const ResultsTable = ({
   actions,
   cursorPagination,
   totalCount,
+  id = 'common-search-results-table',
+  title,
+  emptyStateMessage,
+  pageSize,
 }: ResultsTableProps) => {
   const { t } = useTranslation();
   const { userPrivileges } = useUserPrivilege();
@@ -175,6 +188,10 @@ const ResultsTable = ({
 
       const field = resolvedFields.find((rf) => rf.id === columnId)?.field;
 
+      if (field?.type === 'image') {
+        return <PhotoCell key={cellValue} src={cellValue} />;
+      }
+
       const isNavigable =
         field?.action && href && allowedActions.has(field.action);
 
@@ -202,6 +219,7 @@ const ResultsTable = ({
           : field.sortOrder,
         enableFiltering: !!field.filterType,
         filterType: field.filterType,
+        width: field.type === 'image' ? SHRINK_TO_CONTENT_WIDTH : undefined,
       })),
     [resolvedFields],
   );
@@ -218,34 +236,39 @@ const ResultsTable = ({
   return (
     <DataTable
       key={cursorPagination?.searchId}
-      id="common-search-results-table"
-      dataTestId="common-search-results-table"
-      ariaLabel="common-search-results-table-aria-label"
+      id={id}
+      dataTestId={id}
+      ariaLabel={`${id}-aria-label`}
       title={
-        totalCount === undefined
+        title ??
+        (totalCount === undefined
           ? t('COMMON_SEARCH_RESULTS_TABLE_TITLE')
           : t('COMMON_SEARCH_RESULTS_TABLE_TITLE_WITH_COUNT', {
               total: totalCount,
-            })
+            }))
       }
       columns={columns}
       rows={rows}
       renderCell={renderCell}
       errorStateMessage={errorStateMessage}
-      emptyStateMessage={t('COMMON_SEARCH_NO_RESULTS')}
+      emptyStateMessage={emptyStateMessage ?? t('COMMON_SEARCH_NO_RESULTS')}
       className={styles.dataTable}
       pagination={
-        cursorPagination && {
-          mode: 'cursor',
-          pageSize: cursorPagination.pageSize,
-          startPage,
-          hasNext: cursorPagination.hasNextSet,
-          hasPrevious: cursorPagination.hasPreviousSet,
-          onSetChange: (direction, table) =>
-            navigateSet(direction, table, cursorPagination.onSetChange),
-          previousLabel: t('COMMON_SEARCH_PREVIOUS_SET'),
-          nextLabel: t('COMMON_SEARCH_NEXT_SET'),
-        }
+        cursorPagination
+          ? {
+              mode: 'cursor',
+              pageSize: cursorPagination.pageSize,
+              startPage,
+              hasNext: cursorPagination.hasNextSet,
+              hasPrevious: cursorPagination.hasPreviousSet,
+              onSetChange: (direction, table) =>
+                navigateSet(direction, table, cursorPagination.onSetChange),
+              previousLabel: t('COMMON_SEARCH_PREVIOUS_SET'),
+              nextLabel: t('COMMON_SEARCH_NEXT_SET'),
+            }
+          : pageSize
+            ? { mode: 'default', pageSize }
+            : undefined
       }
     />
   );

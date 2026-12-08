@@ -300,6 +300,7 @@
           "extensionPointId": { "type": "string" },
           "translationKey": { "type": "string" },
           "icon": { "type": "string" },
+          "order": { "type": "number" },
           "requiredPrivileges": {
             "type": "array",
             "items": { "type": "string" }

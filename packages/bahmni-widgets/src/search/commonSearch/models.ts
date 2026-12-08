@@ -112,6 +112,7 @@ export interface ResultFieldConfig {
   filterType?: ResultFieldFilterType;
   action?: string;
   transform?: string;
+  type?: 'name' | 'image';
 }
 
 export interface SearchContextConfig {

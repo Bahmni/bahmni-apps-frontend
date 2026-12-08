@@ -485,7 +485,7 @@ export const reconcileAdditionalCriteriaErrors = (
   });
 
 export const validateConfigForActions = (
-  contexts: SearchContextConfig[],
+  contexts: Pick<SearchContextConfig, 'resultFields' | 'actions'>[],
 ): string | null => {
   for (const context of contexts) {
     const hasActionReferences = context.resultFields.some((f) => f.action);

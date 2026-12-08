@@ -1,5 +1,11 @@
 import { generateUUID, useTranslation } from '@bahmni/services';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import jsonata from 'jsonata';
@@ -54,6 +60,10 @@ const renderTable = async (
     actions?: ActionConfig[];
     totalCount?: number;
     cursorPagination?: typeof cursorPagination;
+    id?: string;
+    title?: string;
+    emptyStateMessage?: string;
+    pageSize?: number;
   }> = {},
 ) => {
   const result = render(
@@ -547,6 +557,137 @@ describe('ResultsTable', () => {
       expect(
         screen.getByText('COMMON_SEARCH_RESULTS_TABLE_TITLE_WITH_COUNT'),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('Overrides used by list widgets', () => {
+    const manyResults = Array.from({ length: 5 }, (_, index) => ({
+      id: String(index),
+    }));
+
+    it('shows the default title and empty message when no overrides are given', async () => {
+      await renderTable({ results: [] });
+      expect(
+        screen.getByText('COMMON_SEARCH_RESULTS_TABLE_TITLE'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('COMMON_SEARCH_NO_RESULTS')).toBeInTheDocument();
+    });
+
+    it('uses the given empty state message instead of the common search one', async () => {
+      await renderTable({ results: [], emptyStateMessage: 'NO_PATIENTS' });
+      expect(screen.getByText('NO_PATIENTS')).toBeInTheDocument();
+      expect(
+        screen.queryByText('COMMON_SEARCH_NO_RESULTS'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides the title when an empty title is given', async () => {
+      await renderTable({ title: '' });
+      expect(
+        screen.queryByText('COMMON_SEARCH_RESULTS_TABLE_TITLE'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('uses the given id for the table and its test id', async () => {
+      await renderTable({ id: 'api-list-results-table' });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('api-list-results-table'),
+        ).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByTestId('common-search-results-table'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('paginates the rows when a page size is given', async () => {
+      await renderTable({ results: manyResults, pageSize: 2 });
+      await waitFor(() => {
+        expect(screen.getByText(/Items per page/i)).toBeInTheDocument();
+      });
+    });
+
+    it('shows no pagination when neither a page size nor cursor pagination is given', async () => {
+      await renderTable({ results: manyResults });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('common-search-results-table'),
+        ).toBeInTheDocument();
+      });
+      expect(screen.queryByText(/Items per page/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Photo field', () => {
+    const photoFields: ResultFieldConfig[] = [
+      {
+        translationKey: 'PATIENT_QUEUE_COLUMN_IMAGE',
+        expression: 'photo',
+        type: 'image',
+      },
+    ];
+    const photoUrl = '/openmrs/ws/rest/v1/patientImage?patientUuid=abc';
+
+    const renderPhoto = async (value: unknown) => {
+      mockJsonata.mockReturnValue({
+        evaluate: jest.fn().mockResolvedValue(value),
+      });
+      await renderTable({
+        resultFields: photoFields,
+        results: [{ id: '1', photo: value }],
+      });
+    };
+
+    it('shows the value as an image', async () => {
+      await renderPhoto(photoUrl);
+      const image = await screen.findByTestId('photo-image');
+      expect(image).toHaveAttribute('src', photoUrl);
+      expect(image).toHaveAttribute('alt', '');
+      expect(image).toHaveAttribute('loading', 'lazy');
+    });
+
+    it('shows a placeholder when there is no value', async () => {
+      await renderPhoto('');
+      expect(
+        await screen.findByTestId('photo-placeholder'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('photo-image')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the placeholder when the image cannot be loaded', async () => {
+      await renderPhoto(photoUrl);
+      fireEvent.error(await screen.findByTestId('photo-image'));
+      expect(
+        await screen.findByTestId('photo-placeholder'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('photo-image')).not.toBeInTheDocument();
+    });
+
+    it('asks the photo column for the least width it needs', async () => {
+      await renderPhoto(photoUrl);
+      await screen.findByTestId('photo-image');
+      const headers = screen.getAllByRole('columnheader');
+      expect(headers).toHaveLength(1);
+      expect(headers[0]).toHaveStyle({ width: '1%' });
+    });
+
+    it('does not wrap the photo in a link', async () => {
+      mockJsonata.mockReturnValue({
+        evaluate: jest.fn().mockResolvedValue(photoUrl),
+      });
+      await renderTable({
+        resultFields: [{ ...photoFields[0], action: 'openPatient' }],
+        actions: [
+          {
+            key: 'openPatient',
+            type: 'navigate',
+            navigationURL: '/clinical/{id}',
+          },
+        ],
+        results: [{ id: '1', photo: photoUrl }],
+      });
+      expect(await screen.findByTestId('photo-image')).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
   });
 });
