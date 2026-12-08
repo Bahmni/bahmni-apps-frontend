@@ -4,6 +4,8 @@ import type { ButtonProps } from '../../atoms/button';
 
 export type DataTableInstance<T> = Table<T>;
 
+export type DataTableRowSelectMode = 'single' | 'multi';
+
 export type FilterType = 'text' | 'select' | 'dateRange' | 'numeric';
 
 export interface DataTableFilterOption {
@@ -93,4 +95,6 @@ export interface DataTableProps<T extends { id: string }> {
   title?: string;
   description?: string;
   actionButtons?: DataTableActionButton[];
+  rowSelectMode?: DataTableRowSelectMode;
+  onRowSelectionChange?: (rows: T[]) => void;
 }
