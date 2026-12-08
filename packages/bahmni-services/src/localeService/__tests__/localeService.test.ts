@@ -18,6 +18,16 @@ const NAMES = {
   ],
 };
 
+// The api client rethrows with the axios error as `cause` when a request opts
+// out of the 401 redirect, which is how a failed /session reaches the service.
+const clientError = (status: number) =>
+  new Error('client message', {
+    cause: { isAxiosError: true, response: { status } },
+  });
+
+const clientErrorWithCode = (code: string) =>
+  new Error('client message', { cause: { isAxiosError: true, code } });
+
 const mockResponses = (session: unknown, names: unknown) => {
   (get as jest.Mock).mockImplementation((url: string) => {
     const body = url === SESSION_URL ? session : names;
@@ -138,9 +148,63 @@ describe('localeService', () => {
     ]);
   });
 
+  it.each([
+    ['x/../../foo'],
+    ['en?x=1'],
+    ['en.json#'],
+    ['e'],
+    ['english-language'],
+    ['en_'],
+  ])(
+    'should drop the code %j, which is not shaped like a locale',
+    async (code) => {
+      mockResponses({ allowedLocales: ['en', code, 'fr'] }, NAMES);
+
+      await expect(getAvailableLocales()).resolves.toEqual([
+        { code: 'en', nativeName: 'English' },
+        { code: 'fr', nativeName: 'Français' },
+      ]);
+    },
+  );
+
+  it('should keep regional codes of the usual shapes', async () => {
+    mockResponses(
+      { allowedLocales: ['zh', 'pt-BR', 'zh-Hans-CN'] },
+      { locales: [{ code: 'zh', nativeName: '中文' }] },
+    );
+
+    await expect(getAvailableLocales()).resolves.toEqual([
+      { code: 'zh', nativeName: '中文' },
+      { code: 'pt_BR', nativeName: 'pt_BR' },
+      { code: 'zh_Hans_CN', nativeName: 'zh_Hans_CN' },
+    ]);
+  });
+
+  it('should ignore a names entry whose code is not shaped like a locale', async () => {
+    mockResponses(
+      { allowedLocales: ['en', 'fr'] },
+      {
+        locales: [
+          { code: 'x/../../foo', nativeName: 'Bad' },
+          { code: 'en', nativeName: 'English' },
+          { code: 'fr', nativeName: 'Français' },
+        ],
+      },
+    );
+
+    await expect(getAvailableLocales()).resolves.toEqual([
+      { code: 'en', nativeName: 'English' },
+      { code: 'fr', nativeName: 'Français' },
+    ]);
+  });
+
   describe('fallback to English only', () => {
     it.each([
       ['an HTML page instead of the session', '<html>login</html>'],
+      [
+        'only allowedLocales that are not locale codes',
+        { allowedLocales: ['x/../../foo', 'en?x=1'] },
+      ],
       ['a session without allowedLocales', { authenticated: false }],
       ['allowedLocales that is not an array', { allowedLocales: 'en, fr' }],
       ['an empty allowedLocales', { allowedLocales: [] }],
@@ -177,7 +241,7 @@ describe('localeService', () => {
         url === SESSION_URL
           ? (get as jest.Mock).mock.calls.filter(([u]) => u === SESSION_URL)
               .length === 1
-            ? Promise.reject(new Error('401'))
+            ? Promise.reject(clientError(401))
             : Promise.resolve({ allowedLocales: ['en', 'fr'] })
           : Promise.resolve(NAMES),
       );
@@ -189,13 +253,27 @@ describe('localeService', () => {
     });
 
     it('should not retry the session more than once', async () => {
-      mockResponses(new Error('Network Error'), NAMES);
+      mockResponses(clientError(401), NAMES);
 
-      await getAvailableLocales();
+      await expect(getAvailableLocales()).resolves.toEqual(ENGLISH_ONLY);
 
       expect(
         (get as jest.Mock).mock.calls.filter(([url]) => url === SESSION_URL),
       ).toHaveLength(2);
+    });
+
+    it.each([
+      ['a network error', new Error('Network Error')],
+      ['a timeout', clientErrorWithCode('ECONNABORTED')],
+      ['a server error', clientError(500)],
+    ])('should not retry the session after %s', async (_, error) => {
+      mockResponses(error, NAMES);
+
+      await expect(getAvailableLocales()).resolves.toEqual(ENGLISH_ONLY);
+
+      expect(
+        (get as jest.Mock).mock.calls.filter(([url]) => url === SESSION_URL),
+      ).toHaveLength(1);
     });
 
     it('should resolve to English when the names file request fails', async () => {

@@ -1,6 +1,8 @@
 import {
   login,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  saveUserDefaultLocale,
+  useTranslation,
   type LoginCredentials,
 } from '@bahmni/services';
 import { useMutation } from '@tanstack/react-query';
@@ -15,11 +17,16 @@ export type LoginError = 'invalidCredentials' | 'generic';
  */
 export const useLogin = () => {
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
   const [failedAttempts, setFailedAttempts] = useState(0);
   const mutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
-    // Replace, so Back from the dashboard does not return to the login page.
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => {
+      // In the background: a slow or failed save must not hold up the login.
+      saveUserDefaultLocale(i18n.language).catch(() => undefined);
+      // Replace, so Back from the dashboard does not return to the login page.
+      navigate('/', { replace: true });
+    },
     onError: () => setFailedAttempts((count) => count + 1),
   });
 

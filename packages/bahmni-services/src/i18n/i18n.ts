@@ -4,6 +4,23 @@ import { initReactI18next } from 'react-i18next';
 import { LOCALE_STORAGE_KEY } from './constants';
 import { getTranslations, getUserPreferredLocale } from './translationService';
 
+// Keeps <html lang> in step with the active language, as screen readers pick
+// their pronunciation from it. Locale codes use an underscore (pt_BR), language
+// tags a hyphen.
+const setDocumentLanguage = (language: string) => {
+  document.documentElement.lang = language.replace(/_/g, '-');
+};
+
+const addTranslationBundles = (
+  translations: Record<string, Record<string, Record<string, string>>>,
+) => {
+  Object.entries(translations).forEach(([lang, namespaces]) => {
+    Object.entries(namespaces).forEach(([ns, resources]) => {
+      i18n.addResourceBundle(lang, ns, resources, true, true);
+    });
+  });
+};
+
 /**
  * Initialize i18n with pre-loaded translations for a specific namespace
  * This function should be called before rendering the app
@@ -17,16 +34,13 @@ export const initI18n = async (namespace: string) => {
 
   if (i18n.isInitialized) {
     // Add namespace without reinitializing to preserve existing namespaces
-    Object.entries(translations).forEach(([lang, namespaces]) => {
-      Object.entries(namespaces).forEach(([ns, resources]) => {
-        i18n.addResourceBundle(lang, ns, resources, true, true);
-      });
-    });
+    addTranslationBundles(translations);
 
     i18n.options.defaultNS = namespace;
     i18n.options.fallbackNS = Object.keys(i18n.store.data[i18n.language] ?? {});
   } else {
     // First initialization
+    i18n.on('languageChanged', setDocumentLanguage);
     await i18n
       .use(LanguageDetector)
       .use(initReactI18next)
@@ -69,13 +83,7 @@ export const changeAppLanguage = async (code: string): Promise<void> => {
   const bundles = await Promise.all(
     [...namespaces].map((ns) => getTranslations(code, ns)),
   );
-  bundles.forEach((translations) =>
-    Object.entries(translations).forEach(([lang, byNamespace]) =>
-      Object.entries(byNamespace).forEach(([ns, resources]) =>
-        i18n.addResourceBundle(lang, ns, resources, true, true),
-      ),
-    ),
-  );
+  bundles.forEach(addTranslationBundles);
 
   await i18n.changeLanguage(code);
 };

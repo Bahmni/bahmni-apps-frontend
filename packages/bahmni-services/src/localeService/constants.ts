@@ -3,5 +3,4 @@
 export const LOCALE_LANGUAGES_URL =
   '/bahmni_config/openmrs/apps/home/v2/locale_languages.json';
 
-export const DEFAULT_LOCALE_CODE = 'en';
 export const DEFAULT_LOCALE_NAME = 'English';

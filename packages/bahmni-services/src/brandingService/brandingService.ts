@@ -1,4 +1,5 @@
 import { get } from '../api';
+import { isRecord } from '../utils';
 import { WHITE_LABEL_URL } from './constants';
 import { LoginBranding } from './models';
 
@@ -10,9 +11,6 @@ const getDefaultBranding = (): LoginBranding => ({
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toNonEmptyString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;

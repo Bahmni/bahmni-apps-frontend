@@ -20,6 +20,7 @@ import {
   getAllowedDomains,
   getAvailableLocations,
   saveUserLocation,
+  saveUserDefaultLocale,
   updateSessionLocation,
   encodeSearchCriteria,
   decodeSearchCriteria,
@@ -420,6 +421,54 @@ describe('saveUserLocation', () => {
         loginLocation: 'loc-uuid-456',
       },
     });
+  });
+});
+
+describe('saveUserDefaultLocale', () => {
+  const mockUser = (userProperties: Record<string, string>) => {
+    (getCookieByName as jest.Mock).mockReturnValue('%22superman%22');
+    (get as jest.Mock).mockImplementation((url: string) =>
+      Promise.resolve(
+        url === USER_RESOURCE_URL('superman')
+          ? { results: [{ uuid: 'user-uuid-123', userProperties }] }
+          : { userProperties },
+      ),
+    );
+    (post as jest.Mock).mockResolvedValue({});
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (get as jest.Mock).mockReset();
+    (post as jest.Mock).mockReset();
+    (getCookieByName as jest.Mock).mockReset();
+  });
+
+  it('should save the locale next to the other user properties', async () => {
+    mockUser({ loginLocation: 'loc-uuid-456', defaultLocale: 'fr' });
+
+    await saveUserDefaultLocale('pt_BR');
+
+    expect(post).toHaveBeenCalledWith(SAVE_USER_LOCATION_URL('user-uuid-123'), {
+      userProperties: { loginLocation: 'loc-uuid-456', defaultLocale: 'pt_BR' },
+    });
+  });
+
+  it('should not write when the locale is already saved', async () => {
+    mockUser({ defaultLocale: 'es' });
+
+    await saveUserDefaultLocale('es');
+
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('should do nothing without a logged-in user', async () => {
+    (getCookieByName as jest.Mock).mockReturnValue(undefined);
+
+    await saveUserDefaultLocale('es');
+
+    expect(get).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
   });
 });
 

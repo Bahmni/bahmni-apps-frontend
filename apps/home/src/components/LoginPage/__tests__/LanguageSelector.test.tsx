@@ -23,7 +23,11 @@ const dropdown = () => screen.getByRole('combobox', { name: 'Language' });
 describe('LanguageSelector', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
-    (changeAppLanguage as jest.Mock).mockResolvedValue(undefined);
+    // The real function would fetch translation files; this keeps its effect on
+    // i18n.language, which the selector follows.
+    (changeAppLanguage as jest.Mock).mockImplementation((code: string) =>
+      i18n.changeLanguage(code),
+    );
     await act(async () => {
       await i18n.changeLanguage('en');
     });
@@ -62,6 +66,17 @@ describe('LanguageSelector', () => {
     );
   });
 
+  it('follows the app language when it changes after mounting', async () => {
+    render(<LanguageSelector locales={LOCALES} />);
+    expect(dropdown()).toHaveTextContent('English');
+
+    await act(async () => {
+      await i18n.changeLanguage('fr');
+    });
+
+    expect(dropdown()).toHaveTextContent('Français');
+  });
+
   it.each([
     ['en-US', 'English'],
     ['pt-BR', 'Português (Brasil)'],
@@ -74,19 +89,25 @@ describe('LanguageSelector', () => {
     expect(dropdown()).toHaveTextContent(name);
   });
 
-  it('shows nothing selected when the active language is not offered', async () => {
-    await act(async () => {
-      await i18n.changeLanguage('zh');
-    });
-    const user = userEvent.setup();
-    render(<LanguageSelector locales={LOCALES} />);
+  // pt is not pt_BR: only a regional variant of an offered language matches.
+  it.each([['zh'], ['pt']])(
+    'shows nothing selected when the active language %s is not offered',
+    async (lng) => {
+      await act(async () => {
+        await i18n.changeLanguage(lng);
+      });
+      const user = userEvent.setup();
+      render(<LanguageSelector locales={LOCALES} />);
 
-    expect(dropdown()).not.toHaveTextContent('English');
-    await user.click(dropdown());
-    expect(screen.queryAllByRole('option', { selected: true })).toHaveLength(0);
-  });
+      expect(dropdown()).not.toHaveTextContent('English');
+      await user.click(dropdown());
+      expect(screen.queryAllByRole('option', { selected: true })).toHaveLength(
+        0,
+      );
+    },
+  );
 
-  it('switches the app language to the code of the picked entry', async () => {
+  it('switches the app language to the code of the picked entry and shows it as selected', async () => {
     const user = userEvent.setup();
     render(<LanguageSelector locales={LOCALES} />);
 
@@ -97,6 +118,10 @@ describe('LanguageSelector', () => {
 
     expect(changeAppLanguage).toHaveBeenCalledTimes(1);
     expect(changeAppLanguage).toHaveBeenCalledWith('pt_BR');
+    expect(i18n.language).toBe('pt_BR');
+    await waitFor(() =>
+      expect(dropdown()).toHaveTextContent('Português (Brasil)'),
+    );
   });
 
   it('does nothing when the current language is picked again', async () => {
@@ -109,7 +134,7 @@ describe('LanguageSelector', () => {
     expect(changeAppLanguage).not.toHaveBeenCalled();
   });
 
-  it('is disabled while the switch is in flight', async () => {
+  it('is marked busy and ignores another pick while the switch is in flight', async () => {
     let finish: () => void = () => undefined;
     (changeAppLanguage as jest.Mock).mockReturnValue(
       new Promise<void>((resolve) => {
@@ -122,21 +147,63 @@ describe('LanguageSelector', () => {
     await user.click(dropdown());
     await user.click(screen.getByRole('option', { name: 'Français' }));
 
-    expect(dropdown()).toBeDisabled();
+    expect(screen.getByTestId('login-language-selector')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expect(dropdown()).toBeEnabled();
+
+    await user.click(dropdown());
+    await user.click(
+      screen.getByRole('option', { name: 'Português (Brasil)' }),
+    );
+
+    expect(changeAppLanguage).toHaveBeenCalledTimes(1);
+    expect(changeAppLanguage).toHaveBeenCalledWith('fr');
 
     await act(async () => finish());
-    await waitFor(() => expect(dropdown()).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByTestId('login-language-selector')).toHaveAttribute(
+        'aria-busy',
+        'false',
+      ),
+    );
   });
 
-  it('is usable again after a switch fails', async () => {
-    (changeAppLanguage as jest.Mock).mockRejectedValue(new Error('boom'));
+  it('keeps keyboard focus on the dropdown while the switch is in flight', async () => {
+    (changeAppLanguage as jest.Mock).mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<LanguageSelector locales={LOCALES} />);
+
+    dropdown().focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(changeAppLanguage).toHaveBeenCalledTimes(1);
+    expect(dropdown()).toHaveFocus();
+  });
+
+  it('accepts a new pick after a switch fails', async () => {
+    (changeAppLanguage as jest.Mock).mockRejectedValueOnce(new Error('boom'));
     const user = userEvent.setup();
     render(<LanguageSelector locales={LOCALES} />);
 
     await user.click(dropdown());
     await user.click(screen.getByRole('option', { name: 'Français' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('login-language-selector')).toHaveAttribute(
+        'aria-busy',
+        'false',
+      ),
+    );
 
-    await waitFor(() => expect(dropdown()).toBeEnabled());
+    await user.click(dropdown());
+    await user.click(
+      screen.getByRole('option', { name: 'Português (Brasil)' }),
+    );
+
+    expect(changeAppLanguage).toHaveBeenCalledTimes(2);
+    expect(changeAppLanguage).toHaveBeenLastCalledWith('pt_BR');
   });
 
   it('works with the English-only fallback', () => {

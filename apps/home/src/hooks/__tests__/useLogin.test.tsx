@@ -1,4 +1,8 @@
-import { login, LOGIN_INVALID_CREDENTIALS_ERROR_KEY } from '@bahmni/services';
+import {
+  login,
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  saveUserDefaultLocale,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
@@ -9,6 +13,7 @@ import { useLogin } from '../useLogin';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   login: jest.fn(),
+  saveUserDefaultLocale: jest.fn(),
 }));
 
 const credentials = { username: 'superman', password: 'Admin123' };
@@ -29,6 +34,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('useLogin', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (saveUserDefaultLocale as jest.Mock).mockResolvedValue(undefined);
   });
 
   it('has no error and is idle before a login is attempted', () => {
@@ -64,6 +70,30 @@ describe('useLogin', () => {
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
     );
+  });
+
+  it('saves the language it logged in with as the user default locale', async () => {
+    (login as jest.Mock).mockResolvedValue({ authenticated: true });
+    const { result } = renderHook(() => useLogin(), { wrapper });
+
+    act(() => result.current.login(credentials));
+
+    await waitFor(() =>
+      expect(saveUserDefaultLocale).toHaveBeenCalledWith('en'),
+    );
+  });
+
+  it('still goes to the dashboard when saving the locale fails', async () => {
+    (login as jest.Mock).mockResolvedValue({ authenticated: true });
+    (saveUserDefaultLocale as jest.Mock).mockRejectedValue(new Error('boom'));
+    const { result } = renderHook(() => useLogin(), { wrapper });
+
+    act(() => result.current.login(credentials));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
+    );
+    expect(result.current.error).toBeNull();
   });
 
   it('does not navigate when the login fails', async () => {

@@ -1,11 +1,10 @@
 import { get } from '../api';
 import { SESSION_REQUEST_TIMEOUT_MS } from '../authService/constants';
 import { SESSION_URL } from '../constants/app';
-import {
-  DEFAULT_LOCALE_CODE,
-  DEFAULT_LOCALE_NAME,
-  LOCALE_LANGUAGES_URL,
-} from './constants';
+import { getErrorKind } from '../errorHandling';
+import { DEFAULT_LOCALE } from '../i18n/constants';
+import { isRecord } from '../utils';
+import { DEFAULT_LOCALE_NAME, LOCALE_LANGUAGES_URL } from './constants';
 import { LocaleInfo } from './models';
 
 const REQUEST_OPTIONS = {
@@ -13,15 +12,17 @@ const REQUEST_OPTIONS = {
   timeout: SESSION_REQUEST_TIMEOUT_MS,
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 // OpenMRS writes regional locales as pt-BR, while translation files and
 // locale_languages.json use pt_BR.
 const normaliseCode = (code: string): string => code.trim().replace(/-/g, '_');
 
+// A code ends up in translation file URLs and localStorage, so anything that
+// is not shaped like a locale (en, pt_BR, zh_Hans_CN) is dropped.
+const LOCALE_CODE_PATTERN = /^[A-Za-z]{2,3}(_[A-Za-z0-9]{2,8})*$/;
+const isLocaleCode = (code: string): boolean => LOCALE_CODE_PATTERN.test(code);
+
 const getDefaultLocales = (): LocaleInfo[] => [
-  { code: DEFAULT_LOCALE_CODE, nativeName: DEFAULT_LOCALE_NAME },
+  { code: DEFAULT_LOCALE, nativeName: DEFAULT_LOCALE_NAME },
 ];
 
 // An expired JSESSIONID makes the first GET /session answer 401, but the
@@ -29,7 +30,10 @@ const getDefaultLocales = (): LocaleInfo[] => [
 const getSession = async (): Promise<unknown> => {
   try {
     return await get<unknown>(SESSION_URL, REQUEST_OPTIONS);
-  } catch {
+  } catch (error) {
+    if (getErrorKind(error) !== 'unauthorized') {
+      throw error;
+    }
     return get<unknown>(SESSION_URL, REQUEST_OPTIONS);
   }
 };
@@ -45,7 +49,7 @@ const fetchAllowedCodes = async (): Promise<string[]> => {
     const codes = session.allowedLocales
       .filter((code): code is string => typeof code === 'string')
       .map(normaliseCode)
-      .filter((code) => code !== '');
+      .filter(isLocaleCode);
     return [...new Set(codes)];
   } catch {
     return [];
@@ -67,7 +71,7 @@ const fetchNativeNames = async (): Promise<Map<string, string>> => {
       ) {
         const code = normaliseCode(entry.code);
         const nativeName = entry.nativeName.trim();
-        if (code !== '' && nativeName !== '' && !names.has(code)) {
+        if (isLocaleCode(code) && nativeName !== '' && !names.has(code)) {
           names.set(code, nativeName);
         }
       }

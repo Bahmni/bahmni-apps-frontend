@@ -10,6 +10,7 @@ import {
   setCookie,
   downloadBlob,
   isStringEmpty,
+  isRecord,
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,
@@ -25,6 +26,22 @@ import {
 } from '../utils';
 
 describe('common utility functions', () => {
+  describe('isRecord', () => {
+    it.each([[{}], [{ a: 1 }], [Object.create(null)]])(
+      'should accept the object %j',
+      (value) => {
+        expect(isRecord(value)).toBe(true);
+      },
+    );
+
+    it.each([[null], [undefined], [[]], [[1]], ['text'], [42], [true]])(
+      'should reject %j',
+      (value) => {
+        expect(isRecord(value)).toBe(false);
+      },
+    );
+  });
+
   const setupDocumentCookie = () => {
     const original = Object.getOwnPropertyDescriptor(document, 'cookie');
     beforeEach(() => {

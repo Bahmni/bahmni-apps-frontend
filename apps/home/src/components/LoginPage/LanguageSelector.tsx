@@ -44,7 +44,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   }: {
     selectedItem: LocaleInfo | null | undefined;
   }) => {
-    if (!selectedItem || selectedItem.code === i18n.language) {
+    if (isSwitching || !selectedItem || selectedItem.code === i18n.language) {
       return;
     }
     setIsSwitching(true);
@@ -58,7 +58,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   };
 
   return (
-    <div className={styles.selector} data-testid="login-language-selector">
+    <div
+      className={styles.selector}
+      aria-busy={isSwitching}
+      data-testid="login-language-selector"
+    >
       <Dropdown<LocaleInfo>
         id="login-language"
         type="inline"
@@ -76,7 +80,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         itemToString={(item) => item?.nativeName ?? ''}
         selectedItem={findCurrent(locales, i18n.language)}
         onChange={handleChange}
-        disabled={isSwitching}
         testId="login-language-dropdown"
       />
     </div>

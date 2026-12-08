@@ -271,6 +271,7 @@ export {
   getDefaultDateFormat,
   getAllowedDomains,
   saveUserLocation,
+  saveUserDefaultLocale,
   updateSessionLocation,
   encodeSearchCriteria,
   decodeSearchCriteria,
