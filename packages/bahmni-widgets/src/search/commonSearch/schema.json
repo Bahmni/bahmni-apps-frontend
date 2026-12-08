@@ -59,6 +59,11 @@
           "minimum": 1,
           "description": "Number of results fetched per API call"
         },
+        "rowSelectMode": {
+          "type": "string",
+          "enum": ["single", "multi"],
+          "description": "Optional. Adds a selection column to the results table: single shows radio buttons, multi shows checkboxes"
+        },
         "criteria": {
           "type": "array",
           "items": { "$ref": "#/definitions/criterionConfig" },
