@@ -115,6 +115,31 @@ describe('useLogin', () => {
     await waitFor(() => expect(result.current.error).toBe('generic'));
   });
 
+  it('counts each failed attempt, even when the error stays the same', async () => {
+    (login as jest.Mock).mockRejectedValue(
+      new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY),
+    );
+    const { result } = renderHook(() => useLogin(), { wrapper });
+    expect(result.current.failedAttempts).toBe(0);
+
+    act(() => result.current.login(credentials));
+    await waitFor(() => expect(result.current.failedAttempts).toBe(1));
+
+    act(() => result.current.login(credentials));
+    await waitFor(() => expect(result.current.failedAttempts).toBe(2));
+    expect(result.current.error).toBe('invalidCredentials');
+  });
+
+  it('does not count a successful login as a failed attempt', async () => {
+    (login as jest.Mock).mockResolvedValue({ authenticated: true });
+    const { result } = renderHook(() => useLogin(), { wrapper });
+
+    act(() => result.current.login(credentials));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(result.current.failedAttempts).toBe(0);
+  });
+
   it('clears the previous error when another attempt starts', async () => {
     (login as jest.Mock)
       .mockRejectedValueOnce(new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY))

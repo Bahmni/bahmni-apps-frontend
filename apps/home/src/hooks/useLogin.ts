@@ -4,6 +4,7 @@ import {
   type LoginCredentials,
 } from '@bahmni/services';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 export type LoginError = 'invalidCredentials' | 'generic';
@@ -14,10 +15,12 @@ export type LoginError = 'invalidCredentials' | 'generic';
  */
 export const useLogin = () => {
   const navigate = useNavigate();
+  const [failedAttempts, setFailedAttempts] = useState(0);
   const mutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
     // Replace, so Back from the dashboard does not return to the login page.
     onSuccess: () => navigate('/', { replace: true }),
+    onError: () => setFailedAttempts((count) => count + 1),
   });
 
   let error: LoginError | null = null;
@@ -41,5 +44,8 @@ export const useLogin = () => {
     // form does not reappear in between.
     isLoggingIn: mutation.isPending || mutation.isSuccess,
     error,
+    // `error` repeats its value when the same kind of failure happens twice in
+    // a row, so this tells the form that a new attempt has failed.
+    failedAttempts,
   };
 };

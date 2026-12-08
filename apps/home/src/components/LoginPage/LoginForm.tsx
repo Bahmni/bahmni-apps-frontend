@@ -11,12 +11,15 @@ const ERROR_MESSAGE_ID = 'login-error-message';
 export interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void;
   error: LoginError | null;
+  /** Bumped on every failed attempt, so a repeated error still refocuses. */
+  failedAttempts?: number;
   isSubmitting?: boolean;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   onSubmit,
   error,
+  failedAttempts = 0,
   isSubmitting = false,
 }) => {
   const { t } = useTranslation();
@@ -37,7 +40,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         ?.querySelector<HTMLInputElement>(`#${USERNAME_FIELD_ID}`)
         ?.focus();
     }
-  }, [error]);
+  }, [error, failedAttempts]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

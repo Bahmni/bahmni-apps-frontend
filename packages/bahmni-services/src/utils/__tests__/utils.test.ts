@@ -123,7 +123,7 @@ describe('common utility functions', () => {
 
     it('should write a session cookie when no expiry is given', () => {
       setCookie('test_cookie', 'value');
-      expect(document.cookie).toBe('test_cookie=value; path=/;');
+      expect(document.cookie).toBe('test_cookie=value; path=/; SameSite=Lax;');
     });
 
     it('should write an expiry the given number of days ahead', () => {
@@ -131,16 +131,35 @@ describe('common utility functions', () => {
       try {
         setCookie('test_cookie', 'value', { expiresInDays: 7 });
         expect(document.cookie).toBe(
-          'test_cookie=value; path=/; expires=Thu, 08 Jan 2026 00:00:00 GMT;',
+          'test_cookie=value; path=/; SameSite=Lax; expires=Thu, 08 Jan 2026 00:00:00 GMT;',
         );
       } finally {
         jest.useRealTimers();
       }
     });
 
+    it('should add Secure when the page is served over https', () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...originalLocation, protocol: 'https:' },
+      });
+      try {
+        setCookie('test_cookie', 'value');
+        expect(document.cookie).toBe(
+          'test_cookie=value; path=/; SameSite=Lax; Secure;',
+        );
+      } finally {
+        Object.defineProperty(window, 'location', {
+          configurable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
     it('should write a session cookie when options carry no expiry', () => {
       setCookie('test_cookie', 'value', {});
-      expect(document.cookie).toBe('test_cookie=value; path=/;');
+      expect(document.cookie).toBe('test_cookie=value; path=/; SameSite=Lax;');
     });
   });
 

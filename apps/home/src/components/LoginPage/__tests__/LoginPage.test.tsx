@@ -25,9 +25,6 @@ jest.mock('@bahmni/services', () => ({
 
 const DEFAULT_BRANDING = {
   logo: undefined,
-  bottomLogos: [],
-  showHeaderText: false,
-  showTitleText: false,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 };

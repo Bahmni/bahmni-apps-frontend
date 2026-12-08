@@ -248,6 +248,27 @@ describe('LoginForm', () => {
       },
     );
 
+    it('moves focus again when the same error repeats on a new failed attempt', () => {
+      const { rerender } = render(
+        <LoginForm
+          onSubmit={jest.fn()}
+          error="invalidCredentials"
+          failedAttempts={1}
+        />,
+      );
+      passwordField().focus();
+
+      rerender(
+        <LoginForm
+          onSubmit={jest.fn()}
+          error="invalidCredentials"
+          failedAttempts={2}
+        />,
+      );
+
+      expect(usernameField()).toHaveFocus();
+    });
+
     it('does not steal focus while there is no error', () => {
       const { rerender } = render(
         <LoginForm onSubmit={jest.fn()} error={null} />,

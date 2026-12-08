@@ -8,9 +8,6 @@ jest.mock('../../api', () => ({
 
 const DEFAULTS = {
   logo: undefined,
-  bottomLogos: [],
-  showHeaderText: false,
-  showTitleText: false,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 };
@@ -37,9 +34,6 @@ describe('brandingService', () => {
     (get as jest.Mock).mockResolvedValue({
       loginPage: {
         logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
-        bottomLogos: ['/a.png', '/b.png'],
-        showHeaderText: true,
-        showTitleText: true,
       },
       helpLink: { url: 'https://help.example.org' },
       adminLink: { url: 'mailto:admin@example.org' },
@@ -47,9 +41,6 @@ describe('brandingService', () => {
 
     await expect(getLoginBranding()).resolves.toEqual({
       logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
-      bottomLogos: ['/a.png', '/b.png'],
-      showHeaderText: true,
-      showTitleText: true,
       helpLinkUrl: 'https://help.example.org',
       adminLinkUrl: 'mailto:admin@example.org',
     });
@@ -70,23 +61,17 @@ describe('brandingService', () => {
     (get as jest.Mock).mockResolvedValue({
       loginPage: {
         logo: 42,
-        bottomLogos: ['/ok.png', 7, ''],
-        showHeaderText: 'yes',
-        showTitleText: 1,
       },
       helpLink: { url: '  ' },
       adminLink: { url: 42 },
     });
 
-    await expect(getLoginBranding()).resolves.toEqual({
-      ...DEFAULTS,
-      bottomLogos: ['/ok.png'],
-    });
+    await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
   });
 
-  it('should treat a non-array bottomLogos and non-object sections as absent', async () => {
+  it('should treat non-object sections as absent', async () => {
     (get as jest.Mock).mockResolvedValue({
-      loginPage: { bottomLogos: '/a.png' },
+      loginPage: 'logo.png',
       helpLink: 'https://help.example.org',
       adminLink: 'https://admin.example.org',
     });
@@ -96,7 +81,7 @@ describe('brandingService', () => {
 
   describe('URL safety', () => {
     const configWith = (logo: unknown, helpUrl: unknown) => ({
-      loginPage: { logo, bottomLogos: [logo, '/ok.png'] },
+      loginPage: { logo },
       helpLink: { url: helpUrl },
       adminLink: { url: helpUrl },
     });
@@ -113,7 +98,6 @@ describe('brandingService', () => {
       const result = await getLoginBranding();
 
       expect(result.logo).toBe(url);
-      expect(result.bottomLogos).toEqual([url, '/ok.png']);
       expect(result.helpLinkUrl).toBe(url);
       expect(result.adminLinkUrl).toBe(url);
     });
@@ -132,7 +116,6 @@ describe('brandingService', () => {
       const result = await getLoginBranding();
 
       expect(result.logo).toBeUndefined();
-      expect(result.bottomLogos).toEqual(['/ok.png']);
       expect(result.helpLinkUrl).toBeUndefined();
       expect(result.adminLinkUrl).toBeUndefined();
     });
@@ -212,7 +195,7 @@ describe('brandingService', () => {
     (get as jest.Mock).mockRejectedValue(new Error('Not Found'));
 
     const first = await getLoginBranding();
-    first.bottomLogos.push('/mutated.png');
+    first.logo = '/mutated.png';
 
     await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
   });

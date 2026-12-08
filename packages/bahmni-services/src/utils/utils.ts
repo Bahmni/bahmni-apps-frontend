@@ -133,6 +133,7 @@ export function deleteCookie(name: string, path: string = '/'): void {
 
 /**
  * Sets a cookie with the given name and value
+ * Always `SameSite=Lax`, and `Secure` when the page is served over https.
  * @param name The name of the cookie to set
  * @param value The value of the cookie
  * @param options.expiresInDays Days until the cookie expires; omit for a
@@ -147,7 +148,8 @@ export function setCookie(
     options?.expiresInDays === undefined
       ? ''
       : ` expires=${addDays(new Date(), options.expiresInDays).toUTCString()};`;
-  document.cookie = `${name}=${value}; path=/;${expires}`;
+  const secure = window.location.protocol === 'https:' ? ' Secure;' : '';
+  document.cookie = `${name}=${value}; path=/; SameSite=Lax;${secure}${expires}`;
 }
 
 export const isStringEmpty = (input?: string): boolean => {

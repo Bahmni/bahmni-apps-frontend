@@ -22,7 +22,7 @@ export const LoginPage: React.FC = () => {
     useSessionCheck();
   const { data: branding } = useLoginBranding();
   const { data: timeZoneMismatch = null } = useServerTimeZoneMismatch();
-  const { login, isLoggingIn, error } = useLogin();
+  const { login, isLoggingIn, error, failedAttempts } = useLogin();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -61,6 +61,7 @@ export const LoginPage: React.FC = () => {
                 <LoginForm
                   onSubmit={login}
                   error={error}
+                  failedAttempts={failedAttempts}
                   isSubmitting={isLoggingIn}
                 />
               </div>

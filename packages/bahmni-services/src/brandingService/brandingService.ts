@@ -2,13 +2,10 @@ import { get } from '../api';
 import { WHITE_LABEL_URL } from './constants';
 import { LoginBranding } from './models';
 
-// A fresh object per call, so a caller mutating bottomLogos cannot change what
-// the next call returns.
+// A fresh object per call, so a caller mutating it cannot change what the next
+// call returns.
 const getDefaultBranding = (): LoginBranding => ({
   logo: undefined,
-  bottomLogos: [],
-  showHeaderText: false,
-  showTitleText: false,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 });
@@ -51,10 +48,11 @@ const toSafeUrl = (
 
 /**
  * Reads the login page branding from the v2 whiteLabel.json, which keeps the
- * legacy shape (`loginPage.{logo,bottomLogos,showHeaderText,showTitleText}` and
- * `helpLink.url`, the Help Guide) and adds `adminLink.url`. Logo values are only
- * used when they are relative or http(s) URLs; the two links may also be
- * mailto: or tel:.
+ * legacy `loginPage.logo` and `helpLink.url` (the Help Guide) keys and adds
+ * `adminLink.url`. The legacy `bottomLogos`, `showHeaderText` and
+ * `showTitleText` are not read until the login page has a slot to render them.
+ * The logo is only used when it is a relative or http(s) URL; the two links may
+ * also be mailto: or tel:.
  *
  * Branding is cosmetic, so this never rejects: a missing file (404), a network
  * error, a body that is not a JSON object (a proxy may answer a missing file
@@ -79,13 +77,6 @@ export const getLoginBranding = async (): Promise<LoginBranding> => {
 
   return {
     logo: toSafeUrl(loginPage.logo),
-    bottomLogos: Array.isArray(loginPage.bottomLogos)
-      ? loginPage.bottomLogos.filter(
-          (logo): logo is string => toSafeUrl(logo) !== undefined,
-        )
-      : [],
-    showHeaderText: loginPage.showHeaderText === true,
-    showTitleText: loginPage.showTitleText === true,
     helpLinkUrl: toSafeUrl(helpLink.url, HELP_LINK_PROTOCOLS),
     adminLinkUrl: toSafeUrl(adminLink.url, HELP_LINK_PROTOCOLS),
   };
