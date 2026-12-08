@@ -1,4 +1,5 @@
 import {
+  getAvailableLocales,
   getLoginBranding,
   getServerTimeZoneMismatch,
   isSessionAuthenticated,
@@ -7,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { queryClientConfig } from '../../config/tanstackQuery';
+import { useAvailableLocales } from '../useAvailableLocales';
 import { useLoginBranding } from '../useLoginBranding';
 import { useServerTimeZoneMismatch } from '../useServerTimeZoneMismatch';
 import { useSessionCheck } from '../useSessionCheck';
@@ -15,6 +17,7 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   isSessionAuthenticated: jest.fn(),
   getLoginBranding: jest.fn(),
+  getAvailableLocales: jest.fn(),
   getServerTimeZoneMismatch: jest.fn(),
 }));
 
@@ -78,6 +81,23 @@ describe('login page lookups', () => {
       });
 
       await waitFor(() => expect(result.current.data).toEqual(branding));
+    });
+  });
+
+  describe('useAvailableLocales', () => {
+    it('exposes the available locales', async () => {
+      const locales = [
+        { code: 'en', nativeName: 'English' },
+        { code: 'fr', nativeName: 'Français' },
+      ];
+      (getAvailableLocales as jest.Mock).mockResolvedValue(locales);
+
+      const { result } = renderHook(() => useAvailableLocales(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isPending).toBe(true);
+      await waitFor(() => expect(result.current.data).toEqual(locales));
     });
   });
 

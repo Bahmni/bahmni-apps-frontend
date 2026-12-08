@@ -6,6 +6,8 @@
 .header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: $spacing-05;
   box-sizing: border-box;
   min-block-size: $spacing-12;
   padding: $spacing-04 $spacing-10;
