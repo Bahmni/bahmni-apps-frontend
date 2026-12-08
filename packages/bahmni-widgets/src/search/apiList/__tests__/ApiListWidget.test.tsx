@@ -169,12 +169,14 @@ describe('ApiListWidget', () => {
       expect.objectContaining({
         id: 'api-list-results-table',
         title: '',
-        resultFields: config.resultFields.map((field) => ({
-          ...field,
-          enableSort: true,
-        })),
-        actions: config.actions,
-        pageSize: 10,
+        config: {
+          resultFields: config.resultFields.map((field) => ({
+            ...field,
+            enableSort: true,
+          })),
+          actions: config.actions,
+        },
+        defaultPageSize: 10,
         emptyStateMessage: 'API_LIST_NO_RESULTS',
       }),
     );
@@ -185,7 +187,7 @@ describe('ApiListWidget', () => {
     mockGetConfig.mockResolvedValue(withoutPageSize);
     renderWidget();
     await screen.findByTestId('results-table');
-    expect(mockTableProps.pageSize).toBeUndefined();
+    expect(mockTableProps.defaultPageSize).toBeUndefined();
   });
 
   it('enables sorting on every column unless the config turns it off', async () => {
@@ -199,7 +201,7 @@ describe('ApiListWidget', () => {
     renderWidget();
     await screen.findByTestId('results-table');
     expect(
-      mockTableProps.resultFields.map((field: any) => field.enableSort),
+      mockTableProps.config.resultFields.map((field: any) => field.enableSort),
     ).toEqual([true, false]);
   });
 
@@ -214,7 +216,7 @@ describe('ApiListWidget', () => {
     renderWidget();
     await screen.findByTestId('results-table');
     expect(
-      mockTableProps.resultFields.map((field: any) => field.enableSort),
+      mockTableProps.config.resultFields.map((field: any) => field.enableSort),
     ).toEqual([false, true]);
   });
 

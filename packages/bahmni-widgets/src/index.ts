@@ -110,6 +110,16 @@ export {
   type SearchWidgetProps,
   CommonSearchWidget,
   ApiListWidget,
+  SearchForm,
+  ResultsTable,
+  buildPayload,
+  resolveRows,
+  validateRows,
+  buildPaginationMeta,
+  type CriterionRow,
+  type SearchContextConfig,
+  type SearchPayload,
+  type SearchResponse,
 } from './search';
 
 // Widget Registry

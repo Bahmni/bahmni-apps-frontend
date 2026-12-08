@@ -1,4 +1,4 @@
-import { del, get } from '../../api';
+import { delWithFullResponse, get } from '../../api';
 import { LOGIN_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
@@ -9,9 +9,15 @@ import { deleteCookie, getCookieByName } from '../../utils';
 import { logout, validateSessionUser } from '../authService';
 
 jest.mock('../../api', () => ({
-  del: jest.fn(),
+  delWithFullResponse: jest.fn(),
   get: jest.fn(),
 }));
+
+const del = delWithFullResponse as jest.Mock;
+const sessionResponse = (location?: string) => ({
+  data: {},
+  headers: location ? { location } : {},
+});
 
 jest.mock('../../utils', () => ({
   ...jest.requireActual('../../utils'),
@@ -31,7 +37,7 @@ describe('authService', () => {
 
     describe('on success', () => {
       beforeEach(() => {
-        (del as jest.Mock).mockResolvedValue({});
+        del.mockResolvedValue(sessionResponse());
       });
 
       it('should invalidate the server-side session with a request timeout', async () => {
@@ -53,9 +59,26 @@ describe('authService', () => {
       });
     });
 
+    describe('when the session call returns a Location header (SSO logout)', () => {
+      const ssoLogoutUrl = 'https://idp.example.com/oauth2/logout';
+
+      it('should redirect to the Location header url', async () => {
+        del.mockResolvedValue(sessionResponse(ssoLogoutUrl));
+        await logout();
+        expect(globalThis.location.href).toBe(ssoLogoutUrl);
+      });
+
+      it('should still clear login cookies before redirecting', async () => {
+        del.mockResolvedValue(sessionResponse(ssoLogoutUrl));
+        await logout();
+        expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_COOKIE_NAME);
+        expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_LOCATION_COOKIE);
+      });
+    });
+
     describe('when the backend session call fails', () => {
       beforeEach(() => {
-        (del as jest.Mock).mockRejectedValue(new Error('Network error'));
+        del.mockRejectedValue(new Error('Network error'));
       });
 
       it('should reject with the error', async () => {
@@ -80,7 +103,7 @@ describe('authService', () => {
       };
 
       beforeEach(() => {
-        (del as jest.Mock).mockRejectedValue(unauthorizedError);
+        del.mockRejectedValue(unauthorizedError);
       });
 
       it('should reject with the error', async () => {
@@ -111,7 +134,7 @@ describe('authService', () => {
       (globalThis as { location: Partial<Location> }).location = {
         href: '',
       } as Location;
-      (del as jest.Mock).mockResolvedValue({});
+      del.mockResolvedValue(sessionResponse());
     });
 
     describe('when the session user still matches the logged-in user', () => {

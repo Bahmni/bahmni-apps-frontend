@@ -10,6 +10,20 @@ export {
 
 export type { SearchWidgetProps } from './models';
 
-export { CommonSearchWidget } from './commonSearch';
+export {
+  CommonSearchWidget,
+  SearchForm,
+  ResultsTable,
+  buildPayload,
+  resolveRows,
+  validateRows,
+  buildPaginationMeta,
+} from './commonSearch';
+export type {
+  CriterionRow,
+  SearchContextConfig,
+  SearchPayload,
+  SearchResponse,
+} from './commonSearch';
 
 export { ApiListWidget } from './apiList';

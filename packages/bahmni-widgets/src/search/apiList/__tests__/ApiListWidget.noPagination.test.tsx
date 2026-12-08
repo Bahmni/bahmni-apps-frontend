@@ -1,6 +1,7 @@
 import { get, getConfig, getUserLoginLocation } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { UserPrivilegeContext } from '../../../userPrivileges/UserPrivilegeContext';
 import ApiListWidget from '../ApiListWidget';
 import { ApiListConfig } from '../models';
 
@@ -13,12 +14,6 @@ jest.mock('../../../activePractitioner', () => ({
 
 jest.mock('../../../hooks/usePatientUUID', () => ({
   usePatientUUID: () => null,
-}));
-
-jest.mock('../../../userPrivileges/useUserPrivilege', () => ({
-  useUserPrivilege: () => ({
-    userPrivileges: [{ uuid: 'priv-1', name: 'app:clinical' }],
-  }),
 }));
 
 jest.mock('@bahmni/services', () => ({
@@ -47,6 +42,15 @@ const config: ApiListConfig = {
   ],
 };
 
+const privilegeContext = {
+  userPrivileges: [{ uuid: 'priv-1', name: 'app:clinical' }],
+  setUserPrivileges: jest.fn(),
+  isLoading: false,
+  setIsLoading: jest.fn(),
+  error: null,
+  setError: jest.fn(),
+};
+
 const rows = Array.from({ length: 25 }, (_, index) => ({
   uuid: `uuid-${index}`,
   name: `Patient ${index}`,
@@ -59,9 +63,11 @@ describe('ApiListWidget without a page size', () => {
   const renderWidget = (listConfig: ApiListConfig) => {
     (getConfig as jest.Mock).mockResolvedValue(listConfig);
     return render(
-      <QueryClientProvider client={queryClient}>
-        <ApiListWidget extensionParams={{ configUrl: '/c.json' }} />
-      </QueryClientProvider>,
+      <UserPrivilegeContext.Provider value={privilegeContext}>
+        <QueryClientProvider client={queryClient}>
+          <ApiListWidget extensionParams={{ configUrl: '/c.json' }} />
+        </QueryClientProvider>
+      </UserPrivilegeContext.Provider>,
     );
   };
 

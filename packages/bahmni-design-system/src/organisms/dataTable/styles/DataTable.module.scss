@@ -61,6 +61,14 @@
     word-break: break-word;
   }
 
+  tbody tr.selectedRow td {
+    background-color: $layer-selected-01 !important;
+  }
+
+  tbody tr.selectedRow:hover td {
+    background-color: $layer-selected-hover-01 !important;
+  }
+
   tr > td:first-child:has(button) {
     button {
       align-items: flex-start !important;

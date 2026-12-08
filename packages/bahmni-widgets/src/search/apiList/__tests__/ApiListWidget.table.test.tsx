@@ -2,6 +2,7 @@ import { get, getConfig, getUserLoginLocation } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Ajv2019 from 'ajv/dist/2019';
+import { UserPrivilegeContext } from '../../../userPrivileges/UserPrivilegeContext';
 import ApiListWidget from '../ApiListWidget';
 import { ApiListConfig } from '../models';
 
@@ -14,12 +15,6 @@ jest.mock('../../../activePractitioner', () => ({
 
 jest.mock('../../../hooks/usePatientUUID', () => ({
   usePatientUUID: () => null,
-}));
-
-jest.mock('../../../userPrivileges/useUserPrivilege', () => ({
-  useUserPrivilege: () => ({
-    userPrivileges: [{ uuid: 'priv-1', name: 'app:clinical' }],
-  }),
 }));
 
 jest.mock('@bahmni/services', () => ({
@@ -59,6 +54,15 @@ const config: ApiListConfig = {
   ],
 };
 
+const privilegeContext = {
+  userPrivileges: [{ uuid: 'priv-1', name: 'app:clinical' }],
+  setUserPrivileges: jest.fn(),
+  isLoading: false,
+  setIsLoading: jest.fn(),
+  error: null,
+  setError: jest.fn(),
+};
+
 const rows = [
   { uuid: 'uuid-z', name: 'Zed Zulu', identifier: 'ABC3' },
   { uuid: 'uuid-a', name: 'Abdi Iticha', identifier: 'ABC1' },
@@ -94,9 +98,11 @@ describe('ApiListWidget with the real results table', () => {
     );
     (get as jest.Mock).mockResolvedValue(rows);
     render(
-      <QueryClientProvider client={queryClient}>
-        <ApiListWidget extensionParams={{ configUrl: '/c.json' }} />
-      </QueryClientProvider>,
+      <UserPrivilegeContext.Provider value={privilegeContext}>
+        <QueryClientProvider client={queryClient}>
+          <ApiListWidget extensionParams={{ configUrl: '/c.json' }} />
+        </QueryClientProvider>
+      </UserPrivilegeContext.Provider>,
     );
   });
 

@@ -223,10 +223,9 @@ const ApiListWidget = ({ extensionParams }: SearchWidgetProps) => {
         <ResultsTable
           id="api-list-results-table"
           title=""
-          resultFields={resultFields}
+          config={{ resultFields, actions: config.actions }}
           results={filteredRows as ApiListRow[]}
-          actions={config.actions}
-          pageSize={config.pageSize}
+          defaultPageSize={config.pageSize}
           emptyStateMessage={t('API_LIST_NO_RESULTS')}
         />
       </div>
