@@ -1,5 +1,5 @@
 import { notificationService, renderAsHtml } from '@bahmni/services';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Encounter } from 'fhir/r4';
 import React from 'react';
@@ -29,8 +29,19 @@ jest.mock('@bahmni/design-system', () => ({
       {children}
     </div>
   ),
-  MenuItem: ({ label, onClick }: { label: string; onClick?: () => void }) => (
-    <button onClick={onClick}>{label}</button>
+  MenuItem: ({
+    label,
+    shortcut,
+    onClick,
+  }: {
+    label: string;
+    shortcut?: string;
+    onClick?: () => void;
+  }) => (
+    <button onClick={onClick}>
+      {label}
+      {shortcut ? ` (${shortcut})` : ''}
+    </button>
   ),
 }));
 
@@ -78,7 +89,30 @@ const categorizedOption = [
     category: 'PRESCRIPTION' as const,
   },
 ];
+const shortcutOptions = [
+  { translationKey: 'PRINT_SUMMARY', templateId: 'summary', shortcutKey: 'p' },
+  {
+    translationKey: 'PRINT_PRESCRIPTION',
+    templateId: 'prescription',
+    shortcutKey: 'r',
+  },
+];
+const duplicateShortcutOptions = [
+  { translationKey: 'PRINT_SUMMARY', templateId: 'summary', shortcutKey: 'p' },
+  {
+    translationKey: 'PRINT_PRESCRIPTION',
+    templateId: 'prescription',
+    shortcutKey: 'p',
+  },
+];
 const renderContext = { patientUuid: 'abc-123', patientUUID: 'abc-123' };
+
+const pressKey = (key: string, init: KeyboardEventInit = {}) =>
+  act(() => {
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, ...init }),
+    );
+  });
 
 const buildEncounter = (id: string, start: string): Encounter => ({
   resourceType: 'Encounter',
@@ -616,6 +650,236 @@ describe('DocumentPrintButton', () => {
         screen.queryByTestId('category-selection-modal'),
       ).not.toBeInTheDocument();
       await waitFor(() => expect(mockRenderAsHtml).toHaveBeenCalled());
+    });
+  });
+
+  describe('keyboard shortcuts', () => {
+    it('shows the shortcut hint on the label in default (button) mode', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+      expect(screen.getByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+      expect(screen.getByText('PRINT_PRESCRIPTION (R)')).toBeInTheDocument();
+    });
+
+    it('shows the shortcut hint on OverflowMenuItem labels in iconOnly mode', async () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+          iconOnly
+        />,
+      );
+
+      await userEvent.click(screen.getByRole('button'));
+
+      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+      expect(
+        await screen.findByText('PRINT_PRESCRIPTION (R)'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows the shortcut hint on the IconButton label for a single option', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={[shortcutOptions[0]]}
+          renderContext={renderContext}
+          iconOnly
+        />,
+      );
+      expect(
+        screen.getByRole('button', { name: 'PRINT_SUMMARY (P)' }),
+      ).toBeInTheDocument();
+    });
+
+    it('prints the matching option when its shortcut key is pressed, without a click', async () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('r');
+
+      await waitFor(() =>
+        expect(mockRenderAsHtml).toHaveBeenCalledWith(
+          expect.objectContaining({ templateId: 'prescription' }),
+        ),
+      );
+    });
+
+    it('is case-insensitive when matching the pressed key', async () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('P');
+
+      await waitFor(() =>
+        expect(mockRenderAsHtml).toHaveBeenCalledWith(
+          expect.objectContaining({ templateId: 'summary' }),
+        ),
+      );
+    });
+
+    it('does nothing when the pressed key matches no configured shortcut', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('z');
+
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
+    it('resolves duplicate shortcuts to the first configured option, consistently', async () => {
+      render(
+        <DocumentPrintButton
+          printOptions={duplicateShortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('p');
+      await waitFor(() =>
+        expect(mockRenderAsHtml).toHaveBeenCalledWith(
+          expect.objectContaining({ templateId: 'summary' }),
+        ),
+      );
+      // Wait for the print-in-flight state to clear before pressing again,
+      // since shortcuts are intentionally ignored while a print is pending.
+      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+
+      pressKey('p');
+      await waitFor(() => expect(mockRenderAsHtml).toHaveBeenCalledTimes(2));
+      expect(mockRenderAsHtml).not.toHaveBeenCalledWith(
+        expect.objectContaining({ templateId: 'prescription' }),
+      );
+    });
+
+    it('does not trigger a print while a modifier key is held', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('p', { ctrlKey: true });
+      pressKey('p', { metaKey: true });
+      pressKey('p', { altKey: true });
+
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
+    it('types the character instead of printing when focus is in a text field', async () => {
+      render(
+        <>
+          <input data-testid="free-text" defaultValue="" />
+          <DocumentPrintButton
+            printOptions={shortcutOptions}
+            renderContext={renderContext}
+          />
+        </>,
+      );
+
+      const input = screen.getByTestId('free-text') as HTMLInputElement;
+      await userEvent.type(input, 'p');
+
+      expect(input.value).toBe('p');
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
+    it('does not trigger a print when the control is disabled', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+          disabled
+        />,
+      );
+
+      pressKey('p');
+
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
+    it('does not trigger a print while a print is already in progress', async () => {
+      let resolveHtml: (html: string) => void;
+      mockRenderAsHtml.mockReturnValue(
+        new Promise((resolve) => {
+          resolveHtml = resolve;
+        }),
+      );
+
+      render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('p');
+      expect(
+        await screen.findByText('PRINT_MODAL_PREPARING_DOCUMENT'),
+      ).toBeInTheDocument();
+
+      pressKey('r');
+      expect(mockRenderAsHtml).toHaveBeenCalledTimes(1);
+
+      resolveHtml!('<html/>');
+      await waitFor(() =>
+        expect(
+          screen.queryByText('PRINT_MODAL_PREPARING_DOCUMENT'),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('does not re-trigger the category picker flow while it is already open', async () => {
+      mockGetPatientEncounters.mockResolvedValue([
+        buildEncounter('enc-1', '2024-01-01T10:00:00Z'),
+      ]);
+      const optionsWithShortcut = [
+        { ...categorizedOption[0], shortcutKey: 'e' },
+      ];
+
+      render(
+        <DocumentPrintButton
+          printOptions={optionsWithShortcut}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('e');
+      await screen.findByTestId('category-selection-modal');
+
+      pressKey('e');
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
+    it('removes the keydown listener when unmounted', () => {
+      const removeSpy = jest.spyOn(document, 'removeEventListener');
+      const { unmount } = render(
+        <DocumentPrintButton
+          printOptions={shortcutOptions}
+          renderContext={renderContext}
+        />,
+      );
+
+      unmount();
+
+      expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
+      removeSpy.mockRestore();
     });
   });
 });

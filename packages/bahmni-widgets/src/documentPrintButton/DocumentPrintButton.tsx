@@ -13,13 +13,16 @@ import {
   useTranslation,
   type UserLocation,
 } from '@bahmni/services';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useActivePractitioner } from '../activePractitioner';
 import type { CategoryPicker, PrintOption } from './categoryPickers/types';
 import { CategorySelectionModal } from './CategorySelectionModal';
 import { getHandlerFor, printTemplate } from './printOptionHandlers';
 
 export type { PrintOption };
+
+const shortcutHint = (key?: string): string =>
+  key ? ` (${key.toUpperCase()})` : '';
 
 interface DocumentPrintButtonProps {
   printOptions?: PrintOption[];
@@ -92,6 +95,32 @@ export const DocumentPrintButton = ({
     );
   };
 
+  useEffect(() => {
+    if (disabled || isPrinting || activePicker || items.length === 0) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const active = document.activeElement;
+      const isTyping =
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLSelectElement ||
+        (active as HTMLElement)?.isContentEditable;
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+      const match = items.find((o) => o.shortcutKey?.toLowerCase() === key);
+      if (match) {
+        e.preventDefault();
+        handleTrigger(match);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [items, disabled, isPrinting, activePicker]);
+
   if (items.length === 0) return null;
 
   if (isPrinting) {
@@ -106,7 +135,10 @@ export const DocumentPrintButton = ({
   const printButton = iconOnly ? (
     items.length === 1 ? (
       <IconButton
-        label={t(items[0].translationKey) ?? iconLabel}
+        label={
+          (t(items[0].translationKey) ?? iconLabel) +
+          shortcutHint(items[0].shortcutKey)
+        }
         kind="ghost"
         size={size ?? 'md'}
         disabled={disabled}
@@ -129,7 +161,7 @@ export const DocumentPrintButton = ({
         {items.map((item) => (
           <OverflowMenuItem
             key={item.templateId}
-            itemText={t(item.translationKey)}
+            itemText={t(item.translationKey) + shortcutHint(item.shortcutKey)}
             onClick={() => handleTrigger(item)}
           />
         ))}
@@ -144,11 +176,12 @@ export const DocumentPrintButton = ({
         onClick={() => handleTrigger(items[0])}
       >
         {t(items[0].translationKey)}
+        {shortcutHint(items[0].shortcutKey)}
       </Button>
     </div>
   ) : (
     <ComboButton
-      label={t(items[0].translationKey)}
+      label={t(items[0].translationKey) + shortcutHint(items[0].shortcutKey)}
       onClick={() => handleTrigger(items[0])}
       size={size ?? 'lg'}
       disabled={disabled}
@@ -158,6 +191,7 @@ export const DocumentPrintButton = ({
         <MenuItem
           key={item.templateId}
           label={t(item.translationKey)}
+          shortcut={item.shortcutKey?.toUpperCase()}
           onClick={() => handleTrigger(item)}
         />
       ))}

@@ -53,6 +53,14 @@ describe('registration config schema: printOptions', () => {
     expect(isValid([printOption({ privileges: [] })])).toBe(true);
   });
 
+  it('accepts an optional shortcutKey', () => {
+    expect(isValid([printOption({ shortcutKey: 'p' })])).toBe(true);
+  });
+
+  it('rejects a shortcutKey that is not a string', () => {
+    expect(isValid([printOption({ shortcutKey: 1 })])).toBe(false);
+  });
+
   it('rejects an option without a templateId', () => {
     expect(isValid([{ translationKey: 'REGISTRATION_PRINT_X' }])).toBe(false);
   });
