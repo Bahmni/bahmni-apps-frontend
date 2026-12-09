@@ -33,6 +33,8 @@ export const DataTable = <T extends { id: string }>({
   title,
   description,
   actionButtons,
+  rowSelectMode,
+  onRowSelectionChange,
 }: DataTableProps<T>) => {
   const [showFilters, setShowFilters] = useState(false);
 
@@ -43,6 +45,8 @@ export const DataTable = <T extends { id: string }>({
     accessor,
     pagination,
     initialExpandedRows,
+    rowSelectMode,
+    onRowSelectionChange,
   });
 
   const groupableColumns = useMemo(
@@ -97,20 +101,24 @@ export const DataTable = <T extends { id: string }>({
           table={table}
           columns={columns}
           expandable={expandable}
+          rowSelectMode={rowSelectMode}
         >
           {filterableColumnCount > 0 && showFilters && (
             <DataTableFilterRow
               table={table}
               columns={columns}
               expandable={expandable}
+              rowSelectMode={rowSelectMode}
               dataTestId={dataTestId}
             />
           )}
         </DataTableHeaderRow>
         <DataTableBody
+          dataTestId={dataTestId}
           table={table}
           columns={columns}
           emptyStateMessage={emptyStateMessage}
+          rowSelectMode={rowSelectMode}
           renderExpandedContent={renderExpandedContent}
           shouldRowBeExpandable={shouldRowBeExpandable}
         />

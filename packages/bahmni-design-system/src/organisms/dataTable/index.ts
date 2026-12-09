@@ -9,6 +9,7 @@ export type {
   DataTablePaginationConfig,
   DataTableSetDirection,
   DataTableProps,
+  DataTableRowSelectMode,
   FilterType,
   ManualPaginationConfig,
 } from './types';

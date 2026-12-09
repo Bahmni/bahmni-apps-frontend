@@ -343,7 +343,107 @@ describe('DocumentsSection', () => {
     expect(screen.getByDisplayValue('take twice daily')).toBeInTheDocument();
   });
 
-  it('shows one thumbnail per document and previews all its attachments on click', () => {
+  describe('visit header documents icon', () => {
+    const iconLabel = 'Visit has documents';
+    const headingOf = (index: number) =>
+      document.querySelectorAll('.cds--accordion__heading')[index];
+
+    it('shows the icon with a tooltip and label only on a visit that has documents', () => {
+      renderSection();
+
+      const icons = screen.getAllByRole('img', { name: iconLabel });
+      expect(icons).toHaveLength(1);
+      expect(headingOf(0)).toContainElement(icons[0]);
+      expect(icons[0].parentElement).toHaveAttribute('title', iconLabel);
+      expect(headingOf(1)).not.toContainElement(icons[0]);
+      expect(headingOf(2)).not.toContainElement(icons[0]);
+    });
+
+    it('keeps the icon on the header when the visit is collapsed', async () => {
+      const user = userEvent.setup();
+      renderSection();
+      const heading = screen.getAllByRole('button', { name: /^visit/i })[0];
+
+      // Only the active visit opens by default, so expand this ended visit first, then collapse it.
+      await user.click(heading);
+      expect(heading).toHaveAttribute('aria-expanded', 'true');
+      await user.click(heading);
+
+      expect(heading).toHaveAttribute('aria-expanded', 'false');
+      expect(heading).toContainElement(
+        screen.getByRole('img', { name: iconLabel }),
+      );
+    });
+
+    it('shows no icon for a visit that only has unsaved files', () => {
+      renderSection();
+
+      fireEvent.click(screen.getAllByTestId('select-file')[1]);
+
+      expect(screen.getAllByRole('img', { name: iconLabel })).toHaveLength(1);
+      expect(headingOf(1)).not.toContainElement(
+        screen.getByRole('img', { name: iconLabel }),
+      );
+    });
+
+    it('shows the icon once the documents are saved and the list refreshes', async () => {
+      renderSection();
+      fireEvent.click(screen.getAllByTestId('select-file')[1]);
+      mockRefetch.mockImplementationOnce(async () => {
+        mockUseVisitDocuments.mockReturnValue({
+          visitGroups: [
+            visitGroups[0],
+            { ...visitGroups[1], documents: [imageDoc] },
+            visitGroups[2],
+          ],
+          isLoading: false,
+          refetch: mockRefetch,
+        });
+      });
+
+      fireEvent.click(screen.getByTestId('save-documents'));
+
+      await waitFor(() =>
+        expect(screen.getAllByRole('img', { name: iconLabel })).toHaveLength(2),
+      );
+      expect(headingOf(1)).toContainElement(
+        screen.getAllByRole('img', { name: iconLabel })[1],
+      );
+    });
+
+    it('gives every visit with documents its own distinct icon id', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: [
+          { ...visitGroups[0], documents: [imageDoc] },
+          { ...visitGroups[1], documents: [videoDoc] },
+          { ...visitGroups[2], documents: [pdfDoc] },
+        ],
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      const icons = screen.getAllByRole('img', { name: iconLabel });
+      expect(icons).toHaveLength(3);
+      expect(new Set(icons.map((icon) => icon.id)).size).toBe(3);
+    });
+
+    it('shows no icon on any header when no visit has documents', () => {
+      mockUseVisitDocuments.mockReturnValue({
+        visitGroups: visitGroups.map((group) => ({ ...group, documents: [] })),
+        isLoading: false,
+        refetch: mockRefetch,
+      });
+
+      renderSection();
+
+      expect(screen.queryAllByRole('img', { name: iconLabel })).toHaveLength(0);
+    });
+  });
+
+  it('shows one thumbnail per document and previews all its attachments on click', async () => {
+    const user = userEvent.setup();
     mockUseVisitDocuments.mockReturnValue({
       visitGroups: [
         {
@@ -367,6 +467,8 @@ describe('DocumentsSection', () => {
 
     renderSection();
 
+    // The only visit here is ended, so it starts collapsed; open it like a real user would.
+    await user.click(screen.getByRole('button', { name: /^visit/i }));
     expect(screen.getAllByTestId('multi-test-id')).toHaveLength(1);
     fireEvent.click(screen.getByTestId('multi-test-id'));
     expect(
@@ -451,7 +553,7 @@ describe('DocumentsSection', () => {
       it.each([
         [
           'the active visit is not first listed',
-          undefined,
+          visitGroups,
           ['false', 'true', 'false'],
         ],
         [
@@ -477,7 +579,7 @@ describe('DocumentsSection', () => {
         ],
         ['a single visit is closed', [closedVisit('a')], ['false']],
       ])('expands the right visits when %s', (_, groups, expected) => {
-        if (groups) showGroups(groups);
+        showGroups(groups);
 
         renderSection();
 
@@ -523,6 +625,60 @@ describe('DocumentsSection', () => {
         expect(
           screen.getByRole('button', { name: /^visit.*active$/i }),
         ).toBeInTheDocument();
+      });
+    });
+
+    describe('visit with both documents and Active tag', () => {
+      const activeWithDocuments = () => ({
+        ...activeVisit('a'),
+        documents: [imageDoc],
+      });
+      const combinedHeading = () =>
+        screen.getByRole('button', { name: /^visit.*has documents.*active$/i });
+
+      it('shows the document icon before the Active tag in the same heading', () => {
+        showGroups([activeWithDocuments(), closedVisit('b')]);
+
+        renderSection();
+
+        const heading = combinedHeading();
+        const icon = within(heading).getByRole('img', {
+          name: 'Visit has documents',
+        });
+        const tag = within(heading).getByText('Active');
+        expect(
+          icon.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+
+      it('keeps both the icon and the Active tag when the visit is collapsed', async () => {
+        const user = userEvent.setup();
+        showGroups([activeWithDocuments(), closedVisit('b')]);
+        renderSection();
+
+        await user.click(combinedHeading());
+
+        expect(combinedHeading()).toHaveAttribute('aria-expanded', 'false');
+        expect(
+          within(combinedHeading()).getByRole('img', {
+            name: 'Visit has documents',
+          }),
+        ).toBeInTheDocument();
+        expect(
+          within(combinedHeading()).getByText('Active'),
+        ).toBeInTheDocument();
+      });
+
+      it('has no accessibility violations expanded or collapsed', async () => {
+        const user = userEvent.setup();
+        showGroups([activeWithDocuments(), closedVisit('b')]);
+        const { container } = renderSection();
+
+        expect(await axe(container)).toHaveNoViolations();
+
+        await user.click(combinedHeading());
+
+        expect(await axe(container)).toHaveNoViolations();
       });
     });
 
@@ -605,6 +761,45 @@ describe('DocumentsSection', () => {
         await user.click(within(heading).getByText('Active'));
         expect(heading).toHaveAttribute('aria-expanded', 'true');
       });
+
+      it('keeps the user’s expand/collapse choice after saving documents and refetching', async () => {
+        const user = userEvent.setup();
+        showGroups([activeVisit('a'), closedVisit('b')]);
+        renderSection();
+
+        await user.click(visitHeadings()[1]);
+        expect(expandedStates()).toEqual(['true', 'true']);
+        await user.click(screen.getAllByTestId('select-file')[0]);
+        mockRefetch.mockImplementationOnce(async () => {
+          showGroups([
+            { ...activeVisit('a'), documents: [imageDoc] },
+            closedVisit('b'),
+          ]);
+        });
+
+        await user.click(screen.getByTestId('save-documents'));
+
+        await waitFor(() =>
+          expect(
+            screen.getByRole('img', { name: 'Visit has documents' }),
+          ).toBeInTheDocument(),
+        );
+        expect(expandedStates()).toEqual(['true', 'true']);
+      });
+
+      it('keeps a pending file in the active visit when it is collapsed and expanded again', async () => {
+        const user = userEvent.setup();
+        renderSection();
+
+        await user.click(screen.getAllByTestId('select-file')[1]);
+        await user.click(visitHeadings()[1]);
+        await user.click(visitHeadings()[1]);
+
+        expect(visitHeadings()[1]).toHaveAttribute('aria-expanded', 'true');
+        expect(
+          documentsOf(screen.getAllByTestId('document-upload')[1]),
+        ).toHaveLength(1);
+      });
     });
 
     describe('keyboard', () => {
@@ -621,6 +816,28 @@ describe('DocumentsSection', () => {
 
         await user.keyboard(' ');
         expect(heading).toHaveAttribute('aria-expanded', 'false');
+      });
+
+      it('toggles the active, tagged heading with Enter and Space, with no focusable tag or icon inside it', async () => {
+        const user = userEvent.setup();
+        showGroups([
+          { ...activeVisit('a'), documents: [imageDoc] },
+          closedVisit('b'),
+        ]);
+        renderSection();
+        const heading = visitHeadings()[0];
+
+        heading.focus();
+        expect(heading).toHaveFocus();
+        expect(heading.querySelectorAll('button, a, [tabindex]')).toHaveLength(
+          0,
+        );
+
+        await user.keyboard('{Enter}');
+        expect(heading).toHaveAttribute('aria-expanded', 'false');
+
+        await user.keyboard(' ');
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
       });
     });
 

@@ -1,5 +1,6 @@
 import { Observation, Bundle, Encounter } from 'fhir/r4';
 import { get } from '../api';
+import { getNextPageUrl } from '../api/utils';
 import {
   FHIR_OBSERVATION_URL,
   FHIR_OBSERVATIONS_BY_ENCOUNTER_URL,
@@ -10,9 +11,17 @@ export async function getPatientObservationsBundle(
   patientUuid: string,
   conceptCodes?: string[],
   serviceRequestId?: string,
+  encounterUuids?: string[],
+  includeEncounter?: boolean,
 ): Promise<Bundle<Observation>> {
   const bundle = await get<Bundle<Observation>>(
-    FHIR_OBSERVATION_URL(patientUuid, conceptCodes, serviceRequestId),
+    FHIR_OBSERVATION_URL(
+      patientUuid,
+      conceptCodes,
+      serviceRequestId,
+      includeEncounter,
+      encounterUuids,
+    ),
   );
 
   let nextUrl = getNextPageUrl(bundle);
@@ -22,13 +31,6 @@ export async function getPatientObservationsBundle(
     nextUrl = getNextPageUrl(page);
   }
   return bundle;
-}
-
-function getNextPageUrl(bundle: Bundle): string | undefined {
-  const next = bundle.link?.find((l) => l.relation === 'next')?.url;
-  if (!next) return undefined;
-  const { pathname, search } = new URL(next, 'https://placeholder');
-  return `${pathname}${search}`;
 }
 
 export async function getPatientObservationsWithEncounterBundle(
@@ -89,6 +91,7 @@ export async function getObservationsBundleByEncounterUuid(
     FHIR_OBSERVATIONS_BY_ENCOUNTER_URL(encounterUUID, basedOn),
   );
 }
+
 export interface EncounterGroup {
   encounterUuid: string;
   encounterDateTime: number;

@@ -299,6 +299,7 @@ describe('TaskViewResults', () => {
           mockCompletedTask,
           'patient-uuid-123',
           expect.any(Function),
+          undefined,
         );
       });
     });

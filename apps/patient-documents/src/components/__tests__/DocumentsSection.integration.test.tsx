@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Encounter } from 'fhir/r4';
 import { DocumentsSection } from '../DocumentsSection';
 
@@ -209,5 +215,49 @@ describe('DocumentsSection integration with the real useVisitDocuments hook', ()
     const [, failedVisitWidget] = screen.getAllByTestId('document-upload');
     expect(failedVisitWidget).toHaveTextContent('f.png');
     expect(screen.getAllByTestId('pending')).toHaveLength(1);
+  });
+
+  it('expands and tags only the open visit, and shows the documents icon on the visit that has documents', async () => {
+    getPatientEncounters.mockResolvedValue([
+      visit('visit-new', '2026-06-30T09:00:00Z'),
+      {
+        ...visit('visit-old', '2026-06-01T09:00:00Z'),
+        period: { start: '2026-06-01T09:00:00Z', end: '2026-06-01T11:00:00Z' },
+      },
+      docEncounter('doc-enc-1', 'visit-old'),
+    ]);
+    getFormattedDocumentReferences.mockResolvedValue([
+      {
+        id: 'doc-1',
+        documentIdentifier: 'Rx-1',
+        documentType: 'Prescription',
+        uploadedOn: '2026-06-01T09:20:00Z',
+        documentUrl: '100/doc-1.png',
+        contentType: 'image/png',
+        attachments: [],
+        encounterId: 'doc-enc-1',
+      },
+    ]);
+
+    renderSection();
+
+    const headings = await screen.findAllByRole('button', { name: /^visit/i });
+    expect(headings.map((h) => h.getAttribute('aria-expanded'))).toEqual([
+      'true',
+      'false',
+    ]);
+    expect(within(headings[0]).getByText('Active')).toBeInTheDocument();
+    expect(within(headings[1]).queryByText('Active')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(screen.getAllByRole('button', { name: /^visit/i })[1]).getByRole(
+          'img',
+          { name: 'Visit has documents' },
+        ),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      within(headings[0]).queryByRole('img', { name: 'Visit has documents' }),
+    ).not.toBeInTheDocument();
   });
 });

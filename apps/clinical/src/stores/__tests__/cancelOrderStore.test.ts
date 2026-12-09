@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { MedicationRequest } from 'fhir/r4';
 import { act } from 'react';
-import { useStopMedicationStore } from '../stopMedicationsStore';
+import { useCancelOrderStore } from '../cancelOrderStore';
 
 const mockMedicationRequest: MedicationRequest = {
   resourceType: 'MedicationRequest',
@@ -16,9 +16,9 @@ const mockMedicationRequest: MedicationRequest = {
   encounter: { reference: 'Encounter/enc-uuid-1' },
 };
 
-describe('useStopMedicationStore', () => {
+describe('useCancelOrderStore', () => {
   beforeEach(() => {
-    const { result } = renderHook(() => useStopMedicationStore());
+    const { result } = renderHook(() => useCancelOrderStore());
     act(() => {
       result.current.reset();
     });
@@ -26,33 +26,33 @@ describe('useStopMedicationStore', () => {
 
   describe('Initial state', () => {
     it('should have stopDate set to today', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       const today = new Date();
       expect(result.current.stopDate.toDateString()).toBe(today.toDateString());
     });
 
     it('should have stopReason as null', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       expect(result.current.stopReason).toBeNull();
     });
 
     it('should have note as empty string', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       expect(result.current.note).toBe('');
     });
 
-    it('should have medicationToStop as null', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
-      expect(result.current.medicationToStop).toBeNull();
+    it('should have orderToCancel as null', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
+      expect(result.current.orderToCancel).toBeNull();
     });
 
     it('should have empty errors object', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       expect(result.current.errors).toEqual({});
     });
 
     it('should have default fieldConfig', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       expect(result.current.fieldConfig).toEqual({
         stopDate: { isVisible: true, isMandatory: true },
         stopReason: { isVisible: true, isMandatory: true },
@@ -63,7 +63,7 @@ describe('useStopMedicationStore', () => {
 
   describe('setStopDate', () => {
     it('should update the stop date', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       const newDate = new Date('2025-06-15');
 
       act(() => {
@@ -74,11 +74,11 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should clear stopDate error when a value is set', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       // First trigger validation to produce errors
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(null as unknown as Date);
       });
       act(() => {
@@ -97,7 +97,7 @@ describe('useStopMedicationStore', () => {
 
   describe('setStopReason', () => {
     it('should update the stop reason', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
       const reason = { uuid: 'reason-uuid-1', display: 'Adverse reaction' };
 
       act(() => {
@@ -108,10 +108,10 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should clear stopReason error when a value is set', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
       });
       act(() => {
         result.current.validate();
@@ -130,10 +130,10 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should not clear error when reason is null', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
       });
       act(() => {
         result.current.validate();
@@ -151,7 +151,7 @@ describe('useStopMedicationStore', () => {
 
   describe('setNote', () => {
     it('should update the note', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setNote('Patient developed a rash');
@@ -161,14 +161,14 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should clear note error when a value is set', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       // Make note mandatory, set medication, then validate
       act(() => {
         result.current.setFieldConfig({
           note: { isMandatory: true },
         });
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopReason({
           uuid: 'reason-uuid-1',
           display: 'some reason',
@@ -188,34 +188,34 @@ describe('useStopMedicationStore', () => {
     });
   });
 
-  describe('setMedicationToStop', () => {
+  describe('setOrderToCancel', () => {
     it('should set the medication to stop', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
       });
 
-      expect(result.current.medicationToStop).toBe(mockMedicationRequest);
+      expect(result.current.orderToCancel).toBe(mockMedicationRequest);
     });
 
     it('should allow clearing the medication', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
       });
       act(() => {
-        result.current.setMedicationToStop(null);
+        result.current.setOrderToCancel(null);
       });
 
-      expect(result.current.medicationToStop).toBeNull();
+      expect(result.current.orderToCancel).toBeNull();
     });
   });
 
   describe('setFieldConfig', () => {
     it('should merge with default config', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setFieldConfig({
@@ -231,7 +231,7 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should override visibility', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setFieldConfig({
@@ -248,7 +248,7 @@ describe('useStopMedicationStore', () => {
 
   describe('validate', () => {
     it('should return true when no medication is set (nothing to validate)', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       let isValid: boolean;
       act(() => {
@@ -259,10 +259,10 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should return true when all mandatory fields are filled', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopReason({
           uuid: 'reason-uuid-2',
           display: 'Patient request',
@@ -280,10 +280,10 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should return false and set errors when mandatory fields are missing', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(null as unknown as Date);
       });
 
@@ -293,19 +293,17 @@ describe('useStopMedicationStore', () => {
       });
 
       expect(isValid!).toBe(false);
-      expect(result.current.errors.stopDate).toBe(
-        'STOP_MEDICATION_DATE_REQUIRED',
-      );
+      expect(result.current.errors.stopDate).toBe('CANCEL_ORDER_DATE_REQUIRED');
       expect(result.current.errors.stopReason).toBe(
-        'STOP_MEDICATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
     });
 
     it('should not set error for note when note is not mandatory (default)', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopReason({
           uuid: 'reason-uuid-1',
           display: 'reason',
@@ -323,13 +321,13 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should set note error when note is mandatory and empty', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setFieldConfig({
           note: { isMandatory: true },
         });
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopReason({
           uuid: 'reason-uuid-1',
           display: 'reason',
@@ -343,17 +341,17 @@ describe('useStopMedicationStore', () => {
       });
 
       expect(isValid!).toBe(false);
-      expect(result.current.errors.note).toBe('STOP_MEDICATION_NOTE_REQUIRED');
+      expect(result.current.errors.note).toBe('CANCEL_ORDER_NOTE_REQUIRED');
     });
 
     it('should respect isMandatory flags — non-mandatory stopReason does not produce error', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setFieldConfig({
           stopReason: { isMandatory: false },
         });
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(new Date());
       });
 
@@ -367,13 +365,13 @@ describe('useStopMedicationStore', () => {
     });
 
     it('should not validate hidden fields even if mandatory', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
         result.current.setFieldConfig({
           stopReason: { isVisible: false, isMandatory: true },
         });
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(new Date());
       });
 
@@ -387,11 +385,11 @@ describe('useStopMedicationStore', () => {
       expect(isValid!).toBe(true);
     });
 
-    it('should use STOP_MEDICATION_*_REQUIRED error keys when inputControlKey is "stopMedications"', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+    it('should use the date key and the generic reason key when inputControlKey is "stopMedications"', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(null as unknown as Date);
       });
 
@@ -401,19 +399,17 @@ describe('useStopMedicationStore', () => {
       });
 
       expect(isValid!).toBe(false);
-      expect(result.current.errors.stopDate).toBe(
-        'STOP_MEDICATION_DATE_REQUIRED',
-      );
+      expect(result.current.errors.stopDate).toBe('CANCEL_ORDER_DATE_REQUIRED');
       expect(result.current.errors.stopReason).toBe(
-        'STOP_MEDICATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
     });
 
-    it('should use CANCEL_VACCINATION_REASON_REQUIRED when inputControlKey is "cancelVaccination"', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+    it('should use the same generic reason key when inputControlKey is "cancelVaccination"', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setInputControlKey('cancelVaccination');
       });
 
@@ -424,15 +420,61 @@ describe('useStopMedicationStore', () => {
 
       expect(isValid!).toBe(false);
       expect(result.current.errors.stopReason).toBe(
-        'CANCEL_VACCINATION_REASON_REQUIRED',
+        'CANCEL_ORDER_REASON_REQUIRED',
       );
     });
 
-    it('should default to STOP_MEDICATION_*_REQUIRED error keys when inputControlKey is unset', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+    it('should require a reason for a service request being cancelled', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel({
+          resourceType: 'ServiceRequest',
+          id: 'order-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/patient-uuid-1' },
+        });
+      });
+
+      let isValid: boolean;
+      act(() => {
+        isValid = result.current.validate();
+      });
+
+      expect(isValid!).toBe(false);
+      expect(result.current.errors.stopReason).toBe(
+        'CANCEL_ORDER_REASON_REQUIRED',
+      );
+    });
+
+    it('should accept a service request that has a reason', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
+
+      act(() => {
+        result.current.setOrderToCancel({
+          resourceType: 'ServiceRequest',
+          id: 'order-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/patient-uuid-1' },
+        });
+        result.current.setStopReason({ uuid: 'r-1', display: 'Duplicate' });
+      });
+
+      let isValid: boolean;
+      act(() => {
+        isValid = result.current.validate();
+      });
+
+      expect(isValid!).toBe(true);
+    });
+
+    it('should default to STOP_MEDICATION_*_REQUIRED error keys when inputControlKey is unset', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
+
+      act(() => {
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopDate(null as unknown as Date);
       });
 
@@ -440,25 +482,23 @@ describe('useStopMedicationStore', () => {
         result.current.validate();
       });
 
-      expect(result.current.errors.stopDate).toBe(
-        'STOP_MEDICATION_DATE_REQUIRED',
-      );
+      expect(result.current.errors.stopDate).toBe('CANCEL_ORDER_DATE_REQUIRED');
     });
   });
 
   describe('hasData', () => {
-    it('should return true when medicationToStop is set', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+    it('should return true when orderToCancel is set', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
 
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
       });
 
       expect(result.current.hasData()).toBe(true);
     });
 
-    it('should return false when medicationToStop is null', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+    it('should return false when orderToCancel is null', () => {
+      const { result } = renderHook(() => useCancelOrderStore());
 
       expect(result.current.hasData()).toBe(false);
     });
@@ -466,11 +506,11 @@ describe('useStopMedicationStore', () => {
 
   describe('reset', () => {
     it('should clear all state back to defaults', () => {
-      const { result } = renderHook(() => useStopMedicationStore());
+      const { result } = renderHook(() => useCancelOrderStore());
 
       // Set everything
       act(() => {
-        result.current.setMedicationToStop(mockMedicationRequest);
+        result.current.setOrderToCancel(mockMedicationRequest);
         result.current.setStopReason({
           uuid: 'reason-uuid-1',
           display: 'Adverse reaction',
@@ -491,7 +531,7 @@ describe('useStopMedicationStore', () => {
         result.current.reset();
       });
 
-      expect(result.current.medicationToStop).toBeNull();
+      expect(result.current.orderToCancel).toBeNull();
       expect(result.current.stopReason).toBeNull();
       expect(result.current.note).toBe('');
       expect(result.current.errors).toEqual({});

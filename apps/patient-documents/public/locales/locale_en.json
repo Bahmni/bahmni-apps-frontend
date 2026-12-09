@@ -18,6 +18,7 @@
   "DOCUMENTS_VISIT": "Visit",
   "DOCUMENTS_VISIT_ACTIVE": "Active",
   "DOCUMENTS_VISIT_FROM_TO": "Visit from {{start}} to {{end}}",
+  "DOCUMENTS_VISIT_HAS_DOCUMENTS": "Visit has documents",
   "DOCUMENTS_VISIT_ON": "Visit on {{date}}",
   "DOCUMENT_UPLOAD_ADD_NOTE": "Add note",
   "DOCUMENT_UPLOAD_BUTTON": "Upload",

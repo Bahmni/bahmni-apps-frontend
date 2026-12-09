@@ -12,11 +12,16 @@ import {
   type ExpandedState,
   type GroupingState,
   type PaginationState,
+  type RowSelectionState,
   type SortingState,
   type Table,
 } from '@tanstack/react-table';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { DataTableColumn, DataTablePaginationConfig } from '../types';
+import type {
+  DataTableColumn,
+  DataTablePaginationConfig,
+  DataTableRowSelectMode,
+} from '../types';
 import {
   buildTanStackColumns,
   defaultRenderCell,
@@ -31,6 +36,8 @@ interface UseDataTableArgs<T extends { id: string }> {
   accessor?: (row: T, columnKey: string) => unknown;
   pagination?: DataTablePaginationConfig<T>;
   initialExpandedRows?: string[];
+  rowSelectMode?: DataTableRowSelectMode;
+  onRowSelectionChange?: (rows: T[]) => void;
 }
 
 export const DEFAULT_PAGE_SIZE = 10;
@@ -42,6 +49,8 @@ export const useDataTable = <T extends { id: string }>({
   accessor,
   pagination: paginationConfig,
   initialExpandedRows,
+  rowSelectMode,
+  onRowSelectionChange,
 }: UseDataTableArgs<T>): Table<T> => {
   const initialSorting = useMemo(() => initialSortingState(columns), [columns]);
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
@@ -51,6 +60,7 @@ export const useDataTable = <T extends { id: string }>({
   const [expanded, setExpanded] = useState<ExpandedState>(() =>
     initialExpandedState(initialExpandedRows),
   );
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const configuredPageSize = paginationConfig?.pageSize;
   const isManual = paginationConfig?.mode === 'manual';
 
@@ -103,6 +113,7 @@ export const useDataTable = <T extends { id: string }>({
       globalFilter,
       grouping,
       expanded,
+      rowSelection,
       ...(paginationState ? { pagination: paginationState } : {}),
     },
     onSortingChange: (updater) => {
@@ -115,6 +126,17 @@ export const useDataTable = <T extends { id: string }>({
     onGlobalFilterChange: setGlobalFilter,
     onGroupingChange: setGrouping,
     onExpandedChange: setExpanded,
+    enableRowSelection: !!rowSelectMode,
+    enableMultiRowSelection: rowSelectMode === 'multi',
+    onRowSelectionChange: (callbackFn) => {
+      const updatedSelection =
+        typeof callbackFn === 'function'
+          ? callbackFn(rowSelection)
+          : callbackFn;
+      setRowSelection(updatedSelection);
+      const selectedRows = rows.filter((row) => updatedSelection[row.id]);
+      onRowSelectionChange?.(selectedRows);
+    },
     onPaginationChange: paginationConfig
       ? (updater) => {
           if (isManual) return;

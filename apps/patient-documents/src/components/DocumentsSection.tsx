@@ -22,10 +22,11 @@ import {
   useNotification,
 } from '@bahmni/widgets';
 import type { DocumentEntry } from '@bahmni/widgets';
+import { Document as DocumentIcon } from '@carbon/icons-react';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useQuery } from '@tanstack/react-query';
 import type { Encounter } from 'fhir/r4';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
 import {
@@ -101,6 +102,49 @@ const isActiveVisit = (visit: Encounter) => !visit.period?.end;
 const filledEntries = (entries: DocumentEntry[] = []) =>
   entries.filter((entry) => entry.files.length > 0);
 
+interface VisitTitleProps {
+  visitLabel: string;
+  isActive: boolean;
+  activeLabel: string;
+  hasDocuments: boolean;
+  iconId: string;
+  hasDocumentsLabel: string;
+}
+
+// Rendered inside Carbon's accordion heading <button>, so the icon must stay a non-interactive
+// span: a focusable/toggletip control here would nest inside that button, which is invalid HTML
+// and breaks both the heading's click-to-toggle behaviour and the nested control itself.
+const renderVisitTitle = ({
+  visitLabel,
+  isActive,
+  activeLabel,
+  hasDocuments,
+  iconId,
+  hasDocumentsLabel,
+}: VisitTitleProps) => (
+  <span className={styles.visitTitle}>
+    <span>{visitLabel}</span>
+    {(hasDocuments || isActive) && (
+      <span className={styles.visitIndicators}>
+        {hasDocuments && (
+          <span className={styles.documentsIcon} title={hasDocumentsLabel}>
+            <DocumentIcon
+              id={iconId}
+              size={20}
+              aria-label={hasDocumentsLabel}
+            />
+          </span>
+        )}
+        {isActive && (
+          <Tag type="green" size="sm">
+            {activeLabel}
+          </Tag>
+        )}
+      </span>
+    )}
+  </span>
+);
+
 export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   patientUuid,
   documentEncounterType,
@@ -114,6 +158,11 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     patientUuid,
     [documentEncounterType.uuid],
   );
+  // Unique per mounted instance so the icon's id can't collide if this section is ever rendered
+  // more than once on the same page.
+  const instanceId = useId();
+  const hasDocumentsLabel = t('DOCUMENTS_VISIT_HAS_DOCUMENTS');
+  const activeLabel = t('DOCUMENTS_VISIT_ACTIVE');
 
   const { practitioner } = useActivePractitioner();
   const [pendingByVisit, setPendingByVisit] = useState<
@@ -382,23 +431,22 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
           }
           const visitKey = visitKeys[index];
           const isActive = isActiveVisit(group.visit);
+          const hasDocuments = group.documents.length > 0;
 
           return (
             <AccordionItem
               key={visitKey}
-              title={
-                <span className={styles.visitTitle}>
-                  {visitLabel}
-                  {isActive && (
-                    <Tag type="green" size="sm">
-                      {t('DOCUMENTS_VISIT_ACTIVE')}
-                    </Tag>
-                  )}
-                </span>
-              }
+              title={renderVisitTitle({
+                visitLabel,
+                isActive,
+                activeLabel,
+                hasDocuments,
+                iconId: `${instanceId}-visit-has-documents-${visitKey}`,
+                hasDocumentsLabel,
+              })}
               open={isActive}
             >
-              {group.documents.length > 0 && (
+              {hasDocuments && (
                 <div className={styles.table}>
                   <div className={styles.headerRow}>
                     <span className={styles.fileCol}>

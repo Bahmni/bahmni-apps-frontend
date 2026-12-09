@@ -1,4 +1,4 @@
-import Ajv from 'ajv';
+import Ajv2019 from 'ajv/dist/2019';
 import { get } from '../api';
 import { ERROR_MESSAGES } from './constants';
 
@@ -37,7 +37,7 @@ const validateConfig = async (
   config: unknown,
   configSchema: Record<string, unknown>,
 ): Promise<boolean> => {
-  const ajv = new Ajv();
+  const ajv = new Ajv2019();
   const validate = ajv.compile(configSchema);
   return validate(config);
 };
