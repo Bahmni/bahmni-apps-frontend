@@ -1,4 +1,8 @@
-import { login, LOGIN_INVALID_CREDENTIALS_ERROR_KEY } from '@bahmni/services';
+import {
+  LOCATION_ROUTE_PATH,
+  login,
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
@@ -55,14 +59,16 @@ describe('useLogin', () => {
     await act(async () => resolveLogin({ authenticated: true }));
   });
 
-  it('goes to the dashboard on success, replacing the login page in the history', async () => {
+  it('goes to the location page on success, replacing the login page in the history', async () => {
     (login as jest.Mock).mockResolvedValue({ authenticated: true });
     const { result } = renderHook(() => useLogin(), { wrapper });
 
     act(() => result.current.login(credentials));
 
     await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
+      expect(mockNavigate).toHaveBeenCalledWith(LOCATION_ROUTE_PATH, {
+        replace: true,
+      }),
     );
   });
 

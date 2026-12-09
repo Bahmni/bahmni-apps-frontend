@@ -3,7 +3,9 @@ import {
   getServerTimeZoneMismatch,
   isSessionAuthenticated,
   login,
+  LOCATION_ROUTE_PATH,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  LOGIN_ROUTE_PATH,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -36,10 +38,13 @@ const renderPage = async () => {
   await act(async () => {
     view = render(
       <QueryClientProvider client={new QueryClient(queryClientConfig)}>
-        <MemoryRouter initialEntries={['/login']}>
+        <MemoryRouter initialEntries={[LOGIN_ROUTE_PATH]}>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/" element={<div data-testid="dashboard" />} />
+            <Route path={LOGIN_ROUTE_PATH} element={<LoginPage />} />
+            <Route
+              path={LOCATION_ROUTE_PATH}
+              element={<div data-testid="location-page" />}
+            />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -105,18 +110,18 @@ describe('LoginPage', () => {
       expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
 
-    it('redirects to the dashboard when the user is already logged in', async () => {
+    it('redirects to the location page when the user is already logged in', async () => {
       (isSessionAuthenticated as jest.Mock).mockResolvedValue(true);
 
       await renderPage();
 
-      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(await screen.findByTestId('location-page')).toBeInTheDocument();
       expect(screen.queryByTestId('login-form')).toBeNull();
     });
   });
 
   describe('logging in', () => {
-    it('sends the credentials and goes to the dashboard on success', async () => {
+    it('sends the credentials and goes to the location page on success', async () => {
       const user = userEvent.setup();
       await renderPage();
       await waitForForm();
@@ -127,7 +132,7 @@ describe('LoginPage', () => {
         username: 'superman',
         password: 'Admin123',
       });
-      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(await screen.findByTestId('location-page')).toBeInTheDocument();
     });
 
     it('shows the spinner over the form while the request is in flight', async () => {
@@ -150,7 +155,7 @@ describe('LoginPage', () => {
       );
 
       resolveLogin({ authenticated: true });
-      await screen.findByTestId('dashboard');
+      await screen.findByTestId('location-page');
     });
 
     it('does not call login when required fields are empty', async () => {
@@ -179,7 +184,7 @@ describe('LoginPage', () => {
       ).toHaveTextContent('Invalid username or password');
       expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
-      expect(screen.queryByTestId('dashboard')).toBeNull();
+      expect(screen.queryByTestId('location-page')).toBeNull();
       expect(screen.queryByTestId('login-spinner')).toBeNull();
     });
 
@@ -228,7 +233,7 @@ describe('LoginPage', () => {
         await screen.findByText('Unable to log in. Please try again.'),
       ).toBeInTheDocument();
       expect(usernameField()).not.toHaveAttribute('aria-invalid', 'true');
-      expect(screen.queryByTestId('dashboard')).toBeNull();
+      expect(screen.queryByTestId('location-page')).toBeNull();
     });
 
     it('clears the previous error when submitting again', async () => {
@@ -243,7 +248,7 @@ describe('LoginPage', () => {
       await screen.findByText('Invalid username or password');
       await user.click(screen.getByRole('button', { name: 'Login' }));
 
-      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(await screen.findByTestId('location-page')).toBeInTheDocument();
     });
   });
 
@@ -353,7 +358,7 @@ describe('LoginPage', () => {
 
       await renderPage();
 
-      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(await screen.findByTestId('location-page')).toBeInTheDocument();
       expect(screen.queryByTestId('login-timezone-warning')).toBeNull();
     });
 

@@ -7,6 +7,7 @@ import {
 } from '../../constants/app';
 import { deleteCookie, getCookieByName, setCookie } from '../../utils';
 import {
+  getSessionLocationState,
   isSessionAuthenticated,
   login,
   logout,
@@ -232,6 +233,58 @@ describe('authService', () => {
       (get as jest.Mock).mockRejectedValue(clientError(401));
 
       await expect(isSessionAuthenticated()).resolves.toBe(false);
+    });
+  });
+
+  describe('getSessionLocationState', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('should report authenticated with a location when sessionLocation is present', async () => {
+      (get as jest.Mock).mockResolvedValue({
+        authenticated: true,
+        sessionLocation: { uuid: 'loc-uuid' },
+      });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: true,
+        hasLocation: true,
+      });
+      expect(get).toHaveBeenCalledWith(SESSION_URL, {
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      });
+    });
+
+    it('should report authenticated with no location when sessionLocation is absent', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: true,
+        hasLocation: false,
+      });
+    });
+
+    it('should report not authenticated for an unauthenticated session, regardless of sessionLocation', async () => {
+      (get as jest.Mock).mockResolvedValue({
+        authenticated: false,
+        sessionLocation: { uuid: 'loc-uuid' },
+      });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: false,
+        hasLocation: false,
+      });
+    });
+
+    it('should report not authenticated when the request fails', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: false,
+        hasLocation: false,
+      });
     });
   });
 
