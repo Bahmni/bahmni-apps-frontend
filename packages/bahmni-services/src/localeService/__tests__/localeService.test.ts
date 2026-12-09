@@ -1,7 +1,7 @@
 import { get } from '../../api';
 import { SESSION_URL } from '../../constants/app';
 import { LOCALE_LANGUAGES_URL } from '../constants';
-import { getAvailableLocales } from '../localeService';
+import { findOfferedLocale, getAvailableLocales } from '../localeService';
 
 jest.mock('../../api', () => ({
   get: jest.fn(),
@@ -296,5 +296,38 @@ describe('localeService', () => {
 
       await expect(getAvailableLocales()).resolves.toEqual(ENGLISH_ONLY);
     });
+  });
+});
+
+describe('findOfferedLocale', () => {
+  const OFFERED = [
+    { code: 'en', nativeName: 'English' },
+    { code: 'fr', nativeName: 'Français' },
+    { code: 'pt_BR', nativeName: 'Português (Brasil)' },
+  ];
+
+  it('should find the locale with the same code', () => {
+    expect(findOfferedLocale(OFFERED, 'fr')).toEqual(OFFERED[1]);
+  });
+
+  it('should match a language tag written with a dash to an underscore code', () => {
+    expect(findOfferedLocale(OFFERED, 'pt-BR')).toEqual(OFFERED[2]);
+  });
+
+  it('should match a regional variant to the offered base language', () => {
+    expect(findOfferedLocale(OFFERED, 'en-US')).toEqual(OFFERED[0]);
+  });
+
+  it('should not match a base language to an offered regional variant', () => {
+    expect(findOfferedLocale(OFFERED, 'pt')).toBeNull();
+  });
+
+  it('should return null when the language is not offered', () => {
+    expect(findOfferedLocale(OFFERED, 'de')).toBeNull();
+  });
+
+  it('should return null without a language or without locales', () => {
+    expect(findOfferedLocale(OFFERED, undefined)).toBeNull();
+    expect(findOfferedLocale([], 'en')).toBeNull();
   });
 });

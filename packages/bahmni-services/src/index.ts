@@ -293,7 +293,11 @@ export {
   type LoginSessionResponse,
 } from './authService';
 export { getLoginBranding, type LoginBranding } from './brandingService';
-export { getAvailableLocales, type LocaleInfo } from './localeService';
+export {
+  getAvailableLocales,
+  findOfferedLocale,
+  type LocaleInfo,
+} from './localeService';
 export {
   getServerTimeZoneMismatch,
   type ServerTimeZoneMismatch,

@@ -3,6 +3,8 @@ import { SESSION_REQUEST_TIMEOUT_MS } from '../authService/constants';
 import { SESSION_URL } from '../constants/app';
 import { getErrorKind } from '../errorHandling';
 import { DEFAULT_LOCALE } from '../i18n/constants';
+import { toLocaleCode } from '../i18n/localeCode';
+import type { SessionResponse } from '../privilegeService';
 import { isRecord } from '../utils';
 import { DEFAULT_LOCALE_NAME, LOCALE_LANGUAGES_URL } from './constants';
 import { LocaleInfo } from './models';
@@ -11,10 +13,6 @@ const REQUEST_OPTIONS = {
   skipAuthRedirect: true,
   timeout: SESSION_REQUEST_TIMEOUT_MS,
 };
-
-// OpenMRS writes regional locales as pt-BR, while translation files and
-// locale_languages.json use pt_BR.
-const normaliseCode = (code: string): string => code.trim().replace(/-/g, '_');
 
 // A code ends up in translation file URLs and localStorage, so anything that
 // is not shaped like a locale (en, pt_BR, zh_Hans_CN) is dropped.
@@ -27,14 +25,14 @@ const getDefaultLocales = (): LocaleInfo[] => [
 
 // An expired JSESSIONID makes the first GET /session answer 401, but the
 // response sets a fresh cookie, so a second attempt succeeds.
-const getSession = async (): Promise<unknown> => {
+const getSession = async (): Promise<SessionResponse> => {
   try {
-    return await get<unknown>(SESSION_URL, REQUEST_OPTIONS);
+    return await get<SessionResponse>(SESSION_URL, REQUEST_OPTIONS);
   } catch (error) {
     if (getErrorKind(error) !== 'unauthorized') {
       throw error;
     }
-    return get<unknown>(SESSION_URL, REQUEST_OPTIONS);
+    return get<SessionResponse>(SESSION_URL, REQUEST_OPTIONS);
   }
 };
 
@@ -42,13 +40,14 @@ const getSession = async (): Promise<unknown> => {
 // allowedLocales. The global property itself needs a login.
 const fetchAllowedCodes = async (): Promise<string[]> => {
   try {
-    const session = await getSession();
-    if (!isRecord(session) || !Array.isArray(session.allowedLocales)) {
+    // A proxy can answer with a page instead of JSON, so the shape is checked.
+    const allowed: unknown = (await getSession())?.allowedLocales;
+    if (!Array.isArray(allowed)) {
       return [];
     }
-    const codes = session.allowedLocales
+    const codes = allowed
       .filter((code): code is string => typeof code === 'string')
-      .map(normaliseCode)
+      .map(toLocaleCode)
       .filter(isLocaleCode);
     return [...new Set(codes)];
   } catch {
@@ -63,13 +62,13 @@ const fetchNativeNames = async (): Promise<Map<string, string>> => {
     if (!isRecord(config) || !Array.isArray(config.locales)) {
       return names;
     }
-    for (const entry of config.locales as unknown[]) {
+    for (const entry of config.locales) {
       if (
         isRecord(entry) &&
         typeof entry.code === 'string' &&
         typeof entry.nativeName === 'string'
       ) {
-        const code = normaliseCode(entry.code);
+        const code = toLocaleCode(entry.code);
         const nativeName = entry.nativeName.trim();
         if (isLocaleCode(code) && nativeName !== '' && !names.has(code)) {
           names.set(code, nativeName);
@@ -106,4 +105,22 @@ export const getAvailableLocales = async (): Promise<LocaleInfo[]> => {
     code,
     nativeName: names.get(code) ?? code,
   }));
+};
+
+/**
+ * The offered locale the app is currently in. The active language can be a
+ * regional variant of an offered one (en-US for en), or use a dash where the
+ * offered code uses an underscore. Null when the active language is not
+ * offered.
+ */
+export const findOfferedLocale = (
+  locales: LocaleInfo[],
+  language: string | undefined,
+): LocaleInfo | null => {
+  const code = toLocaleCode(language ?? '');
+  return (
+    locales.find((locale) => locale.code === code) ??
+    locales.find((locale) => locale.code === code.split('_')[0]) ??
+    null
+  );
 };

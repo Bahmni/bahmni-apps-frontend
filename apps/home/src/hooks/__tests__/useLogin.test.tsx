@@ -5,6 +5,7 @@ import {
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import i18n from 'i18next';
 import { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { queryClientConfig } from '../../config/tanstackQuery';
@@ -17,6 +18,21 @@ jest.mock('@bahmni/services', () => ({
 }));
 
 const credentials = { username: 'superman', password: 'Admin123' };
+
+const LOCALES = [
+  { code: 'en', nativeName: 'English' },
+  { code: 'fr', nativeName: 'Français' },
+  { code: 'pt_BR', nativeName: 'Português (Brasil)' },
+];
+
+const loginInLanguage = async (language: string, locales = LOCALES) => {
+  await act(async () => {
+    await i18n.changeLanguage(language);
+  });
+  const hook = renderHook(() => useLogin(locales), { wrapper });
+  act(() => hook.result.current.login(credentials));
+  return hook;
+};
 
 const mockNavigate = jest.fn();
 
@@ -35,6 +51,13 @@ describe('useLogin', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (saveUserDefaultLocale as jest.Mock).mockResolvedValue(undefined);
+    (login as jest.Mock).mockResolvedValue({ authenticated: true });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
   });
 
   it('has no error and is idle before a login is attempted', () => {
@@ -72,28 +95,60 @@ describe('useLogin', () => {
     );
   });
 
-  it('saves the language it logged in with as the user default locale', async () => {
-    (login as jest.Mock).mockResolvedValue({ authenticated: true });
-    const { result } = renderHook(() => useLogin(), { wrapper });
-
-    act(() => result.current.login(credentials));
+  it('saves the language the page is in as the user default locale', async () => {
+    await loginInLanguage('fr');
 
     await waitFor(() =>
-      expect(saveUserDefaultLocale).toHaveBeenCalledWith('en'),
+      expect(saveUserDefaultLocale).toHaveBeenCalledWith('fr'),
+    );
+    expect(saveUserDefaultLocale).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the offered code when the page language is a variant of it', async () => {
+    await loginInLanguage('pt-BR');
+
+    await waitFor(() =>
+      expect(saveUserDefaultLocale).toHaveBeenCalledWith('pt_BR'),
     );
   });
 
-  it('still goes to the dashboard when saving the locale fails', async () => {
-    (login as jest.Mock).mockResolvedValue({ authenticated: true });
-    (saveUserDefaultLocale as jest.Mock).mockRejectedValue(new Error('boom'));
-    const { result } = renderHook(() => useLogin(), { wrapper });
+  it('saves nothing when the page language is not an offered one', async () => {
+    await loginInLanguage('de');
 
-    act(() => result.current.login(credentials));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(saveUserDefaultLocale).not.toHaveBeenCalled();
+  });
+
+  it('saves nothing before the offered languages are known', async () => {
+    await loginInLanguage('fr', []);
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(saveUserDefaultLocale).not.toHaveBeenCalled();
+  });
+
+  it('goes to the dashboard without waiting for the locale to be saved', async () => {
+    (saveUserDefaultLocale as jest.Mock).mockReturnValue(new Promise(() => {}));
+
+    await loginInLanguage('fr');
 
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
     );
+    expect(saveUserDefaultLocale).toHaveBeenCalledWith('fr');
+  });
+
+  it('still goes to the dashboard, and logs a warning, when saving the locale fails', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    (saveUserDefaultLocale as jest.Mock).mockRejectedValue(new Error('boom'));
+
+    const { result } = await loginInLanguage('fr');
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
+    );
+    await waitFor(() => expect(warn).toHaveBeenCalled());
     expect(result.current.error).toBeNull();
+    warn.mockRestore();
   });
 
   it('does not navigate when the login fails', async () => {

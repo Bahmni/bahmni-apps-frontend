@@ -24,7 +24,7 @@ export const LoginPage: React.FC = () => {
   const { data: branding } = useLoginBranding();
   const { data: locales } = useAvailableLocales();
   const { data: timeZoneMismatch = null } = useServerTimeZoneMismatch();
-  const { login, isLoggingIn, error, failedAttempts } = useLogin();
+  const { login, isLoggingIn, error, failedAttempts } = useLogin(locales);
   // A configured image that cannot be loaded falls back to the plain
   // background. Remembering the failing URL, rather than a flag, lets a new
   // URL get its own attempt.

@@ -1,6 +1,7 @@
 import { Dropdown } from '@bahmni/design-system';
 import {
   changeAppLanguage,
+  findOfferedLocale,
   type LocaleInfo,
   useTranslation,
 } from '@bahmni/services';
@@ -12,20 +13,6 @@ export interface LanguageSelectorProps {
   /** The languages on offer; nothing is rendered without any. */
   locales?: LocaleInfo[];
 }
-
-// The active language can be a regional variant of an offered one (en-US for
-// en), or use a dash where the offered code uses an underscore.
-const findCurrent = (
-  locales: LocaleInfo[],
-  language: string | undefined,
-): LocaleInfo | null => {
-  const code = (language ?? '').replace(/-/g, '_');
-  return (
-    locales.find((locale) => locale.code === code) ??
-    locales.find((locale) => locale.code === code.split('_')[0]) ??
-    null
-  );
-};
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   locales = [],
@@ -78,7 +65,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         label={label}
         items={locales}
         itemToString={(item) => item?.nativeName ?? ''}
-        selectedItem={findCurrent(locales, i18n.language)}
+        selectedItem={findOfferedLocale(locales, i18n.language)}
         onChange={handleChange}
         testId="login-language-dropdown"
       />
