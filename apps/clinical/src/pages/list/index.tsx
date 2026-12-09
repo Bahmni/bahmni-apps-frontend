@@ -6,7 +6,7 @@ import {
   groupExtensionsByPoint,
   type SearchExtension,
 } from '@bahmni/services';
-import { useUserPrivilege } from '@bahmni/widgets';
+import { useUserPrivilege, UserGlobalAction } from '@bahmni/widgets';
 import { Suspense, useMemo } from 'react';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import { EXTENSION_HANDLERS } from './constants';
@@ -52,7 +52,12 @@ const ClinicalList = () => {
 
   return (
     <BaseLayout
-      header={<Header breadcrumbItems={breadcrumbItems} />}
+      header={
+        <Header
+          breadcrumbItems={breadcrumbItems}
+          userMenu={<UserGlobalAction />}
+        />
+      }
       main={
         <div
           id="clinical-list-page"

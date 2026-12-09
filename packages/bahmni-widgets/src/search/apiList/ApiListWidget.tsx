@@ -13,7 +13,7 @@ import {
   UserLocation,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useActivePractitioner } from '../../activePractitioner';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
@@ -43,7 +43,10 @@ const validateConfig = (config: ApiListConfig): string | null =>
     ? 'API_LIST_CONFIG_VALIDATION_UNKNOWN_PLACEHOLDER'
     : validateConfigForActions([config]);
 
-const ApiListWidget = ({ extensionParams }: SearchWidgetProps) => {
+const ApiListWidget = ({
+  extensionParams,
+  onCountChange,
+}: SearchWidgetProps) => {
   const { t } = useTranslation();
   const { userPrivileges } = useUserPrivilege();
   const { practitioner, loading: isPractitionerLoading } =
@@ -105,7 +108,10 @@ const ApiListWidget = ({ extensionParams }: SearchWidgetProps) => {
         config!.response?.rows,
       ),
     enabled: !!request,
-    refetchInterval: config?.refreshTime ? config.refreshTime * 1000 : false,
+    refetchInterval:
+      config?.refreshTime && !searchTerm.trim()
+        ? config.refreshTime * 1000
+        : false,
   });
 
   const filteredRows = useMemo(
@@ -117,6 +123,11 @@ const ApiListWidget = ({ extensionParams }: SearchWidgetProps) => {
       ),
     [rows, searchTerm, config],
   );
+
+  const count = rows ? filteredRows.length : null;
+  useEffect(() => {
+    onCountChange?.(count);
+  }, [count, onCountChange]);
 
   const resultFields = useMemo(
     () =>

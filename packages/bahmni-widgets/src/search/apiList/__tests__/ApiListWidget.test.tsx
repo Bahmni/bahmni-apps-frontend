@@ -190,6 +190,49 @@ describe('ApiListWidget', () => {
     expect(mockTableProps.defaultPageSize).toBeUndefined();
   });
 
+  describe('reporting the row count', () => {
+    const onCountChange = jest.fn();
+    const renderCounting = () =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ApiListWidget
+            extensionParams={{ configUrl: '/c.json' }}
+            onCountChange={onCountChange}
+          />
+        </QueryClientProvider>,
+      );
+
+    beforeEach(() => onCountChange.mockClear());
+
+    it('reports an unknown count until the rows have loaded, then the total', async () => {
+      renderCounting();
+      expect(onCountChange).toHaveBeenCalledWith(null);
+      await screen.findByTestId('results-table');
+      expect(onCountChange).toHaveBeenLastCalledWith(2);
+    });
+
+    it('reports the filtered count while a search term is typed, and the total again once cleared', async () => {
+      renderCounting();
+      await screen.findByTestId('results-table');
+
+      search('amina');
+      expect(onCountChange).toHaveBeenLastCalledWith(1);
+
+      search('nobody');
+      expect(onCountChange).toHaveBeenLastCalledWith(0);
+
+      search('');
+      expect(onCountChange).toHaveBeenLastCalledWith(2);
+    });
+
+    it('does not report a number when the list fails to load', async () => {
+      mockGet.mockRejectedValue(new Error('500'));
+      renderCounting();
+      await screen.findByTestId('api-list-error-test-id');
+      expect(onCountChange).not.toHaveBeenCalledWith(expect.any(Number));
+    });
+  });
+
   it('enables sorting on every column unless the config turns it off', async () => {
     mockGetConfig.mockResolvedValue({
       ...config,

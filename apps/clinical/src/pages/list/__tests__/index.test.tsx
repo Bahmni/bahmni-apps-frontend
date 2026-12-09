@@ -37,6 +37,7 @@ jest.mock('@bahmni/services', () => ({
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
+  UserGlobalAction: () => <div data-testid="user-global-action-test-id" />,
 }));
 
 jest.mock('../../../providers/clinicalConfig');
@@ -83,6 +84,14 @@ describe('ClinicalList', () => {
 
   afterEach(() => {
     queryClient.clear();
+  });
+
+  it('shows the user menu at the top right of the header', () => {
+    renderPage();
+    const headerBar = screen.getByTestId('header-global-bar');
+    expect(headerBar).toContainElement(
+      screen.getByTestId('user-global-action-test-id'),
+    );
   });
 
   it('renders breadcrumb navigation', () => {
