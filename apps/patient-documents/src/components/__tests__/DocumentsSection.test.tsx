@@ -709,22 +709,7 @@ describe('DocumentsSection', () => {
         expect(screen.queryByText('Active')).not.toBeInTheDocument();
       });
 
-      it('lets the new default win when a manually collapsed active visit ends on refetch', async () => {
-        const user = userEvent.setup();
-        showGroups([activeVisit('a'), closedVisit('b')]);
-        const { rerender } = renderSection();
-
-        await user.click(visitHeadings()[0]);
-        expect(expandedStates()).toEqual(['false', 'false']);
-
-        showGroups([closedVisit('a'), closedVisit('b')]);
-        rerenderSection(rerender);
-
-        expect(expandedStates()).toEqual(['false', 'false']);
-        expect(screen.queryByText('Active')).not.toBeInTheDocument();
-      });
-
-      it('collapses a manually expanded visit when it stops being active on refetch', async () => {
+      it('collapses an untouched visit that stops being active on refetch while keeping another visit’s manual expansion', async () => {
         const user = userEvent.setup();
         showGroups([activeVisit('a'), closedVisit('b')]);
         const { rerender } = renderSection();
@@ -735,7 +720,32 @@ describe('DocumentsSection', () => {
         showGroups([closedVisit('a'), closedVisit('b')]);
         rerenderSection(rerender);
 
+        // 'a' was never toggled, so its change from open to closed proves the new default was applied;
+        // 'b' was manually expanded and its default did not change, so it keeps the user's choice.
         expect(expandedStates()).toEqual(['false', 'true']);
+        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+      });
+
+      it('keeps the pending file and the enabled Save button when its visit stops being active and collapses on refetch', async () => {
+        const user = userEvent.setup();
+        showGroups([activeVisit('a'), closedVisit('b')]);
+        const { rerender } = renderSection();
+        await user.click(screen.getAllByTestId('select-file')[0]);
+        expect(screen.getByTestId('save-documents')).toBeEnabled();
+
+        showGroups([closedVisit('a'), closedVisit('b')]);
+        rerenderSection(rerender);
+
+        expect(visitHeadings()[0]).toHaveAttribute('aria-expanded', 'false');
+        expect(
+          documentsOf(screen.getAllByTestId('document-upload')[0]),
+        ).toHaveLength(1);
+        expect(screen.getByTestId('save-documents')).toBeEnabled();
+
+        await user.click(visitHeadings()[0]);
+        expect(
+          documentsOf(screen.getAllByTestId('document-upload')[0]),
+        ).toHaveLength(1);
       });
 
       it('expands and tags a visit that becomes active on refetch', () => {

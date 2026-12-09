@@ -104,11 +104,8 @@ const filledEntries = (entries: DocumentEntry[] = []) =>
 
 interface VisitTitleProps {
   visitLabel: string;
-  isActive: boolean;
-  activeLabel: string;
-  hasDocuments: boolean;
-  iconId: string;
-  hasDocumentsLabel: string;
+  active: { isActive: boolean; label: string };
+  documentsIndicator: { visible: boolean; label: string; iconId: string };
 }
 
 // Rendered inside Carbon's accordion heading <button>, so the icon must stay a non-interactive
@@ -116,28 +113,28 @@ interface VisitTitleProps {
 // and breaks both the heading's click-to-toggle behaviour and the nested control itself.
 const renderVisitTitle = ({
   visitLabel,
-  isActive,
-  activeLabel,
-  hasDocuments,
-  iconId,
-  hasDocumentsLabel,
+  active,
+  documentsIndicator,
 }: VisitTitleProps) => (
   <span className={styles.visitTitle}>
     <span>{visitLabel}</span>
-    {(hasDocuments || isActive) && (
+    {(documentsIndicator.visible || active.isActive) && (
       <span className={styles.visitIndicators}>
-        {hasDocuments && (
-          <span className={styles.documentsIcon} title={hasDocumentsLabel}>
+        {documentsIndicator.visible && (
+          <span
+            className={styles.documentsIcon}
+            title={documentsIndicator.label}
+          >
             <DocumentIcon
-              id={iconId}
+              id={documentsIndicator.iconId}
               size={20}
-              aria-label={hasDocumentsLabel}
+              aria-label={documentsIndicator.label}
             />
           </span>
         )}
-        {isActive && (
+        {active.isActive && (
           <Tag type="green" size="sm">
-            {activeLabel}
+            {active.label}
           </Tag>
         )}
       </span>
@@ -438,11 +435,12 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
               key={visitKey}
               title={renderVisitTitle({
                 visitLabel,
-                isActive,
-                activeLabel,
-                hasDocuments,
-                iconId: `${instanceId}-visit-has-documents-${visitKey}`,
-                hasDocumentsLabel,
+                active: { isActive, label: activeLabel },
+                documentsIndicator: {
+                  visible: hasDocuments,
+                  label: hasDocumentsLabel,
+                  iconId: `${instanceId}-visit-has-documents-${visitKey}`,
+                },
               })}
               open={isActive}
             >
