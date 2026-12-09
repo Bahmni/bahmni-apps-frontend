@@ -46,11 +46,18 @@ jest.mock('@bahmni/design-system', () => ({
   TooltipIcon: ({
     content,
     ariaLabel,
+    align,
   }: {
     content: string;
     ariaLabel: string;
+    align?: string;
   }) => (
-    <div data-testid="tooltip-icon" title={content} aria-label={ariaLabel}>
+    <div
+      data-testid="tooltip-icon"
+      title={content}
+      aria-label={ariaLabel}
+      data-align={align}
+    >
       <span role="img" aria-label="notes">
         ℹ️
       </span>
@@ -283,6 +290,7 @@ describe('AllergiesTable', () => {
         'title',
         'Patient reports severe reaction',
       );
+      expect(tooltip).toHaveAttribute('data-align', 'bottom-start');
     });
 
     it('displays multiple reaction manifestations', () => {
@@ -462,6 +470,7 @@ describe('AllergiesTable', () => {
         resourceId: 'resource-uuid-1',
       };
       const fhirAllergy = {
+        resourceType: 'AllergyIntolerance',
         id: 'resource-uuid-1',
         code: { text: 'Peanut' },
       };
@@ -483,11 +492,15 @@ describe('AllergiesTable', () => {
       await waitFor(() => {
         expect(capturedStartEvent).not.toBeNull();
         expect(capturedStartEvent!.detail).toMatchObject({
-          editOnly: 'allergies',
-          editTitle: 'EDIT_ALLERGIES_TITLE',
-          preloadedAllergies: expect.arrayContaining([
-            expect.objectContaining({ id: 'resource-uuid-1' }),
-          ]),
+          action: expect.objectContaining({
+            type: 'update',
+            resources: expect.arrayContaining([
+              expect.objectContaining({
+                resourceType: 'AllergyIntolerance',
+                id: 'resource-uuid-1',
+              }),
+            ]),
+          }),
         });
       });
     });

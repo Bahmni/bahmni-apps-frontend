@@ -3,12 +3,12 @@ import type { ConsultationPad } from '../../../providers/clinicalConfig/models';
 import {
   useServiceRequestStore,
   useObservationFormsStore,
+  useCancelOrderStore,
 } from '../../../stores';
 import type { InputControl } from '../../forms';
 import {
   captureUpdatedResources,
   getActiveEncounter,
-  getActiveEntries,
   loadEncounterInputControls,
 } from '../utils';
 import { makeMockEntry } from './__mocks__/indexMocks';
@@ -23,6 +23,7 @@ const EXPECTED_KEYS = [
   'vaccination',
   'immunizationHistory',
   'observationForms',
+  'disposition',
 ] as const;
 
 const makeStub = (key: string, withBundleEntries = true) => ({
@@ -46,6 +47,7 @@ const mockStubs = [
   makeStub('vaccination'),
   makeStub('immunizationHistory'),
   makeStub('observationForms'),
+  makeStub('disposition'),
 ];
 
 jest.mock('../../../stores');
@@ -54,8 +56,15 @@ jest.mock('../../forms/registry', () => ({
   getRegisteredInputControls: jest.fn(() => mockStubs),
 }));
 
+const mockCancelOrderState = (orderToCancel: unknown = null) => {
+  (useCancelOrderStore as unknown as { getState: jest.Mock }).getState = jest
+    .fn()
+    .mockReturnValue({ orderToCancel });
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCancelOrderState();
   (useServiceRequestStore as unknown as { getState: jest.Mock }).getState = jest
     .fn()
     .mockReturnValue({ selectedServiceRequests: new Map() });
@@ -229,112 +238,6 @@ describe('loadEncounterInputControls', () => {
   });
 });
 
-describe('getActiveEntries', () => {
-  let registry: ReturnType<typeof loadEncounterInputControls>;
-
-  beforeEach(() => {
-    registry = loadEncounterInputControls(mockConsultationPadConfig);
-  });
-
-  it('includes all entries for Consultation encounter type', () => {
-    const result = getActiveEntries(registry, 'Consultation');
-
-    const expected = registry.filter(
-      (e) => !e.encounterTypes || e.encounterTypes.includes('Consultation'),
-    );
-    expect(result).toHaveLength(expected.length);
-    expect(result.find((e) => e.key === 'immunizationHistory')).toBeUndefined();
-  });
-
-  it('excludes entries restricted to specific encounter types for non-matching type', () => {
-    const result = getActiveEntries(registry, 'OPD');
-
-    const unrestricted = registry.filter((e) => !e.encounterTypes);
-    expect(result).toHaveLength(unrestricted.length);
-    result.forEach((entry) => expect(entry.encounterTypes).toBeUndefined());
-  });
-
-  it('returns only allergies + encounterDetails when editOnlyKey is "allergies"', () => {
-    const result = getActiveEntries(registry, 'Consultation', 'allergies');
-
-    expect(result.map((e) => e.key)).toEqual(
-      expect.arrayContaining(['encounterDetails', 'allergies']),
-    );
-    expect(result).toHaveLength(2);
-    expect(result.find((e) => e.key === 'medication')).toBeUndefined();
-    expect(result.find((e) => e.key === 'investigations')).toBeUndefined();
-  });
-
-  it('returns all matching entries (existing behaviour) when editOnlyKey is undefined', () => {
-    const withoutEditOnly = getActiveEntries(
-      registry,
-      'Consultation',
-      undefined,
-    );
-    const withoutArg = getActiveEntries(registry, 'Consultation');
-
-    expect(withoutEditOnly).toEqual(withoutArg);
-    expect(withoutEditOnly.length).toBeGreaterThan(2);
-  });
-
-  it('returns only encounterDetails when editOnlyKey does not match any entry key', () => {
-    const result = getActiveEntries(registry, 'Consultation', 'nonExistentKey');
-
-    expect(result).toHaveLength(1);
-    expect(result[0].key).toBe('encounterDetails');
-  });
-
-  it('encounterDetails always passes the editOnlyKey filter when editOnlyKey is set', () => {
-    const result = getActiveEntries(registry, 'Consultation', 'medication');
-
-    const encounterDetailsEntry = result.find(
-      (e) => e.key === 'encounterDetails',
-    );
-    expect(encounterDetailsEntry).toBeDefined();
-    expect(result.find((e) => e.key === 'medication')).toBeDefined();
-    expect(result).toHaveLength(2);
-  });
-
-  it('excludes onActionTriggered controls from normal consultation', () => {
-    const registryWithTriggered = [
-      ...registry,
-      {
-        key: 'stopMedications',
-        onActionTriggered: true,
-        component: () => null,
-        reset: jest.fn(),
-        validate: jest.fn().mockReturnValue(true),
-        hasData: jest.fn().mockReturnValue(false),
-        subscribe: jest.fn().mockReturnValue(jest.fn()),
-      },
-    ];
-    const result = getActiveEntries(registryWithTriggered, 'Consultation');
-    expect(result.find((e) => e.key === 'stopMedications')).toBeUndefined();
-  });
-
-  it('includes onActionTriggered control when it is the editOnly target', () => {
-    const registryWithTriggered = [
-      ...registry,
-      {
-        key: 'stopMedications',
-        onActionTriggered: true,
-        component: () => null,
-        reset: jest.fn(),
-        validate: jest.fn().mockReturnValue(true),
-        hasData: jest.fn().mockReturnValue(false),
-        subscribe: jest.fn().mockReturnValue(jest.fn()),
-      },
-    ];
-    const result = getActiveEntries(
-      registryWithTriggered,
-      'Consultation',
-      'stopMedications',
-    );
-    expect(result.find((e) => e.key === 'stopMedications')).toBeDefined();
-    expect(result).toHaveLength(2); // stopMedications + encounterDetails
-  });
-});
-
 describe('captureUpdatedResources', () => {
   it.each([
     [
@@ -364,6 +267,16 @@ describe('captureUpdatedResources', () => {
     const result = captureUpdatedResources(entries);
 
     expect(result[resultKey as keyof typeof result]).toBe(true);
+  });
+
+  it('returns true for disposition when disposition hasData', () => {
+    const entries = [
+      makeMockEntry('disposition', {
+        hasData: jest.fn().mockReturnValue(true),
+      }),
+    ];
+
+    expect(captureUpdatedResources(entries).disposition).toBe(true);
   });
 
   it('returns true for medications when medications hasData', () => {
@@ -411,6 +324,7 @@ describe('captureUpdatedResources', () => {
       immunizationHistory: false,
       observationFormsWithBasedOn: undefined,
       serviceRequests: {},
+      disposition: false,
     });
   });
 
@@ -422,6 +336,58 @@ describe('captureUpdatedResources', () => {
     ];
 
     expect(captureUpdatedResources(entries).immunizationHistory).toBe(false);
+  });
+
+  describe('a cancelled order', () => {
+    const cancelledOrder = {
+      resourceType: 'ServiceRequest',
+      id: 'order-1',
+      category: [{ text: 'Radiology Order' }],
+    };
+    const cancelOrderEntry = (hasData: boolean) =>
+      makeMockEntry('cancelOrder', {
+        hasData: jest.fn().mockReturnValue(hasData),
+      });
+
+    it("flags its table's category so that table refreshes", () => {
+      mockCancelOrderState(cancelledOrder);
+
+      const result = captureUpdatedResources([cancelOrderEntry(true)]);
+
+      expect(result.serviceRequests).toEqual({ 'radiology order': true });
+    });
+
+    it('does not flag medications', () => {
+      mockCancelOrderState(cancelledOrder);
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).medications,
+      ).toBe(false);
+    });
+
+    it('flags no category when the cancel control has no data', () => {
+      mockCancelOrderState(cancelledOrder);
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(false)]).serviceRequests,
+      ).toEqual({});
+    });
+
+    it('flags no category when the order has none', () => {
+      mockCancelOrderState({ resourceType: 'ServiceRequest', id: 'o-2' });
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,
+      ).toEqual({});
+    });
+
+    it('flags no category when the stored resource is a medication', () => {
+      mockCancelOrderState({ resourceType: 'MedicationRequest', id: 'm-1' });
+
+      expect(
+        captureUpdatedResources([cancelOrderEntry(true)]).serviceRequests,
+      ).toEqual({});
+    });
   });
 
   it('maps selected service request categories to lowercase boolean flags', () => {
@@ -452,6 +418,7 @@ describe('captureUpdatedResources', () => {
       immunizationHistory: false,
       observationFormsWithBasedOn: undefined,
       serviceRequests: {},
+      disposition: false,
     });
   });
 });

@@ -5,6 +5,8 @@ export {
   type ConfirmationModalProps,
 } from './confirmationModal/ConfirmationModal';
 
+export { ActionModal, type ActionModalProps } from './actionModal';
+
 // Widget Components
 export { DocumentPrintButton } from './documentPrintButton';
 export type { PrintOption } from './documentPrintButton';
@@ -44,10 +46,11 @@ export { LabInvestigation } from './labinvestigation';
 export { SearchPatient } from './search/searchPatient';
 export { VitalFlowSheet } from './vitalFlowSheet';
 export { GenericServiceRequestTable } from './genericServiceRequest';
+export { DispositionTable } from './disposition';
 export { TaskList } from './tasks';
 export { PatientProgramsTable } from './patientPrograms';
 export { ImmunizationHistory } from './immunizationHistory';
-export { ProgramDetails } from './programDetails';
+export { ProgramDetails, type ProgramAction } from './programDetails';
 export { VisitsTable } from './visits';
 export { extractFormName } from './observations';
 
@@ -106,6 +109,16 @@ export {
   type SearchWidget,
   type SearchWidgetProps,
   CommonSearchWidget,
+  SearchForm,
+  ResultsTable,
+  buildPayload,
+  resolveRows,
+  validateRows,
+  buildPaginationMeta,
+  type CriterionRow,
+  type SearchContextConfig,
+  type SearchPayload,
+  type SearchResponse,
 } from './search';
 
 // Widget Registry

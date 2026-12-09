@@ -5,3 +5,6 @@ export const LOCATION_BY_TAG_URL = (tag: string) =>
 
 export const FHIR_LOCATION_BY_TAG_URL = (tag: string) =>
   `${OPENMRS_FHIR_R4}/Location?_tag=${encodeURIComponent(tag)}`;
+
+export const FHIR_LOCATIONS_BY_IDS_URL = (uuids: string) =>
+  `${OPENMRS_FHIR_R4}/Location?_id=${uuids}`;

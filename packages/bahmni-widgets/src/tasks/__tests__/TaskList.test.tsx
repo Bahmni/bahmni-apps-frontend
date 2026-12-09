@@ -73,15 +73,23 @@ describe('TaskList', () => {
     it('should fetch and display tasks when data is available', async () => {
       mockGetTasks.mockResolvedValue(mockTasksBundle);
 
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
       });
 
-      expect(mockGetTasks).toHaveBeenCalledWith('patient-uuid', undefined);
+      expect(mockGetTasks).toHaveBeenCalledWith('patient-uuid', undefined, [
+        'enc-1',
+      ]);
     });
 
     it('should pass orderReference when provided', async () => {
@@ -99,7 +107,32 @@ describe('TaskList', () => {
         expect(mockGetTasks).toHaveBeenCalledWith(
           'patient-uuid',
           'ServiceRequest/order-123',
+          undefined,
         );
+      });
+    });
+
+    it('should refetch on any consultation save for this patient', async () => {
+      mockGetTasks.mockResolvedValue(mockTasksBundle);
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(1));
+
+      const removeQueries = jest.spyOn(queryClient, 'removeQueries');
+
+      (globalThis as any).__consultationSavedCallback({
+        patientUUID: 'patient-uuid',
+        updatedResources: {},
+      });
+
+      await waitFor(() => expect(mockGetTasks).toHaveBeenCalledTimes(2));
+      expect(removeQueries).toHaveBeenCalledWith({
+        queryKey: ['observationsByEncounters'],
       });
     });
 
@@ -118,6 +151,27 @@ describe('TaskList', () => {
       expect(screen.getByTestId('task-list-empty')).toBeInTheDocument();
       expect(mockGetTasks).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['not loaded yet', undefined],
+      ['empty', []],
+    ])(
+      'should not fetch when encounterUuids is %s and there is no orderReference',
+      (_label, encounterUuids) => {
+        mockShouldEnableEncounterFilter.mockReturnValue(false);
+
+        render(
+          <TaskList
+            config={mockTasksControlConfigNoFitlers}
+            episodeOfCareUuids={[]}
+            encounterUuids={encounterUuids}
+          />,
+          { wrapper: createWrapper() },
+        );
+
+        expect(mockGetTasks).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('Loading and Error States', () => {
@@ -126,9 +180,15 @@ describe('TaskList', () => {
         () => new Promise(() => {}), // Never resolves
       );
 
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       expect(screen.getByTestId('tasks-table-skeleton')).toBeInTheDocument();
     });
@@ -136,9 +196,15 @@ describe('TaskList', () => {
     it('should display error state when fetch fails', async () => {
       mockGetTasks.mockRejectedValue(mockError);
 
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table-error')).toBeInTheDocument();
@@ -149,9 +215,15 @@ describe('TaskList', () => {
     it('should display empty state when no tasks are returned', async () => {
       mockGetTasks.mockResolvedValue(emptyTasksBundle);
 
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         const table = screen.getByTestId('tasks-table');
@@ -166,9 +238,15 @@ describe('TaskList', () => {
     });
 
     it('should render all column headers', async () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('TASK_NAME')).toBeInTheDocument();
@@ -180,9 +258,15 @@ describe('TaskList', () => {
     });
 
     it('should render task data in table cells', async () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('Vitals Form')).toBeInTheDocument();
@@ -201,9 +285,15 @@ describe('TaskList', () => {
     ])(
       'should render status badge for task %s with %s',
       async (taskId, statusKey) => {
-        render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-          wrapper: createWrapper(),
-        });
+        render(
+          <TaskList
+            config={mockTasksControlConfigNoFitlers}
+            encounterUuids={['enc-1']}
+          />,
+          {
+            wrapper: createWrapper(),
+          },
+        );
 
         await waitFor(() => {
           const statusBadge = screen.getByTestId(`task-status-${taskId}`);
@@ -214,9 +304,15 @@ describe('TaskList', () => {
     );
 
     it('should display dash for missing completedBy and completedOn fields', async () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         const dashes = screen.getAllByText('-');
@@ -231,9 +327,15 @@ describe('TaskList', () => {
     });
 
     it('should filter to show only leaf tasks when showOnlyLeafTasks is true', async () => {
-      render(<TaskList config={{ showOnlyLeafTasks: true }} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={{ showOnlyLeafTasks: true }}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('Vitals Form')).toBeInTheDocument();
@@ -250,9 +352,15 @@ describe('TaskList', () => {
     });
 
     it('should show all tasks when showOnlyLeafTasks is false', async () => {
-      render(<TaskList config={{ showOnlyLeafTasks: false }} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={{ showOnlyLeafTasks: false }}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('Vitals Form')).toBeInTheDocument();
@@ -264,7 +372,9 @@ describe('TaskList', () => {
     });
 
     it('should default to showing all tasks when config is not specified', async () => {
-      render(<TaskList />, { wrapper: createWrapper() });
+      render(<TaskList encounterUuids={['enc-1']} />, {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => {
         expect(screen.getByText('Vitals Form')).toBeInTheDocument();
@@ -291,6 +401,7 @@ describe('TaskList', () => {
               '7601d0f9-98da-44be-afc9-e2319453f0d7', // Physical Exam
             ],
           }}
+          encounterUuids={['enc-1']}
         />,
         { wrapper: createWrapper() },
       );
@@ -307,9 +418,15 @@ describe('TaskList', () => {
     });
 
     it('should show all tasks when taskTypes is not specified', async () => {
-      render(<TaskList config={{ showOnlyLeafTasks: false }} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={{ showOnlyLeafTasks: false }}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('Vitals Form')).toBeInTheDocument();
@@ -333,6 +450,7 @@ describe('TaskList', () => {
             showOnlyLeafTasks: true,
             taskTypes: ['6501d0f9-98da-44be-afc9-e2319453f0d6'], // Only Vitals
           }}
+          encounterUuids={['enc-1']}
         />,
         { wrapper: createWrapper() },
       );
@@ -386,9 +504,15 @@ describe('TaskList', () => {
     });
 
     it('should show actions column header when taskConfig exists', async () => {
-      render(<TaskList config={mockTasksControlConfigWithActions} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigWithActions}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('TASK_ACTIONS')).toBeInTheDocument();
@@ -396,9 +520,15 @@ describe('TaskList', () => {
     });
 
     it('should not show actions column when no taskConfig', async () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
@@ -409,7 +539,10 @@ describe('TaskList', () => {
 
     it('should not show actions column when taskConfig is empty', async () => {
       render(
-        <TaskList config={{ showOnlyLeafTasks: false, taskConfig: [] }} />,
+        <TaskList
+          config={{ showOnlyLeafTasks: false, taskConfig: [] }}
+          encounterUuids={['enc-1']}
+        />,
         {
           wrapper: createWrapper(),
         },
@@ -428,9 +561,12 @@ describe('TaskList', () => {
         taskConfig: [{ taskCode: 'some-code', actions: [] }],
       };
 
-      render(<TaskList config={configWithoutActions} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList config={configWithoutActions} encounterUuids={['enc-1']} />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
@@ -451,7 +587,7 @@ describe('TaskList', () => {
         taskConfig: mockTaskConfigWithViews,
       };
 
-      render(<TaskList config={configWithViews} />, {
+      render(<TaskList config={configWithViews} encounterUuids={['enc-1']} />, {
         wrapper: createWrapper(),
       });
 
@@ -461,9 +597,15 @@ describe('TaskList', () => {
     });
 
     it('should not show results column when no taskConfig', async () => {
-      render(<TaskList config={mockTasksControlConfigNoFitlers} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList
+          config={mockTasksControlConfigNoFitlers}
+          encounterUuids={['enc-1']}
+        />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
@@ -474,7 +616,10 @@ describe('TaskList', () => {
 
     it('should not show results column when taskConfig is empty', async () => {
       render(
-        <TaskList config={{ showOnlyLeafTasks: false, taskConfig: [] }} />,
+        <TaskList
+          config={{ showOnlyLeafTasks: false, taskConfig: [] }}
+          encounterUuids={['enc-1']}
+        />,
         {
           wrapper: createWrapper(),
         },
@@ -493,9 +638,12 @@ describe('TaskList', () => {
         taskConfig: [{ taskCode: 'some-code', actions: [] }],
       };
 
-      render(<TaskList config={configWithoutViews} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList config={configWithoutViews} encounterUuids={['enc-1']} />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
@@ -510,9 +658,12 @@ describe('TaskList', () => {
         taskConfig: [{ taskCode: 'some-code', views: [] }],
       };
 
-      render(<TaskList config={configWithEmptyViews} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList config={configWithEmptyViews} encounterUuids={['enc-1']} />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
@@ -548,7 +699,7 @@ describe('TaskList', () => {
         ],
       };
 
-      render(<TaskList config={configWithBoth} />, {
+      render(<TaskList config={configWithBoth} encounterUuids={['enc-1']} />, {
         wrapper: createWrapper(),
       });
 
@@ -564,9 +715,12 @@ describe('TaskList', () => {
         taskConfig: mockTaskConfigWithViews,
       };
 
-      render(<TaskList config={configWithOnlyViews} />, {
-        wrapper: createWrapper(),
-      });
+      render(
+        <TaskList config={configWithOnlyViews} encounterUuids={['enc-1']} />,
+        {
+          wrapper: createWrapper(),
+        },
+      );
 
       await waitFor(() => {
         expect(screen.getByText('TASK_RESULTS')).toBeInTheDocument();

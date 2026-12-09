@@ -3,6 +3,7 @@ export interface DashboardSectionConfig {
   name: string;
   translationKey?: string;
   icon: string;
+  pinned?: boolean;
   controls: Array<ControlConfig>;
 }
 

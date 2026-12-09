@@ -1,0 +1,70 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.modal {
+  :global(.cds--modal-content) {
+    overflow: visible;
+  }
+
+  :global(.cds--list-box__menu) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  :global(.cds--list-box__menu-item),
+  :global(.cds--list-box__menu-item__option) {
+    height: auto;
+    min-height: $spacing-08;
+  }
+
+  :global(.cds--list-box__menu-item__option) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    padding-block: $spacing-03;
+  }
+}
+
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  padding: 0;
+  min-height: $spacing-12 * 2;
+}
+
+.warningBanner {
+  max-width: 100%;
+  min-width: 100%;
+}
+
+.loadingContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: $spacing-12;
+}
+
+.reasonField {
+  max-width: 45%;
+  min-width: $spacing-12;
+}
+
+.noteField {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+}
+
+.noteHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.noteLabel,
+.noteCounter {
+  @include type-style("label-01");
+  color: $text-secondary;
+}

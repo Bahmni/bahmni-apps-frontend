@@ -18,6 +18,7 @@ import { useEncounterSession } from '../../hooks/useEncounterSession';
 import { usePatientVisit } from '../../hooks/usePatientVisit';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import ConsultationActionButton from './ConsultationActionButton';
+import DispositionActionButton from './DispositionActionButton';
 import styles from './styles/PatientHeader.module.scss';
 
 interface PatientHeaderProps {
@@ -108,13 +109,28 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
 
   const visitUuid = activeVisit?.id ?? lastVisit?.id;
 
+  const practitionerIdentifierSystem =
+    clinicalConfig?.practitionerIdentifier?.system;
+  const practitionerIdentifierTranslationKey = practitionerIdentifierSystem
+    ? clinicalConfig?.practitionerIdentifier?.translationKey
+    : undefined;
+
   const renderContext = useMemo(
     () => ({
       ...(patientUUID && { patientUUID }),
       ...(visitUuid && { visitUuid }),
+      ...(practitionerIdentifierSystem && { practitionerIdentifierSystem }),
+      ...(practitionerIdentifierTranslationKey && {
+        practitionerIdentifierTranslationKey,
+      }),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
-    [patientUUID, visitUuid],
+    [
+      patientUUID,
+      visitUuid,
+      practitionerIdentifierSystem,
+      practitionerIdentifierTranslationKey,
+    ],
   );
 
   return (
@@ -135,10 +151,15 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
     >
       <PatientDetails />
       <div className={styles.actionButtons}>
+        <DispositionActionButton
+          isActionAreaVisible={isActionAreaVisible}
+          isLoading={isLoading}
+        />
         <ConsultationActionButton
           isActionAreaVisible={isActionAreaVisible}
           editActiveEncounter={editActiveEncounter}
           isLoading={isLoading}
+          activeEncounter={activeEncounter}
         />
         <DocumentPrintButton
           printOptions={printOptions}

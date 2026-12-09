@@ -1,5 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "title": "Common Search Widget Config Schema",
   "description": "Configuration for the common search widget, defining search criteria per context",
   "type": "array",
@@ -58,6 +58,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "Number of results fetched per API call"
+        },
+        "rowSelectMode": {
+          "type": "string",
+          "enum": ["single", "multi"],
+          "description": "Optional. Adds a selection column to the results table: single shows radio buttons, multi shows checkboxes"
         },
         "criteria": {
           "type": "array",

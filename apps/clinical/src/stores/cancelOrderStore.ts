@@ -1,0 +1,145 @@
+import { MedicationRequest, ServiceRequest } from 'fhir/r4';
+import { create } from 'zustand';
+import { StopMedicationConfig } from '../models/medicationConfig';
+import type { StopReason } from '../services/cancelOrderService';
+
+export interface CancelOrderState {
+  stopDate: Date;
+  stopReason: StopReason | null;
+  note: string;
+  orderToCancel: MedicationRequest | ServiceRequest | null;
+  fieldConfig: StopMedicationConfig;
+  errors: Record<string, string>;
+  inputControlKey: string;
+
+  setStopDate: (date: Date) => void;
+  setStopReason: (reason: StopReason | null) => void;
+  setNote: (note: string) => void;
+  setOrderToCancel: (
+    medication: MedicationRequest | ServiceRequest | null,
+  ) => void;
+  setFieldConfig: (config: StopMedicationConfig) => void;
+  setInputControlKey: (key: string) => void;
+  validate: () => boolean;
+  hasData: () => boolean;
+  reset: () => void;
+}
+
+const DEFAULT_FIELD_CONFIG: StopMedicationConfig = {
+  stopDate: { isVisible: true, isMandatory: true },
+  stopReason: { isVisible: true, isMandatory: true },
+  note: { isVisible: true, isMandatory: false },
+};
+
+export const useCancelOrderStore = create<CancelOrderState>((set, get) => ({
+  stopDate: new Date(),
+  stopReason: null,
+  note: '',
+  orderToCancel: null,
+  fieldConfig: DEFAULT_FIELD_CONFIG,
+  errors: {},
+  inputControlKey: 'stopMedications',
+
+  setStopDate: (date: Date) => {
+    set((state) => {
+      const errors = { ...state.errors };
+      if (date) delete errors.stopDate;
+      return { stopDate: date, errors };
+    });
+  },
+
+  setStopReason: (reason: StopReason | null) => {
+    set((state) => {
+      const errors = { ...state.errors };
+      if (reason) delete errors.stopReason;
+      return { stopReason: reason, errors };
+    });
+  },
+
+  setNote: (note: string) => {
+    set((state) => {
+      const errors = { ...state.errors };
+      if (note) delete errors.note;
+      return { note, errors };
+    });
+  },
+
+  setOrderToCancel: (medication: MedicationRequest | ServiceRequest | null) => {
+    set({ orderToCancel: medication });
+  },
+
+  setInputControlKey: (key: string) => {
+    set({ inputControlKey: key });
+  },
+
+  setFieldConfig: (config: StopMedicationConfig) => {
+    set({
+      fieldConfig: {
+        stopDate: { ...DEFAULT_FIELD_CONFIG.stopDate, ...config.stopDate },
+        stopReason: {
+          ...DEFAULT_FIELD_CONFIG.stopReason,
+          ...config.stopReason,
+        },
+        note: { ...DEFAULT_FIELD_CONFIG.note, ...config.note },
+      },
+    });
+  },
+
+  validate: () => {
+    const state = get();
+    if (!state.orderToCancel) return true;
+
+    const errors: Record<string, string> = {};
+    const config = state.fieldConfig;
+    let isValid = true;
+
+    if (
+      config.stopDate?.isVisible !== false &&
+      config.stopDate?.isMandatory &&
+      !state.stopDate
+    ) {
+      errors.stopDate = 'CANCEL_ORDER_DATE_REQUIRED';
+      isValid = false;
+    }
+
+    if (
+      config.stopReason?.isVisible !== false &&
+      config.stopReason?.isMandatory &&
+      !state.stopReason
+    ) {
+      errors.stopReason = 'CANCEL_ORDER_REASON_REQUIRED';
+      isValid = false;
+    }
+
+    if (
+      config.note?.isVisible !== false &&
+      config.note?.isMandatory &&
+      !state.note
+    ) {
+      errors.note = 'CANCEL_ORDER_NOTE_REQUIRED';
+      isValid = false;
+    }
+
+    set({ errors });
+    return isValid;
+  },
+
+  hasData: () => {
+    const state = get();
+    return state.orderToCancel !== null;
+  },
+
+  reset: () => {
+    set({
+      stopDate: new Date(),
+      stopReason: null,
+      note: '',
+      orderToCancel: null,
+      fieldConfig: DEFAULT_FIELD_CONFIG,
+      errors: {},
+      inputControlKey: 'stopMedications',
+    });
+  },
+}));
+
+export default useCancelOrderStore;

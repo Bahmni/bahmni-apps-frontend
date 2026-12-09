@@ -35,6 +35,10 @@ export const builtInWidgets: WidgetConfig[] = [
     component: lazy(() => import('../labinvestigation/LabInvestigation')),
   },
   {
+    type: 'disposition',
+    component: lazy(() => import('../disposition/DispositionTable')),
+  },
+  {
     type: 'observations',
     component: lazy(() => import('../observations/Observations')),
   },
@@ -65,6 +69,10 @@ export const builtInWidgets: WidgetConfig[] = [
   {
     type: 'tasksControl',
     component: lazy(() => import('../tasks/TaskList')),
+  },
+  {
+    type: 'charts',
+    component: lazy(() => import('../charts')),
   },
   {
     type: 'visits',

@@ -159,6 +159,19 @@ export const mockTaskViewModels: TaskViewModel[] = mockFHIRTasks.map(
   }),
 );
 
+export const mockTaskWithFormInput: TaskViewModel = {
+  ...mockTaskViewModels[0],
+  fhirResource: {
+    ...mockFHIRTasks[0],
+    input: [
+      {
+        type: { coding: [{ code: FORM_NAME_INPUT_CODE }] },
+        valueString: 'Vitals',
+      },
+    ],
+  },
+};
+
 export const mockLeafTasks: TaskViewModel[] = [
   mockTaskViewModels[1], // task-2 (has partOf)
   mockTaskViewModels[2], // task-3 (has partOf)

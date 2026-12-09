@@ -61,6 +61,14 @@
     word-break: break-word;
   }
 
+  tbody tr.selectedRow td {
+    background-color: $layer-selected-01 !important;
+  }
+
+  tbody tr.selectedRow:hover td {
+    background-color: $layer-selected-hover-01 !important;
+  }
+
   tr > td:first-child:has(button) {
     button {
       align-items: flex-start !important;
@@ -78,7 +86,15 @@
     border-block: 1px solid $border-subtle !important;
   }
 
-  td, th {
+  :global(.cds--table-header-label) {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  td,
+  th {
     width: auto;
   }
 }
@@ -236,11 +252,10 @@
   min-width: calc($spacing-12 + $spacing-05);
 }
 
-.dateRangeFilter{
+.dateRangeFilter {
   div:first-child {
-    display:flex;
+    display: flex;
     flex-direction: column !important;
-    gap: $spacing-02
+    gap: $spacing-02;
   }
 }
-

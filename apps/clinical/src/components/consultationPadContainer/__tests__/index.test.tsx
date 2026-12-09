@@ -1,6 +1,9 @@
 import {
   createVisitWithFhirR4,
   dispatchAuditEvent,
+  dispatchConsultationStart,
+  dispatchEocLocked,
+  dispatchEocUnlocked,
   getVisitLocationUUID,
   getUserLoginLocation,
   useTranslation,
@@ -11,7 +14,7 @@ import {
   usePatientUUID,
 } from '@bahmni/widgets';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { StrictMode } from 'react';
 import { useClinicalAppData } from '../../../hooks/useClinicalAppData';
@@ -99,7 +102,7 @@ const VISIT_TYPE_OPD = { uuid: 'vt-opd', name: 'OPD' };
 const VISIT_TYPE_IPD = { uuid: 'vt-ipd', name: 'IPD' };
 const ENCOUNTER_TYPE = { uuid: 'et-uuid', name: 'Consultation' };
 const MOCK_VISIT_LOCATION = { uuid: 'loc-uuid' };
-const ENCOUNTER_SESSION_CONTEXT = { isVisitActive: false };
+const ENCOUNTER_SESSION_CONTEXT = { context: { isVisitActive: false } };
 
 const buildConfig = (
   allowedVisitTypes: string[],
@@ -444,6 +447,97 @@ describe('ConsultationPadContainer', () => {
     });
   });
 
+  describe('when the EoC is locked', () => {
+    const withActiveVisit = () =>
+      jest.mocked(useQuery).mockReturnValue({
+        data: { id: 'visit-1' },
+        error: null,
+        isLoading: false,
+      } as any);
+
+    it('shows the error page instead of the consultation pad when EoC is in terminal state', () => {
+      withActiveVisit();
+      renderComponent();
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+
+      act(() => dispatchEocLocked());
+
+      expect(screen.getByTestId('consultation-pad-lock')).toBeInTheDocument();
+      expect(screen.queryByTestId('consultation-pad')).not.toBeInTheDocument();
+    });
+
+    it('closes the pad from the error page', async () => {
+      withActiveVisit();
+      const onClose = jest.fn();
+      renderComponent({ onClose });
+      act(() => dispatchEocLocked());
+
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the consultation pad when a new consultation is started', () => {
+      withActiveVisit();
+      renderComponent();
+      act(() => dispatchEocLocked());
+
+      act(() => dispatchConsultationStart());
+
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['activeVisitAtLoginLocation', PATIENT_UUID],
+      });
+    });
+
+    it('shows the consultation pad again when the EoC is reopened while the lock page is showing', () => {
+      withActiveVisit();
+      renderComponent();
+      act(() => dispatchEocLocked());
+      expect(screen.getByTestId('consultation-pad-lock')).toBeInTheDocument();
+
+      act(() => dispatchEocUnlocked());
+
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('consultation-pad-lock'),
+      ).not.toBeInTheDocument();
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['activeVisitAtLoginLocation', PATIENT_UUID],
+      });
+    });
+
+    it('does not refetch the visit when the EoC is reopened while the pad was not locked', () => {
+      withActiveVisit();
+      renderComponent();
+
+      act(() => dispatchEocUnlocked());
+
+      expect(screen.getByTestId('consultation-pad')).toBeInTheDocument();
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+    });
+
+    it('locks again when the reopened EoC is locked once more', () => {
+      withActiveVisit();
+      renderComponent();
+      act(() => dispatchEocLocked());
+      act(() => dispatchEocUnlocked());
+
+      act(() => dispatchEocLocked());
+
+      expect(screen.getByTestId('consultation-pad-lock')).toBeInTheDocument();
+    });
+
+    it('does not refetch the visit on a consultation start when the EoC was not locked', () => {
+      withActiveVisit();
+      renderComponent();
+
+      act(() => dispatchConsultationStart());
+
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+    });
+  });
+
   it('renders EncounterDetails form when multiple visit types are allowed', () => {
     renderComponent();
     expect(screen.getByTestId('encounter-details')).toBeInTheDocument();
@@ -541,8 +635,10 @@ describe('ConsultationPadContainer', () => {
       .mockReturnValue(buildConfig(['OPD', 'IPD'], 'Consultation') as any);
     renderComponent({
       encounterSessionStartContext: {
-        isVisitActive: false,
-        encounterType: 'Examination',
+        context: {
+          isVisitActive: false,
+          encounterType: 'Examination',
+        },
       },
     });
     expect(mockSetRequestedEncounterType).toHaveBeenCalledWith('Examination');

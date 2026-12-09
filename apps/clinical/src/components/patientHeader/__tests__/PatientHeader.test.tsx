@@ -4,13 +4,14 @@ import {
   resetEncounterSession,
   setEncounterSessionDecision,
   getEncounterSessionSnapshot,
+  dispatchConsultationStart,
 } from '@bahmni/services';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import React from 'react';
-import { dispatchConsultationStart } from '../../../events/startConsultation';
 import { useEncounterSession } from '../../../hooks/useEncounterSession';
 import { usePatientVisit } from '../../../hooks/usePatientVisit';
+import { useClinicalConfig } from '../../../providers/clinicalConfig';
 import PatientHeader from '../PatientHeader';
 import '@testing-library/jest-dom';
 
@@ -19,19 +20,22 @@ expect.extend(toHaveNoViolations);
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   useTranslation: jest.fn(),
+  dispatchConsultationStart: jest.fn(),
   // Let the real store functions through so we can assert on them
 }));
 
-jest.mock('../../../events/startConsultation', () => ({
-  dispatchConsultationStart: jest.fn(),
-}));
+const mockDocumentPrintButton = jest.fn();
+
 // Mock the PatientDetails component
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   PatientDetails: () => (
     <div data-testid="patient-details-mock">PatientDetails Mock</div>
   ),
-  DocumentPrintButton: () => <div data-testid="document-print-button-mock" />,
+  DocumentPrintButton: (props: unknown) => {
+    mockDocumentPrintButton(props);
+    return <div data-testid="document-print-button-mock" />;
+  },
   useActivePractitioner: jest.fn(() => ({
     uuid: 'active-practitioner-uuid',
     practitioner: { uuid: 'active-practitioner-uuid' },
@@ -96,6 +100,10 @@ const mockedUseEncounterSession = useEncounterSession as jest.MockedFunction<
   typeof useEncounterSession
 >;
 
+const mockedUseClinicalConfig = useClinicalConfig as jest.MockedFunction<
+  typeof useClinicalConfig
+>;
+
 const mockedUseTranslation = useTranslation as jest.MockedFunction<
   typeof useTranslation
 >;
@@ -107,6 +115,20 @@ const mockDispatchConsultationStart =
   dispatchConsultationStart as jest.MockedFunction<
     typeof dispatchConsultationStart
   >;
+
+const baseClinicalConfig = {
+  consultationPad: {
+    inputControls: [
+      {
+        type: 'encounterDetails',
+        metadata: { defaultEncounterType: 'Consultation' },
+      },
+    ],
+  },
+};
+
+const getRenderContext = () =>
+  mockDocumentPrintButton.mock.calls.at(-1)?.[0].renderContext;
 
 describe('PatientHeader Component', () => {
   const defaultProps = {
@@ -132,6 +154,11 @@ describe('PatientHeader Component', () => {
     // Reset shared store so each test starts from a clean slate
     resetEncounterSession();
     mockedUseTranslation.mockReturnValue({ t: mockTranslate } as any);
+    mockedUseClinicalConfig.mockReturnValue({
+      clinicalConfig: baseClinicalConfig,
+      isLoading: false,
+      error: null,
+    } as any);
     mockedUseEncounterSession.mockReturnValue({
       hasActiveSession: false,
       activeEncounter: null,
@@ -180,11 +207,91 @@ describe('PatientHeader Component', () => {
     });
   });
 
+  describe('Print renderContext practitioner identifier config (BAH-4850)', () => {
+    test('includes practitionerIdentifierSystem and practitionerIdentifierTranslationKey when configured', () => {
+      mockedUseClinicalConfig.mockReturnValue({
+        clinicalConfig: {
+          ...baseClinicalConfig,
+          practitionerIdentifier: {
+            system: 'http://fhir.bahmni.org/identifier/provider-license',
+            translationKey: 'PROVIDER_LICENSE_NUMBER',
+          },
+        },
+        isLoading: false,
+        error: null,
+      } as any);
+
+      renderComponent();
+
+      expect(getRenderContext()).toEqual(
+        expect.objectContaining({
+          practitionerIdentifierSystem:
+            'http://fhir.bahmni.org/identifier/provider-license',
+          practitionerIdentifierTranslationKey: 'PROVIDER_LICENSE_NUMBER',
+        }),
+      );
+    });
+
+    test('includes only practitionerIdentifierSystem when translationKey is not configured', () => {
+      mockedUseClinicalConfig.mockReturnValue({
+        clinicalConfig: {
+          ...baseClinicalConfig,
+          practitionerIdentifier: { system: 'http://example.org/lic' },
+        },
+        isLoading: false,
+        error: null,
+      } as any);
+
+      renderComponent();
+
+      const renderContext = getRenderContext();
+      expect(renderContext).toHaveProperty(
+        'practitionerIdentifierSystem',
+        'http://example.org/lic',
+      );
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
+    });
+
+    test('omits both practitioner identifier keys when system is missing', () => {
+      mockedUseClinicalConfig.mockReturnValue({
+        clinicalConfig: {
+          ...baseClinicalConfig,
+          practitionerIdentifier: {
+            translationKey: 'PROVIDER_LICENSE_NUMBER',
+          },
+        },
+        isLoading: false,
+        error: null,
+      } as any);
+
+      renderComponent();
+
+      const renderContext = getRenderContext();
+      expect(renderContext).not.toHaveProperty('practitionerIdentifierSystem');
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
+    });
+
+    test('omits both practitioner identifier keys when config is absent', () => {
+      renderComponent();
+
+      const renderContext = getRenderContext();
+      expect(renderContext).not.toHaveProperty('practitionerIdentifierSystem');
+      expect(renderContext).not.toHaveProperty(
+        'practitionerIdentifierTranslationKey',
+      );
+      expect(renderContext).toHaveProperty('patientUUID', 'patient-uuid');
+    });
+  });
+
   // Button tests
   describe('Button functionality', () => {
     test('renders button with "New Consultation" text and dispatches event on click', () => {
       renderComponent({ isActionAreaVisible: false });
-      const button = screen.getByRole('button');
+      const button = screen.getByTestId('consultation-action-button');
       fireEvent.click(button);
 
       expect(mockDispatchConsultationStart).toHaveBeenCalled();
@@ -193,14 +300,14 @@ describe('PatientHeader Component', () => {
 
     test('renders disabled button with "in progress" text when action area is visible', () => {
       renderComponent({ isActionAreaVisible: true });
-      const button = screen.getByRole('button');
+      const button = screen.getByTestId('consultation-action-button');
       expect(button).toHaveAttribute('disabled');
       expect(button).toHaveTextContent('Consultation in progress');
     });
 
     test('does not dispatch event when button is disabled', () => {
       renderComponent({ isActionAreaVisible: true });
-      const button = screen.getByRole('button');
+      const button = screen.getByTestId('consultation-action-button');
 
       fireEvent.click(button);
 

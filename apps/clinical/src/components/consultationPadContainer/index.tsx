@@ -6,7 +6,11 @@ import {
   getActiveVisitAtLoginLocation,
   getVisitLocationUUID,
   getUserLoginLocation,
+  useSubscribeConsultationStart,
+  useSubscribeEocLocked,
+  useSubscribeEocUnlocked,
   useTranslation,
+  type ConsultationEventPayload,
 } from '@bahmni/services';
 import {
   CONSULTATION_PAD_PRIVILEGES,
@@ -22,7 +26,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { EncounterSessionStartContext } from '../../events/startConsultation';
 import { useActionAreaExpandProps } from '../../hooks/useActionAreaExpandProps';
 import { useClinicalAppData } from '../../hooks/useClinicalAppData';
 import { useEncounterConcepts } from '../../hooks/useEncounterConcepts';
@@ -31,11 +34,12 @@ import { InputControl } from '../../providers/clinicalConfig/models';
 import { useEncounterDetailsStore } from '../../stores/encounterDetailsStore';
 import ConsultationPad from '../consultationPad';
 import { ENCOUNTER_DETAILS_INPUT_CONTROL_KEY } from '../consultationPad/constants';
+import ConsultationPadLock from '../consultationPadLock/ConsultationPadLock';
 import EncounterDetails from '../forms/encounterDetails/EncounterDetails';
 import styles from './styles/ConsultationPadContainer.module.scss';
 
 interface ConsultationPadContainerProps {
-  encounterSessionStartContext: EncounterSessionStartContext;
+  encounterSessionStartContext: ConsultationEventPayload;
   onClose: () => void;
   isActionAreaExpanded?: boolean;
   onToggleActionAreaExpand?: () => void;
@@ -68,6 +72,7 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
   const [visitCreated, setVisitCreated] = useState(false);
   const [creating, setCreating] = useState(false);
   const [creationError, setCreationError] = useState<Error | null>(null);
+  const [isEocLocked, setIsEocLocked] = useState(false);
 
   const {
     data: activeVisit,
@@ -79,6 +84,32 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
     enabled: !!patientUuid,
     retry: false,
   });
+
+  useSubscribeEocLocked(
+    useCallback(() => {
+      setIsEocLocked(true);
+    }, []),
+  );
+
+  useSubscribeEocUnlocked(
+    useCallback(() => {
+      if (!isEocLocked) return;
+      setIsEocLocked(false);
+      queryClient.invalidateQueries({
+        queryKey: ['activeVisitAtLoginLocation', patientUuid],
+      });
+    }, [isEocLocked, queryClient, patientUuid]),
+  );
+
+  useSubscribeConsultationStart(
+    useCallback(() => {
+      if (!isEocLocked) return;
+      setIsEocLocked(false);
+      queryClient.invalidateQueries({
+        queryKey: ['activeVisitAtLoginLocation', patientUuid],
+      });
+    }, [isEocLocked, queryClient, patientUuid]),
+  );
 
   const allowedVisitTypes = useMemo<string[]>(
     () => clinicalConfig?.consultationPad?.allowedVisitTypes ?? [],
@@ -163,7 +194,7 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
     useEncounterDetailsStore
       .getState()
       .setRequestedEncounterType(
-        encounterSessionStartContext.encounterType ??
+        encounterSessionStartContext.context?.encounterType ??
           defaultEncounterType ??
           null,
       );
@@ -184,6 +215,7 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
 
   useEffect(() => {
     if (!creationError && !queryError) return;
+    if (isEocLocked) return;
     addNotification({
       type: 'error',
       title: t('START_VISIT_ERROR_TITLE'),
@@ -202,11 +234,20 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
     useEncounterDetailsStore.getState().reset();
     onClose();
   }, [onClose]);
-
   const handleStart = useCallback(() => {
     if (!selectedVisitType || !selectedEncounterType) return;
     createVisitAndProceed(selectedVisitType.uuid, selectedVisitType.name);
   }, [selectedVisitType, selectedEncounterType, createVisitAndProceed]);
+
+  if (isEocLocked) {
+    return (
+      <ConsultationPadLock
+        onClose={onClose}
+        isActionAreaExpanded={isActionAreaExpanded}
+        onToggleActionAreaExpand={onToggleActionAreaExpand}
+      />
+    );
+  }
 
   if (activeVisit || visitCreated) {
     return (
@@ -281,7 +322,10 @@ const ConsultationPadContainer: React.FC<ConsultationPadContainerProps> = ({
             <EncounterDetails
               encounterSessionStartContext={{
                 ...encounterSessionStartContext,
-                isVisitActive: false,
+                context: {
+                  ...encounterSessionStartContext.context,
+                  isVisitActive: false,
+                },
               }}
               inputControlConfig={encounterDetailsControl}
             />

@@ -31,7 +31,10 @@ const mockOnSearch = jest
     ),
   );
 
-const renderForm = (config = mockConfig, location = mockLocation) =>
+const renderForm = (
+  config = mockConfig,
+  location: typeof mockLocation | undefined = mockLocation,
+) =>
   render(
     <SearchForm config={config} location={location} onSearch={mockOnSearch} />,
   );
@@ -436,6 +439,31 @@ describe('SearchForm', () => {
     it('has no a11y violations', async () => {
       const { container } = renderForm();
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('Without a location', () => {
+    it('renders the form and no location dropdown when the active context is not location aware', () => {
+      render(
+        <SearchForm
+          config={[mockPatientContextWithoutLocationAware]}
+          onSearch={mockOnSearch}
+        />,
+      );
+      expect(screen.getByTestId('search-form-test-id')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('location-selector-test-id'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('throws "Unable to fetch location for search" when the active context is location aware and no location is provided', () => {
+      const consoleError = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      expect(() =>
+        render(<SearchForm config={mockConfig} onSearch={mockOnSearch} />),
+      ).toThrow('Unable to fetch location for search');
+      consoleError.mockRestore();
     });
   });
 });
