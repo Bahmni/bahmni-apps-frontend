@@ -1,5 +1,5 @@
-import { delWithFullResponse, get } from '../api';
-import { LOGIN_PATH } from '../api/constants';
+import { del, delWithFullResponse, get } from '../api';
+import { LEGACY_LOGIN_REDIRECT_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   LOGOUT_COOKIES,
@@ -7,11 +7,105 @@ import {
 } from '../constants/app';
 import { getErrorKind } from '../errorHandling';
 import { SessionResponse } from '../privilegeService/models';
-import { deleteCookie, getCookieByName, decodeCookieValue } from '../utils';
+import {
+  deleteCookie,
+  getCookieByName,
+  decodeCookieValue,
+  encodeValue,
+  setCookie,
+} from '../utils';
+import {
+  BAHMNI_USER_COOKIE_EXPIRY_DAYS,
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  SESSION_REQUEST_TIMEOUT_MS,
+} from './constants';
+import { LoginCredentials, LoginSessionResponse } from './models';
 
-// The client has no global request timeout, so without one here a stalled
-// logout call would hang indefinitely instead of surfacing a timeout error.
-const LOGOUT_REQUEST_TIMEOUT_MS = 10000;
+/**
+ * Logs the user in against the OpenMRS session endpoint with HTTP Basic
+ * credentials and records the username in the bahmni.user cookie.
+ *
+ * Wrong credentials do not come back as a 401: OpenMRS answers 200 with
+ * `authenticated: false`. A 401 only occurs when the browser still sends an
+ * expired JSESSIONID, which the server rejects even for correct credentials.
+ * Both are reported as the same invalid-credentials error.
+ * @returns The session payload, with `authenticated: true`
+ * @throws Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY) when the credentials are
+ * rejected; any other failure (network, 5xx) is rethrown with its message
+ * only, so the credentials in the request config do not travel with it
+ */
+export const login = async ({
+  username,
+  password,
+}: LoginCredentials): Promise<LoginSessionResponse> => {
+  // Clears a session left over from an earlier visit first. Without this, an
+  // expired JSESSIONID in the browser makes the server answer 401 "Session
+  // timed out" even for correct credentials, and only a second attempt works.
+  // Failure is ignored: with nothing to clear the call is a no-op, and a
+  // failed clean-up must not block a login that might still succeed.
+  try {
+    await del(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
+  } catch {
+    // intentionally ignored
+  }
+
+  let session: LoginSessionResponse;
+  try {
+    session = await get<LoginSessionResponse>(
+      `${SESSION_URL}?v=custom:(uuid)`,
+      {
+        headers: {
+          // UTF-8-safe base64, as OpenMRS decodes Basic credentials as UTF-8
+          Authorization: `Basic ${encodeValue(`${username}:${password}`)}`,
+        },
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      },
+    );
+  } catch (error) {
+    if (getErrorKind(error) === 'unauthorized') {
+      throw new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY);
+    }
+    // The original error carries the request config on its `cause`, including
+    // the Authorization header with the base64 username:password. A fresh error
+    // keeps the message but cannot leak the credentials to whatever logs it.
+    throw new Error(error instanceof Error ? error.message : String(error));
+  }
+
+  if (session?.authenticated !== true) {
+    throw new Error(LOGIN_INVALID_CREDENTIALS_ERROR_KEY);
+  }
+
+  // Stored as JSON, then URL-encoded (bahmni.user reads as %22superman%22), so
+  // the Angular apps and decodeCookieValue read it the same way.
+  setCookie(
+    BAHMNI_USER_COOKIE_NAME,
+    encodeURIComponent(JSON.stringify(username)),
+    { expiresInDays: BAHMNI_USER_COOKIE_EXPIRY_DAYS },
+  );
+  return session;
+};
+
+/**
+ * Whether the browser already holds an authenticated OpenMRS session, so the
+ * login page can skip itself. Never throws: any failure counts as "not logged
+ * in", and the request opts out of the 401 redirect because it runs on the
+ * login page itself.
+ */
+export const isSessionAuthenticated = async (): Promise<boolean> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
+    return session?.authenticated === true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
@@ -24,7 +118,7 @@ export const logout = async (): Promise<void> => {
   let redirectUrl: string | undefined;
   try {
     const response = await delWithFullResponse(SESSION_URL, {
-      timeout: LOGOUT_REQUEST_TIMEOUT_MS,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
     });
     redirectUrl = response.headers?.location as string | undefined;
   } catch (error) {
@@ -37,7 +131,9 @@ export const logout = async (): Promise<void> => {
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = redirectUrl?.length ? redirectUrl : LOGIN_PATH;
+  globalThis.location.href = redirectUrl?.length
+    ? redirectUrl
+    : LEGACY_LOGIN_REDIRECT_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while

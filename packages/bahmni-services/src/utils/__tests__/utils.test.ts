@@ -7,6 +7,7 @@ import {
   generateUUID,
   getCookieByName,
   deleteCookie,
+  setCookie,
   downloadBlob,
   isStringEmpty,
   getPriorityByOrder,
@@ -98,6 +99,67 @@ describe('common utility functions', () => {
     it('should delete cookie with custom path', () => {
       deleteCookie('test_cookie', '/custom/path');
       expect(document.cookie).toContain('path=/custom/path');
+    });
+  });
+
+  describe('setCookie', () => {
+    const originalDocumentCookie = Object.getOwnPropertyDescriptor(
+      document,
+      'cookie',
+    );
+
+    beforeEach(() => {
+      Object.defineProperty(document, 'cookie', {
+        writable: true,
+        value: '',
+      });
+    });
+
+    afterAll(() => {
+      if (originalDocumentCookie) {
+        Object.defineProperty(document, 'cookie', originalDocumentCookie);
+      }
+    });
+
+    it('should write a session cookie when no expiry is given', () => {
+      setCookie('test_cookie', 'value');
+      expect(document.cookie).toBe('test_cookie=value; path=/; SameSite=Lax;');
+    });
+
+    it('should write an expiry the given number of days ahead', () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
+      try {
+        setCookie('test_cookie', 'value', { expiresInDays: 7 });
+        expect(document.cookie).toBe(
+          'test_cookie=value; path=/; SameSite=Lax; expires=Thu, 08 Jan 2026 00:00:00 GMT;',
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('should add Secure when the page is served over https', () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...originalLocation, protocol: 'https:' },
+      });
+      try {
+        setCookie('test_cookie', 'value');
+        expect(document.cookie).toBe(
+          'test_cookie=value; path=/; SameSite=Lax; Secure;',
+        );
+      } finally {
+        Object.defineProperty(window, 'location', {
+          configurable: true,
+          value: originalLocation,
+        });
+      }
+    });
+
+    it('should write a session cookie when options carry no expiry', () => {
+      setCookie('test_cookie', 'value', {});
+      expect(document.cookie).toBe('test_cookie=value; path=/; SameSite=Lax;');
     });
   });
 
