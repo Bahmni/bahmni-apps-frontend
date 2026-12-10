@@ -38,6 +38,12 @@
   gap: $spacing-03;
 }
 
+.visitIndicators {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
 .documentsIcon {
   display: inline-flex;
   flex-shrink: 0;
@@ -116,6 +122,6 @@
 }
 
 .skeleton {
-  block-size: calc($spacing-12*3);
+  block-size: calc($spacing-12 * 3);
   inline-size: 100%;
 }

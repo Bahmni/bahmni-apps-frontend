@@ -16,6 +16,7 @@
   "DOCUMENTS_PREVIEW_OPEN": "Vista previa de {{title}} ({{count}} adjunto/s)",
   "DOCUMENTS_TITLE": "Documentos",
   "DOCUMENTS_VISIT": "Visita",
+  "DOCUMENTS_VISIT_ACTIVE": "Activo",
   "DOCUMENTS_VISIT_FROM_TO": "Visita del {{start}} al {{end}}",
   "DOCUMENTS_VISIT_HAS_DOCUMENTS": "La visita tiene documentos",
   "DOCUMENTS_VISIT_ON": "Visita en {{date}}",
