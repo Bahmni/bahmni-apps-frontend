@@ -14,7 +14,7 @@ import { useUserPrivilege } from '../useUserPrivilege';
 jest.mock('@bahmni/services', () => ({
   getCurrentUserPrivileges: jest.fn(),
   getFormattedError: jest.fn(),
-  LOGIN_PATH: '/bahmni/home/index.html#/login',
+  LEGACY_LOGIN_REDIRECT_PATH: '/bahmni/home/index.html#/login',
   notificationService: {
     showError: jest.fn(),
   },

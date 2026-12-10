@@ -129,14 +129,27 @@ export type ErrorKind =
   | 'server' // HTTP 5xx
   | 'unknown'; // anything else (non-Axios error, other 4xx, etc.)
 
+const getAxiosSource = (error: unknown) =>
+  axios.isAxiosError(error)
+    ? error
+    : error instanceof Error && axios.isAxiosError(error.cause)
+      ? error.cause
+      : undefined;
+
+/**
+ * Classifies a failed request. Accepts either an Axios error or an error the
+ * API client rethrew with the original Axios error as its `cause`, which is
+ * what it does for requests that opt out of the 401 redirect.
+ */
 export const getErrorKind = (error: unknown): ErrorKind => {
-  if (axios.isAxiosError(error)) {
-    if (error.response) {
-      if (error.response.status === 401) return 'unauthorized';
-      if (error.response.status >= 500) return 'server';
+  const source = getAxiosSource(error);
+  if (source) {
+    if (source.response) {
+      if (source.response.status === 401) return 'unauthorized';
+      if (source.response.status >= 500) return 'server';
       return 'unknown';
     }
-    if (error.code === 'ECONNABORTED') return 'timeout';
+    if (source.code === 'ECONNABORTED') return 'timeout';
     return 'network';
   }
   return 'unknown';
@@ -156,11 +169,7 @@ export const HTTP_BAD_REQUEST = 400;
  * whatever shape `error` or its `cause` has.
  */
 export const getValidationMessage = (error: unknown): string | undefined => {
-  const source = axios.isAxiosError(error)
-    ? error
-    : error instanceof Error && axios.isAxiosError(error.cause)
-      ? error.cause
-      : undefined;
+  const source = getAxiosSource(error);
   if (source?.response?.status !== HTTP_BAD_REQUEST) return undefined;
   const message = getFormattedError(source).message.trim();
   return message || undefined;
