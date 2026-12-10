@@ -5,6 +5,7 @@ import {
 } from '@bahmni/services';
 import {
   formatPatientSearchResult,
+  isAppointmentField,
   type PatientSearchViewModel,
 } from '../utils';
 
@@ -86,5 +87,31 @@ describe('formatPatientSearchResult', () => {
     expect(
       formatPatientSearchResult(mockPatientSearchResultBundle),
     ).toStrictEqual([]);
+  });
+});
+
+describe('isAppointmentField', () => {
+  const baseField: PatientSearchField = {
+    translationKey: 'KEY',
+    fields: ['field'],
+    columnTranslationKeys: [],
+    type: 'person',
+  };
+
+  it('returns true for appointment fields', () => {
+    expect(isAppointmentField({ ...baseField, type: 'appointment' })).toBe(
+      true,
+    );
+  });
+
+  it.each(['person', 'address', 'program'] as const)(
+    'returns false for %s fields',
+    (type) => {
+      expect(isAppointmentField({ ...baseField, type })).toBe(false);
+    },
+  );
+
+  it('returns false when no field is given', () => {
+    expect(isAppointmentField(undefined)).toBe(false);
   });
 });
