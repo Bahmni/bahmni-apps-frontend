@@ -21,9 +21,6 @@ import { getHandlerFor, printTemplate } from './printOptionHandlers';
 
 export type { PrintOption };
 
-const shortcutHint = (key?: string): string =>
-  key ? ` (${key.toUpperCase()})` : '';
-
 interface DocumentPrintButtonProps {
   printOptions?: PrintOption[];
   renderContext: Record<string, string>;
@@ -135,10 +132,7 @@ export const DocumentPrintButton = ({
   const printButton = iconOnly ? (
     items.length === 1 ? (
       <IconButton
-        label={
-          (t(items[0].translationKey) ?? iconLabel) +
-          shortcutHint(items[0].shortcutKey)
-        }
+        label={t(items[0].translationKey) ?? iconLabel}
         kind="ghost"
         size={size ?? 'md'}
         disabled={disabled}
@@ -161,7 +155,7 @@ export const DocumentPrintButton = ({
         {items.map((item) => (
           <OverflowMenuItem
             key={item.templateId}
-            itemText={t(item.translationKey) + shortcutHint(item.shortcutKey)}
+            itemText={t(item.translationKey)}
             onClick={() => handleTrigger(item)}
           />
         ))}
@@ -176,12 +170,11 @@ export const DocumentPrintButton = ({
         onClick={() => handleTrigger(items[0])}
       >
         {t(items[0].translationKey)}
-        {shortcutHint(items[0].shortcutKey)}
       </Button>
     </div>
   ) : (
     <ComboButton
-      label={t(items[0].translationKey) + shortcutHint(items[0].shortcutKey)}
+      label={t(items[0].translationKey)}
       onClick={() => handleTrigger(items[0])}
       size={size ?? 'lg'}
       disabled={disabled}
@@ -191,7 +184,6 @@ export const DocumentPrintButton = ({
         <MenuItem
           key={item.templateId}
           label={t(item.translationKey)}
-          shortcut={item.shortcutKey?.toUpperCase()}
           onClick={() => handleTrigger(item)}
         />
       ))}

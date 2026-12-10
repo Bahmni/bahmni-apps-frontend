@@ -654,18 +654,18 @@ describe('DocumentPrintButton', () => {
   });
 
   describe('keyboard shortcuts', () => {
-    it('shows the shortcut hint on the label in default (button) mode', () => {
+    it('does not show a shortcut hint on the label in default (button) mode', () => {
       render(
         <DocumentPrintButton
           printOptions={shortcutOptions}
           renderContext={renderContext}
         />,
       );
-      expect(screen.getByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
-      expect(screen.getByText('PRINT_PRESCRIPTION (R)')).toBeInTheDocument();
+      expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(screen.getByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
     });
 
-    it('shows the shortcut hint on OverflowMenuItem labels in iconOnly mode', async () => {
+    it('does not show a shortcut hint on OverflowMenuItem labels in iconOnly mode', async () => {
       render(
         <DocumentPrintButton
           printOptions={shortcutOptions}
@@ -676,13 +676,11 @@ describe('DocumentPrintButton', () => {
 
       await userEvent.click(screen.getByRole('button'));
 
-      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
-      expect(
-        await screen.findByText('PRINT_PRESCRIPTION (R)'),
-      ).toBeInTheDocument();
+      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(await screen.findByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
     });
 
-    it('shows the shortcut hint on the IconButton label for a single option', () => {
+    it('does not show a shortcut hint on the IconButton label for a single option', () => {
       render(
         <DocumentPrintButton
           printOptions={[shortcutOptions[0]]}
@@ -691,7 +689,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
       expect(
-        screen.getByRole('button', { name: 'PRINT_SUMMARY (P)' }),
+        screen.getByRole('button', { name: 'PRINT_SUMMARY' }),
       ).toBeInTheDocument();
     });
 
@@ -758,7 +756,7 @@ describe('DocumentPrintButton', () => {
       );
       // Wait for the print-in-flight state to clear before pressing again,
       // since shortcuts are intentionally ignored while a print is pending.
-      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
 
       pressKey('p');
       await waitFor(() => expect(mockRenderAsHtml).toHaveBeenCalledTimes(2));
