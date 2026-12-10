@@ -19,6 +19,7 @@ import {
 } from './strategies/SearchStrategy.interface';
 import searchStrategyRegistry from './strategies/SearchStrategyRegistry';
 import styles from './styles/SearchPatient.module.scss';
+import { isAppointmentField } from './utils';
 
 const toLocalDateString = (date: Date) =>
   [
@@ -65,7 +66,7 @@ const SearchPatient = ({ extensionParams }: SearchWidgetProps) => {
     searchField?: PatientSearchField,
   ): PatientSearchType => {
     return isAdvancedSearch
-      ? searchField?.type === 'appointment'
+      ? isAppointmentField(searchField)
         ? 'appointment'
         : 'attributes'
       : 'nameOrId';
@@ -137,14 +138,10 @@ const SearchPatient = ({ extensionParams }: SearchWidgetProps) => {
   }, [isError, searchTerm, error]);
 
   useEffect(() => {
-    if (config?.customAttributes || config?.appointment) {
-      const combinedFields = [
-        ...(config.appointment ?? []),
-        ...(config.customAttributes ?? []),
-      ];
-      setSearchFields(combinedFields);
+    if (config?.searchFields?.length) {
+      setSearchFields(config.searchFields);
 
-      const labels = combinedFields.map((field: PatientSearchField) =>
+      const labels = config.searchFields.map((field: PatientSearchField) =>
         t(field.translationKey),
       );
       setDropdownItems(labels);
@@ -284,10 +281,13 @@ const SearchPatient = ({ extensionParams }: SearchWidgetProps) => {
   const resultsFieldType = isAdvancedSearch ? selectedFieldType : '';
   const selectedField = getSelectedField();
   const appointmentSearchFields = selectedField ? [selectedField] : [];
+  const patientAttributeSearchFields = searchFields.filter(
+    (field) => !isAppointmentField(field),
+  );
   const resultsSearchFields =
     resultsFieldType === 'appointment'
       ? appointmentSearchFields
-      : (patientSearchConfig?.customAttributes ?? []);
+      : patientAttributeSearchFields;
 
   return (
     <div>

@@ -3,10 +3,10 @@
   "include": [],
   "references": [
     {
-      "path": "../apps/admin"
+      "path": "../apps/reports"
     },
     {
-      "path": "../apps/reports"
+      "path": "../apps/admin"
     },
     {
       "path": "../apps/patient-documents"
@@ -22,6 +22,9 @@
     },
     {
       "path": "../packages/bahmni-widgets"
+    },
+    {
+      "path": "../packages/bahmni-services"
     },
     {
       "path": "../packages/bahmni-design-system"
