@@ -1193,6 +1193,70 @@ describe('MedicationsTable', () => {
     });
   });
 
+  describe('tabs and groupBy config', () => {
+    const med = (id: string, name: string, reason?: string) => ({
+      id,
+      name,
+      dosage: '1 mg',
+      dosageUnit: 'mg',
+      quantity: '1 tablet',
+      instruction: '',
+      startDate: '2024-01-15T10:00:00Z',
+      orderDate: '2024-01-15T09:00:00Z',
+      orderedBy: 'Dr. X',
+      status: 'active',
+      priority: 'routine',
+      asNeeded: false,
+      isImmediate: false,
+      reason,
+    });
+
+    const setup = (config: Record<string, unknown>) => {
+      const meds = [
+        med('1', 'Paracetamol', 'Fever'),
+        med('2', 'Aspirin'),
+        med('3', 'Ibuprofen', 'Pain'),
+      ];
+      mockFormatMedicationRequest.mockImplementation(
+        (m: any) => meds.find((x) => x.id === m.id) as any,
+      );
+      mockSortMedicationsByStatus.mockImplementation((x: any) => x);
+      mockUseQuery.mockReturnValue({
+        data: meds.map((m) => ({ id: m.id })),
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+      render(<MedicationsTable config={config} />);
+    };
+
+    it('renders no tab bar when only the all tab is configured', () => {
+      setup({ tabs: ['all'], groupBy: 'reason' });
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+    });
+
+    it('ignores unknown tabs and falls back to the default', () => {
+      setup({ tabs: ['bogus'] });
+      expect(screen.getAllByRole('tab')).toHaveLength(2);
+    });
+
+    it('renders tabs by default', () => {
+      setup({});
+      expect(screen.getByRole('tablist')).toBeInTheDocument();
+    });
+
+    it('groups by reason with a fallback group last', () => {
+      setup({ tabs: ['all'], groupBy: 'reason' });
+      const titles = screen
+        .getAllByRole('button', { expanded: false })
+        .map((b) => b.textContent);
+      expect(titles).toEqual(expect.arrayContaining(['Fever', 'Pain', '']));
+      expect(titles[titles.length - 1]).toBe('');
+    });
+  });
+
   describe('stopped/cancelled dateStopped display in status cell', () => {
     it('renders dateStopped date when stopped medication has dateStopped', async () => {
       const stoppedWithDate = {

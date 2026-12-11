@@ -102,6 +102,19 @@ const getAdditionalFieldValue = (
     : '';
 };
 
+type MedicationTab = 'activeScheduled' | 'all';
+const MEDICATION_TABS: MedicationTab[] = ['activeScheduled', 'all'];
+
+const TAB_LABEL_KEYS: Record<MedicationTab, string> = {
+  activeScheduled: 'MEDICATIONS_TAB_ACTIVE_SCHEDULED',
+  all: 'MEDICATIONS_TAB_ALL',
+};
+
+interface MedicationGroup {
+  date: string;
+  medications: FormattedMedicationRequest[];
+}
+
 const MedicationsTable: React.FC<WidgetProps> = ({
   config,
   episodeOfCareUuids,
@@ -133,6 +146,21 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     return [...new Set(fields)];
   }, [additionalFieldsConfig]);
   const hasActions = permittedActions.length > 0;
+  const tabsConfig = config?.tabs;
+  const tabs = useMemo<MedicationTab[]>(() => {
+    const valid = Array.isArray(tabsConfig)
+      ? [
+          ...new Set(
+            tabsConfig.filter((tab): tab is MedicationTab =>
+              MEDICATION_TABS.includes(tab as MedicationTab),
+            ),
+          ),
+        ]
+      : [];
+    return valid.length > 0 ? valid : MEDICATION_TABS;
+  }, [tabsConfig]);
+  const groupBy =
+    typeof config?.groupBy === 'string' ? config.groupBy : undefined;
   const editAction = permittedActions.find((a) => a.type === 'edit');
   const canEdit = !!editAction;
 
@@ -182,11 +210,8 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     setSelectedIndex(selectedIndex);
   };
 
-  // Helper function to process medications into date-grouped structure
-  const processGroupedMedications = useCallback(
-    (medications: FormattedMedicationRequest[]) => {
-      if (!medications || medications.length === 0) return [];
-
+  const groupMedicationsByDate = useCallback(
+    (medications: FormattedMedicationRequest[]): MedicationGroup[] => {
       const grouped = groupByDate(medications, (medication) => {
         return formatDateTime(medication.orderDate, t).formattedResult;
       });
@@ -215,6 +240,70 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       }));
     },
     [t],
+  );
+
+  const groupMedicationsByReason = useCallback(
+    (medications: FormattedMedicationRequest[]): MedicationGroup[] => {
+      const latest = (items: FormattedMedicationRequest[]) =>
+        Math.max(...items.map((m) => new Date(m.orderDate || 0).getTime()));
+      const byReason = new Map<string, FormattedMedicationRequest[]>();
+      const withoutReason: FormattedMedicationRequest[] = [];
+
+      medications.forEach((medication) => {
+        const reason = medication.reason?.trim();
+        if (!reason) {
+          withoutReason.push(medication);
+          return;
+        }
+        byReason.set(reason, [...(byReason.get(reason) ?? []), medication]);
+      });
+
+      const groups = [...byReason.entries()]
+        .sort(([, a], [, b]) => latest(b) - latest(a))
+        .map(([reason, items]) => ({
+          date: reason,
+          medications: sortMedicationsByStatus(
+            sortMedicationsByPriority(items),
+          ),
+        }));
+
+      if (withoutReason.length > 0) {
+        // Fallback group: ordered by date, most recent first
+        withoutReason.sort(
+          (a, b) =>
+            new Date(b.orderDate || 0).getTime() -
+            new Date(a.orderDate || 0).getTime(),
+        );
+        groups.push({
+          date: '',
+          medications: sortMedicationsByStatus(
+            sortMedicationsByPriority(withoutReason),
+          ),
+        });
+      }
+      return groups;
+    },
+    [t],
+  );
+
+  // Add new groupBy options here (key = value of config.groupBy)
+  const groupingStrategies: Record<
+    string,
+    (medications: FormattedMedicationRequest[]) => MedicationGroup[]
+  > = {
+    reason: groupMedicationsByReason,
+  };
+
+  // Process medications into groups (default: by date)
+  const processGroupedMedications = useCallback(
+    (medications: FormattedMedicationRequest[]) => {
+      if (!medications || medications.length === 0) return [];
+
+      const strategy =
+        (groupBy && groupingStrategies[groupBy]) || groupMedicationsByDate;
+      return strategy(medications);
+    },
+    [groupBy, groupMedicationsByDate, groupMedicationsByReason],
   );
 
   const { baseHeaders, activeHeaders, activeSortable } = useMemo(() => {
@@ -415,6 +504,83 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     }
   };
 
+  // Without the Active & Scheduled tab, the All view carries the Actions column
+  const showActionsInAll = !tabs.includes('activeScheduled');
+  const allHeaders = showActionsInAll ? activeHeaders : baseHeaders;
+  const allSortable = showActionsInAll ? activeSortable : BASE_SORTABLE;
+
+  const renderAllMedications = () => (
+    <>
+      {isLoading ||
+      !!error ||
+      processedAllMedications.length === 0 ||
+      emptyEncounterFilter ? (
+        <SortableDataTable
+          headers={allHeaders}
+          ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
+          rows={[]}
+          loading={isLoading}
+          errorStateMessage={error?.message}
+          sortable={allSortable}
+          emptyStateMessage={t('NO_MEDICATION_HISTORY')}
+          renderCell={renderCell}
+          className={styles.medicationsTableBody}
+          dataTestId="medications-all-table"
+        />
+      ) : (
+        <Accordion align="start">
+          {processedAllMedications.map((medicationsByDate) => {
+            const { date, medications } = medicationsByDate;
+
+            return (
+              <AccordionItem
+                title={date}
+                key={date}
+                className={styles.customAccordianItem}
+              >
+                <SortableDataTable
+                  headers={allHeaders}
+                  ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
+                  rows={medications}
+                  loading={isLoading}
+                  errorStateMessage={error}
+                  sortable={allSortable}
+                  emptyStateMessage={t('NO_MEDICATION_HISTORY')}
+                  renderCell={renderCell}
+                  className={classNames(
+                    styles.medicationsTableBody,
+                    styles.rowSeperator,
+                  )}
+                  dataTestId={`medications-table-${date}`}
+                />
+              </AccordionItem>
+            );
+          })}
+        </Accordion>
+      )}
+    </>
+  );
+
+  const renderActiveScheduled = () => (
+    <SortableDataTable
+      headers={activeHeaders}
+      ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
+      rows={emptyEncounterFilter ? [] : activeAndScheduledMedications}
+      loading={isLoading}
+      errorStateMessage={error?.message}
+      sortable={activeSortable}
+      emptyStateMessage={t('NO_ACTIVE_MEDICATIONS')}
+      renderCell={renderCell}
+      className={styles.medicationsTableBody}
+      dataTestId="medications-active-scheduled-table"
+    />
+  );
+
+  const renderTab = (tab: MedicationTab) =>
+    tab === 'activeScheduled'
+      ? renderActiveScheduled()
+      : renderAllMedications();
+
   if (error) {
     return (
       <div data-testid="medications-table-error">
@@ -431,83 +597,32 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       data-testid="medications-table"
       className={styles.medicationsTableWrapper}
     >
-      <Tabs
-        selectedIndex={selectedIndex}
-        onChange={(state) => handleTabChange(state.selectedIndex)}
-      >
-        <TabList
-          aria-label={t('MEDICATIONS_TAB_LIST_ARIA_LABEL')}
-          className={styles.medicationTabList}
+      {tabs.length === 1 ? (
+        renderTab(tabs[0])
+      ) : (
+        <Tabs
+          selectedIndex={selectedIndex}
+          onChange={(state) => handleTabChange(state.selectedIndex)}
         >
-          <Tab tabIndex={0}>{t('MEDICATIONS_TAB_ACTIVE_SCHEDULED')}</Tab>
-          <Tab tabIndex={1}>{t('MEDICATIONS_TAB_ALL')}</Tab>
-        </TabList>
-        <TabPanels>
-          <TabPanel className={styles.medicationTabs}>
-            <SortableDataTable
-              headers={activeHeaders}
-              ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
-              rows={emptyEncounterFilter ? [] : activeAndScheduledMedications}
-              loading={isLoading}
-              errorStateMessage={error}
-              sortable={activeSortable}
-              emptyStateMessage={t('NO_ACTIVE_MEDICATIONS')}
-              renderCell={renderCell}
-              className={styles.medicationsTableBody}
-              dataTestId="medications-active-scheduled-table"
-            />
-          </TabPanel>
-          <TabPanel className={styles.medicationTabs}>
-            {isLoading ||
-            !!error ||
-            processedAllMedications.length === 0 ||
-            emptyEncounterFilter ? (
-              <SortableDataTable
-                headers={baseHeaders}
-                ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
-                rows={[]}
-                loading={isLoading}
-                errorStateMessage={error}
-                sortable={BASE_SORTABLE}
-                emptyStateMessage={t('NO_MEDICATION_HISTORY')}
-                renderCell={renderCell}
-                className={styles.medicationsTableBody}
-                dataTestId="medications-all-table"
-              />
-            ) : (
-              <Accordion align="start">
-                {processedAllMedications.map((medicationsByDate) => {
-                  const { date, medications } = medicationsByDate;
-
-                  return (
-                    <AccordionItem
-                      title={date}
-                      key={date}
-                      className={styles.customAccordianItem}
-                    >
-                      <SortableDataTable
-                        headers={baseHeaders}
-                        ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
-                        rows={medications}
-                        loading={isLoading}
-                        errorStateMessage={error}
-                        sortable={BASE_SORTABLE}
-                        emptyStateMessage={t('NO_MEDICATION_HISTORY')}
-                        renderCell={renderCell}
-                        className={classNames(
-                          styles.medicationsTableBody,
-                          styles.rowSeperator,
-                        )}
-                        dataTestId={`medications-table-${date}`}
-                      />
-                    </AccordionItem>
-                  );
-                })}
-              </Accordion>
-            )}
-          </TabPanel>
-        </TabPanels>
-      </Tabs>
+          <TabList
+            aria-label={t('MEDICATIONS_TAB_LIST_ARIA_LABEL')}
+            className={styles.medicationTabList}
+          >
+            {tabs.map((tab, index) => (
+              <Tab key={tab} tabIndex={index}>
+                {t(TAB_LABEL_KEYS[tab])}
+              </Tab>
+            ))}
+          </TabList>
+          <TabPanels>
+            {tabs.map((tab) => (
+              <TabPanel key={tab} className={styles.medicationTabs}>
+                {renderTab(tab)}
+              </TabPanel>
+            ))}
+          </TabPanels>
+        </Tabs>
+      )}
     </div>
   );
 };
