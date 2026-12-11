@@ -466,6 +466,7 @@
   "MEDICATIONS_ERROR_FETCHING": "Error fetching medications",
   "MEDICATIONS_INPUT_CONTROL_TITLE": "Medications",
   "MEDICATIONS_INSTRUCTIONS": "Instructions",
+  "MEDICATIONS_INVALID_CONFIG": "Invalid medications widget configuration: {{details}}",
   "MEDICATIONS_MEDICINE_NAME": "Medicine",
   "MEDICATIONS_ORDERED_BY": "Ordered By",
   "MEDICATIONS_ORDERED_ON": "Ordered On",

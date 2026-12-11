@@ -347,10 +347,12 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable config={{ additionalFields: ['reason'] }} />);
 
-      expect(screen.getByTestId('table-header-status').tagName).toBe('BUTTON');
-      expect(screen.getByTestId('table-header-reason').tagName).not.toBe(
-        'BUTTON',
-      );
+      screen
+        .getAllByTestId('table-header-status')
+        .forEach((header) => expect(header.tagName).toBe('BUTTON'));
+      screen
+        .getAllByTestId('table-header-reason')
+        .forEach((header) => expect(header.tagName).not.toBe('BUTTON'));
     });
 
     it('ignores additionalFields when it is not an array', () => {
@@ -1190,6 +1192,127 @@ describe('MedicationsTable', () => {
       expect(screen.getAllByText('Grouped Medication').length).toBeGreaterThan(
         0,
       );
+    });
+  });
+
+  describe('tabs and groupBy config', () => {
+    const med = (id: string, name: string, reason?: string) => ({
+      id,
+      name,
+      dosage: '1 mg',
+      dosageUnit: 'mg',
+      quantity: '1 tablet',
+      instruction: '',
+      startDate: '2024-01-15T10:00:00Z',
+      orderDate: '2024-01-15T09:00:00Z',
+      orderedBy: 'Dr. X',
+      status: 'active',
+      priority: 'routine',
+      asNeeded: false,
+      isImmediate: false,
+      reason,
+    });
+
+    const setup = (config: Record<string, unknown>) => {
+      const meds = [
+        med('1', 'Paracetamol', 'Fever'),
+        med('2', 'Aspirin', 'Headache'),
+        med('3', 'Ibuprofen', 'Pain'),
+      ];
+      mockFormatMedicationRequest.mockImplementation(
+        (m: any) => meds.find((x) => x.id === m.id) as any,
+      );
+      mockSortMedicationsByStatus.mockImplementation((x: any) => x);
+      mockUseQuery.mockReturnValue({
+        data: meds.map((m) => ({ id: m.id })),
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+      render(<MedicationsTable config={config} />);
+    };
+
+    it('renders no tab bar when only the all tab is configured', () => {
+      setup({ tabs: ['all'], groupBy: 'reason' });
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+    });
+
+    const expectConfigNotification = (addNotification: jest.Mock) =>
+      expect(addNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
+
+    const setupWithNotification = (config: Record<string, unknown>) => {
+      mockGroupByDate.mockReturnValue([
+        {
+          date: '2024-01-15',
+          items: [
+            { id: '1', name: 'Paracetamol' },
+            { id: '2', name: 'Aspirin' },
+            { id: '3', name: 'Ibuprofen' },
+          ],
+        },
+      ] as any);
+      const addNotification = jest.fn();
+      mockUseNotification.mockReturnValue({ addNotification } as any);
+      setup(config);
+      return addNotification;
+    };
+
+    it('keeps supported tabs and notifies about unsupported ones', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all', 'bogus'],
+      });
+      expectConfigNotification(addNotification);
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+    });
+
+    it('falls back to both tabs when no supported tab is configured', () => {
+      const addNotification = setupWithNotification({ tabs: ['bogus'] });
+      expectConfigNotification(addNotification);
+      expect(screen.getAllByRole('tab')).toHaveLength(2);
+    });
+
+    it('falls back to both tabs and notifies when tabs is empty', () => {
+      const addNotification = setupWithNotification({ tabs: [] });
+      expectConfigNotification(addNotification);
+      expect(screen.getAllByRole('tab')).toHaveLength(2);
+    });
+
+    it('falls back to date grouping and notifies for unsupported groupBy', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all'],
+        groupBy: 'status',
+      });
+      expectConfigNotification(addNotification);
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('button', { expanded: false })[0],
+      ).toHaveTextContent('2024-01-15');
+    });
+
+    it('does not notify for valid config', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all'],
+        groupBy: 'reason',
+      });
+      expect(addNotification).not.toHaveBeenCalled();
+    });
+
+    it('renders tabs by default', () => {
+      setup({});
+      expect(screen.getByRole('tablist')).toBeInTheDocument();
+    });
+
+    it('groups by reason in accordions', () => {
+      setup({ tabs: ['all'], groupBy: 'reason' });
+      const titles = screen
+        .getAllByRole('button', { expanded: false })
+        .map((b) => b.textContent);
+      expect(titles).toEqual(['Fever', 'Headache', 'Pain']);
     });
   });
 
