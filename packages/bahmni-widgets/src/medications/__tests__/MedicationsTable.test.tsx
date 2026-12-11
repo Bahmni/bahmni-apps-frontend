@@ -347,10 +347,12 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable config={{ additionalFields: ['reason'] }} />);
 
-      expect(screen.getByTestId('table-header-status').tagName).toBe('BUTTON');
-      expect(screen.getByTestId('table-header-reason').tagName).not.toBe(
-        'BUTTON',
-      );
+      screen
+        .getAllByTestId('table-header-status')
+        .forEach((header) => expect(header.tagName).toBe('BUTTON'));
+      screen
+        .getAllByTestId('table-header-reason')
+        .forEach((header) => expect(header.tagName).not.toBe('BUTTON'));
     });
 
     it('ignores additionalFields when it is not an array', () => {
@@ -1237,27 +1239,60 @@ describe('MedicationsTable', () => {
       expect(screen.getByText('Paracetamol')).toBeInTheDocument();
     });
 
-    it('ignores unknown tabs and falls back to the default', () => {
-      setup({ tabs: ['bogus'] });
+    const expectConfigNotification = (addNotification: jest.Mock) =>
+      expect(addNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
+
+    const setupWithNotification = (config: Record<string, unknown>) => {
+      mockGroupByDate.mockReturnValue([
+        {
+          date: '2024-01-15',
+          items: [
+            { id: '1', name: 'Paracetamol' },
+            { id: '2', name: 'Aspirin' },
+            { id: '3', name: 'Ibuprofen' },
+          ],
+        },
+      ] as any);
+      const addNotification = jest.fn();
+      mockUseNotification.mockReturnValue({ addNotification } as any);
+      setup(config);
+      return addNotification;
+    };
+
+    it('keeps supported tabs and notifies about unsupported ones', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all', 'bogus'],
+      });
+      expectConfigNotification(addNotification);
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+    });
+
+    it('falls back to both tabs when no supported tab is configured', () => {
+      const addNotification = setupWithNotification({ tabs: ['bogus'] });
+      expectConfigNotification(addNotification);
       expect(screen.getAllByRole('tab')).toHaveLength(2);
     });
 
-    it('renders tabs by default', () => {
-      setup({});
-      expect(screen.getByRole('tablist')).toBeInTheDocument();
+    it('falls back to both tabs and notifies when tabs is empty', () => {
+      const addNotification = setupWithNotification({ tabs: [] });
+      expectConfigNotification(addNotification);
+      expect(screen.getAllByRole('tab')).toHaveLength(2);
     });
 
-    it('renders a flat table without accordion when grouped by reason', () => {
-      setup({ tabs: ['all'], groupBy: 'reason' });
-      expect(screen.getByTestId('medications-all-table')).toBeInTheDocument();
+    it('falls back to date grouping and notifies for unsupported groupBy', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all'],
+        groupBy: 'status',
+      });
+      expectConfigNotification(addNotification);
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { expanded: false }),
-      ).not.toBeInTheDocument();
-      ['Paracetamol', 'Ibuprofen', 'Aspirin'].forEach((name) =>
-        expect(screen.getByText(name)).toBeInTheDocument(),
-      );
+        screen.getAllByRole('button', { expanded: false })[0],
+      ).toHaveTextContent('2024-01-15');
     });
-  });
 
   describe('stopped/cancelled dateStopped display in status cell', () => {
     it('renders dateStopped date when stopped medication has dateStopped', async () => {

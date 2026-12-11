@@ -473,6 +473,7 @@
   "MEDICATIONS_ERROR_FETCHING": "Error al obtener medicamentos",
   "MEDICATIONS_INPUT_CONTROL_TITLE": "Prescribir medicamento",
   "MEDICATIONS_INSTRUCTIONS": "Instrucciones",
+  "MEDICATIONS_INVALID_CONFIG": "Configuración no válida del widget de medicamentos: {{details}}",
   "MEDICATIONS_MEDICINE_NAME": "Medicina",
   "MEDICATIONS_ORDERED_BY": "Ordenado Por",
   "MEDICATIONS_ORDERED_ON": "Ordenado el",
