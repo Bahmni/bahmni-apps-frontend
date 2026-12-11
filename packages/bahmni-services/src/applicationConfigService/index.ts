@@ -1,1 +1,4 @@
-export { isAuditLogEnabled } from './ApplicationConfigService';
+export {
+  getAppPropertyValue,
+  isAuditLogEnabled,
+} from './ApplicationConfigService';

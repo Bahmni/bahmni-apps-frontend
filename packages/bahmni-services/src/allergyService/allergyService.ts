@@ -1,6 +1,6 @@
 import type { AllergyIntolerance, Bundle, Coding, ValueSet } from 'fhir/r4';
 import { get, post } from '../api';
-import { APP_PROPERTY_URL } from '../applicationConfigService/constants';
+import { getAppPropertyValue } from '../applicationConfigService';
 import { searchFHIRConcepts } from '../conceptService';
 import {
   PATIENT_ALLERGY_RESOURCE_URL,
@@ -230,7 +230,7 @@ export async function fetchAllergySeverityConceptUUIDs(): Promise<
   const entries = await Promise.all(
     Object.entries(ALLERGY_SEVERITY_GLOBAL_PROPERTY).map(
       async ([severityCode, property]) => {
-        const uuid = await get<string>(APP_PROPERTY_URL(property));
+        const uuid = await getAppPropertyValue(property, 'core');
         if (!uuid) {
           throw new Error('ALLERGY_SEVERITY_CONCEPT_MISSING');
         }
@@ -256,8 +256,9 @@ let otherNonCodedAllergenUUIDCache: string | null = null;
 export async function fetchOtherNonCodedAllergenUUID(): Promise<string> {
   if (otherNonCodedAllergenUUIDCache) return otherNonCodedAllergenUUIDCache;
 
-  const uuid = await get<string>(
-    APP_PROPERTY_URL(OTHER_NON_CODED_ALLERGEN_GLOBAL_PROPERTY),
+  const uuid = await getAppPropertyValue(
+    OTHER_NON_CODED_ALLERGEN_GLOBAL_PROPERTY,
+    'core',
   );
   if (!uuid) {
     throw new Error('OTHER_NON_CODED_ALLERGEN_CONCEPT_MISSING');

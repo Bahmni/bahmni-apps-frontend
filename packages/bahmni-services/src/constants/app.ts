@@ -22,5 +22,7 @@ export const LOGIN_ROUTE_PATH = HOME_ROUTE_PATH + LOGIN_ROUTE_SEGMENT;
 export const SESSION_URL = OPENMRS_REST_V1 + '/session';
 export const VISIT_LOCATION_UUID =
   OPENMRS_REST_V1 + '/bahmnicore/visitLocation/';
-export const BAHMNI_SQL_URL = OPENMRS_REST_V1 + '/bahmnicore/sql';
+// Module-scoped, allow-listed settings endpoint. Returns [{ property, value }].
+export const APP_SETTINGS_URL = (module: string) =>
+  OPENMRS_REST_V1 + `/bahmni/app/setting?module=${module}`;
 export const BAHMNI_REPORTS_URL = '/bahmnireports';

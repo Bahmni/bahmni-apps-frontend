@@ -105,8 +105,7 @@ export const PATIENT_CUSTOM_ATTRIBUTE_SEARCH_URL = (
 
 export const IDENTIFIER_TYPES_URL = OPENMRS_REST_V1 + '/idgen/identifiertype';
 
-export const APP_SETTINGS_URL = (module: string) =>
-  OPENMRS_REST_V1 + `/bahmni/app/setting?module=${module}`;
+export { APP_SETTINGS_URL } from '../constants/app';
 
 export const PRIMARY_IDENTIFIER_TYPE_PROPERTY = 'bahmni.primaryIdentifierType';
 
