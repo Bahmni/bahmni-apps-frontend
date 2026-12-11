@@ -205,7 +205,11 @@ jest.mock('@bahmni/design-system', () => ({
             href?: string;
             isCurrentPage?: boolean;
           }) => (
-            <div key={item.id} data-testid={`breadcrumb-item-${item.id}`}>
+            <div
+              key={item.id}
+              data-testid={`breadcrumb-item-${item.id}`}
+              data-href={item.href}
+            >
               {item.label}
             </div>
           ),
@@ -368,6 +372,22 @@ describe('ConsultationPage', () => {
         screen.getByTestId('error-no-default-dashboard-test-id'),
       ).toBeInTheDocument();
       expect(mockAddNotification).toHaveBeenCalled();
+    });
+  });
+
+  describe('Breadcrumb links', () => {
+    it('sends the Clinical breadcrumb to the new patient queue, not the legacy one', async () => {
+      renderWithProvider();
+
+      const clinical = await screen.findByTestId('breadcrumb-item-clinical');
+      expect(clinical).toHaveAttribute('data-href', '/bahmni-v2/clinical/');
+    });
+
+    it('sends the Home breadcrumb to the new home page', async () => {
+      renderWithProvider();
+
+      const home = await screen.findByTestId('breadcrumb-item-home');
+      expect(home).toHaveAttribute('data-href', '/bahmni-v2/home');
     });
   });
 

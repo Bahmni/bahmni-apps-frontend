@@ -6,11 +6,14 @@ import {
   groupExtensionsByPoint,
   type SearchExtension,
 } from '@bahmni/services';
-import { useUserPrivilege } from '@bahmni/widgets';
+import { useUserPrivilege, UserGlobalAction } from '@bahmni/widgets';
 import { Suspense, useMemo } from 'react';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import { EXTENSION_HANDLERS } from './constants';
 import styles from './styles/index.module.scss';
+
+const byOrder = (a: SearchExtension, b: SearchExtension) =>
+  (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
 
 const ClinicalList = () => {
   const { t } = useTranslation();
@@ -36,13 +39,12 @@ const ClinicalList = () => {
         .map(([pointId, extensions]) => ({
           pointId,
           Handler: EXTENSION_HANDLERS[pointId],
-          filtered: filterExtensionsByPrivileges(
-            extensions,
-            userPrivileges,
-          ).filter(
-            (e): e is SearchExtension =>
-              !!e.extensionParams && 'searchHandler' in e.extensionParams,
-          ),
+          filtered: filterExtensionsByPrivileges(extensions, userPrivileges)
+            .filter(
+              (e): e is SearchExtension =>
+                !!e.extensionParams && 'searchHandler' in e.extensionParams,
+            )
+            .sort(byOrder),
         }))
         .filter(({ Handler, filtered }) => !!Handler && filtered.length > 0),
     [extensionsByPoint, userPrivileges],
@@ -50,7 +52,12 @@ const ClinicalList = () => {
 
   return (
     <BaseLayout
-      header={<Header breadcrumbItems={breadcrumbItems} />}
+      header={
+        <Header
+          breadcrumbItems={breadcrumbItems}
+          userMenu={<UserGlobalAction />}
+        />
+      }
       main={
         <div
           id="clinical-list-page"

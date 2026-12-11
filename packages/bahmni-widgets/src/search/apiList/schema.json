@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "apiList widget config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "view": { "type": "string", "enum": ["table"] },
+    "url": { "type": "string", "pattern": "^/(?!/)" },
+    "params": { "type": "object" },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pageSize": { "type": "integer", "minimum": 1 },
+    "refreshTime": { "type": "integer", "minimum": 0 },
+    "resultFields": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/resultFieldConfig" }
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/navigateAction" }
+    },
+    "searchColumns": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "searchPlaceholder": { "type": "string", "minLength": 1 },
+    "requires": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "enum": ["locationUuid", "providerUuid", "patientUuid"]
+      }
+    }
+  },
+  "required": ["url", "resultFields"],
+  "definitions": {
+    "resultFieldConfig": {
+      "type": "object",
+      "required": ["translationKey", "expression"],
+      "additionalProperties": false,
+      "properties": {
+        "translationKey": { "type": "string", "minLength": 1 },
+        "expression": { "type": "string", "minLength": 1 },
+        "enableSort": { "type": "boolean" },
+        "sortOrder": { "type": "string", "enum": ["asc", "desc"] },
+        "filterType": {
+          "type": "string",
+          "enum": ["text", "select", "dateRange", "numeric"]
+        },
+        "action": { "type": "string" },
+        "transform": {
+          "type": "string",
+          "enum": [
+            "formatDate",
+            "formatTime",
+            "formatDateTime",
+            "formatAge",
+            "formatGender",
+            "formatCountry",
+            "formatSearchResult"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["name", "image"],
+          "description": "image: shows the value of the expression as a photo, for example /openmrs/ws/rest/v1/patientImage?patientUuid=<uuid>. name: reserved for a name cell with a bed icon for admitted patients"
+        }
+      }
+    },
+    "navigateAction": {
+      "type": "object",
+      "required": ["key", "type", "navigationURL"],
+      "additionalProperties": true,
+      "properties": {
+        "key": { "type": "string" },
+        "type": { "type": "string", "const": "navigate" },
+        "navigationURL": { "type": "string" },
+        "requiredPrivileges": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
