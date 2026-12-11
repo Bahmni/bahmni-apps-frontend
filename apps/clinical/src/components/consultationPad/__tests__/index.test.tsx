@@ -1097,6 +1097,275 @@ describe('ConsultationPad', () => {
     });
   });
 
+  describe('consultation saved notification (BAH-5006 dashboard refresh)', () => {
+    // Mirrors the allergies control: a stateful entry whose onSubmitSuccess
+    // marks its coded allergies as saved, which makes hasData() false.
+    const makeStatefulAllergyEntry = (
+      overrides: Record<string, unknown> = {},
+    ) => {
+      const state = { pending: true };
+      const entry = {
+        ...makeMockEntry('allergies'),
+        hasData: jest.fn(() => state.pending),
+        onSubmitSuccess: jest.fn(() => {
+          state.pending = false;
+        }),
+        ...overrides,
+      };
+      return { entry, state };
+    };
+
+    const captureFromEntries = () =>
+      jest.mocked(captureUpdatedResources).mockImplementation(
+        (entries: any[]) =>
+          ({
+            ...mockUpdatedResources,
+            allergies:
+              entries.find((e) => e.key === 'allergies')?.hasData() ?? false,
+          }) as any,
+      );
+
+    const savedPayloads = () =>
+      jest.mocked(dispatchConsultationSaved).mock.calls.map(([p]) => p);
+
+    it('coded-only: reports allergies as updated even though onSubmitSuccess marks them saved (RC2)', async () => {
+      captureFromEntries();
+      const { entry } = makeStatefulAllergyEntry();
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      });
+      expect(entry.onSubmitSuccess).toHaveBeenCalled();
+      expect(savedPayloads()[0].updatedResources.allergies).toBe(true);
+    });
+
+    it('captures updated resources before any onSubmitSuccess callback runs', async () => {
+      const order: string[] = [];
+      jest.mocked(captureUpdatedResources).mockImplementation(() => {
+        order.push('capture');
+        return mockUpdatedResources as any;
+      });
+      const entry = {
+        ...makeMockEntry('stopMedications'),
+        hasData: jest.fn().mockReturnValue(true),
+        onSubmitSuccess: jest.fn(() => {
+          order.push('onSubmitSuccess');
+        }),
+      };
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(dispatchConsultationSaved).toHaveBeenCalled();
+      });
+      expect(order).toEqual(['capture', 'onSubmitSuccess']);
+    });
+
+    it('mixed coded + non-coded: dispatches once, only after the bundle AND the direct (REST) save have completed (RC1)', async () => {
+      captureFromEntries();
+      const order: string[] = [];
+      jest.mocked(submitConsultation).mockImplementation(async () => {
+        order.push('bundle');
+        return mockSubmitResult;
+      });
+      jest.mocked(dispatchConsultationSaved).mockImplementation(() => {
+        order.push('dispatchConsultationSaved');
+      });
+      const onDirectSubmit = jest.fn(async () => {
+        order.push('onDirectSubmit:start');
+        await new Promise((r) => setTimeout(r, 20));
+        order.push('onDirectSubmit:end');
+      });
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData: jest.fn().mockReturnValue(true),
+        onDirectSubmit,
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(dispatchConsultationSaved).toHaveBeenCalled();
+      });
+      expect(order).toEqual([
+        'bundle',
+        'onDirectSubmit:start',
+        'onDirectSubmit:end',
+        'dispatchConsultationSaved',
+      ]);
+      expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      expect(savedPayloads()[0]).toEqual(
+        expect.objectContaining({
+          patientUUID: mockSubmitResult.patientUUID,
+          updatedConcepts: mockSubmitResult.updatedConcepts,
+        }),
+      );
+      expect(savedPayloads()[0].updatedResources.allergies).toBe(true);
+    });
+
+    it('non-coded only (direct submit only): dispatches only after onDirectSubmit completes', async () => {
+      captureFromEntries();
+      const order: string[] = [];
+      jest.mocked(dispatchConsultationSaved).mockImplementation(() => {
+        order.push('dispatchConsultationSaved');
+      });
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData: jest.fn().mockReturnValue(false),
+        onDirectSubmit: jest.fn(async () => {
+          await new Promise((r) => setTimeout(r, 20));
+          order.push('onDirectSubmit');
+        }),
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      });
+      expect(order).toEqual(['onDirectSubmit', 'dispatchConsultationSaved']);
+      expect(submitConsultation).not.toHaveBeenCalled();
+      expect(savedPayloads()[0].updatedResources.allergies).toBe(true);
+    });
+
+    it('partial failure (bundle ok, direct submit fails): still refreshes widgets once, after the failure, keeps the pad open', async () => {
+      captureFromEntries();
+      const order: string[] = [];
+      jest.mocked(dispatchConsultationSaved).mockImplementation(() => {
+        order.push('dispatchConsultationSaved');
+      });
+      const onClose = jest.fn();
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData: jest.fn().mockReturnValue(true),
+        onDirectSubmit: jest.fn(async () => {
+          order.push('onDirectSubmit');
+          throw new Error('REST save failed');
+        }),
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+      });
+      expect(order).toEqual(['onDirectSubmit', 'dispatchConsultationSaved']);
+      expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      expect(savedPayloads()[0].updatedResources.allergies).toBe(true);
+      expect(entry.reset).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('retry after a partial failure only re-runs the direct submit (no second bundle), refreshes again and closes', async () => {
+      captureFromEntries();
+      const onClose = jest.fn();
+      const onDirectSubmit = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('REST save failed'))
+        .mockResolvedValueOnce(undefined);
+      // First attempt still has coded data for the bundle; once the bundle has
+      // succeeded the coded allergies are marked saved, so the retry has none.
+      const hasBundleData = jest
+        .fn()
+        .mockReturnValueOnce(true)
+        .mockReturnValue(false);
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData,
+        onDirectSubmit,
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+      // a still-pending non-coded allergy keeps hasData true after the bundle
+      (entry.onSubmitSuccess as jest.Mock).mockImplementation(() => undefined);
+
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+      });
+      expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(screen.getByTestId('primary-button'));
+      await waitFor(() => {
+        expect(onClose).toHaveBeenCalled();
+      });
+
+      expect(submitConsultation).toHaveBeenCalledTimes(1);
+      expect(onDirectSubmit).toHaveBeenCalledTimes(2);
+      expect(dispatchConsultationSaved).toHaveBeenCalledTimes(2);
+      expect(entry.reset).toHaveBeenCalled();
+    });
+
+    it('direct-submit-only failure: refreshes widgets (an earlier entry may be persisted) and shows the error', async () => {
+      captureFromEntries();
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData: jest.fn().mockReturnValue(false),
+        onDirectSubmit: jest.fn().mockRejectedValue(new Error('boom')),
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+      });
+      expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      expect(entry.reset).not.toHaveBeenCalled();
+    });
+
+    it('does not dispatch when the bundle submission itself fails', async () => {
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('Bundle failed'));
+      const { entry } = makeStatefulAllergyEntry({
+        hasBundleData: jest.fn().mockReturnValue(true),
+        onDirectSubmit: jest.fn(),
+      });
+      jest.mocked(getActiveEntries).mockReturnValue([entry] as any);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+      });
+      expect(dispatchConsultationSaved).not.toHaveBeenCalled();
+    });
+
+    it('bundle-only submissions (medication, diagnoses, etc.) still dispatch exactly once with the submission result', async () => {
+      (mockRegistry[0].hasData as jest.Mock).mockReturnValue(true);
+
+      renderComponent();
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(dispatchConsultationSaved).toHaveBeenCalledTimes(1);
+      });
+      expect(savedPayloads()[0]).toEqual({
+        patientUUID: mockSubmitResult.patientUUID,
+        updatedResources: mockUpdatedResources,
+        updatedConcepts: mockSubmitResult.updatedConcepts,
+      });
+    });
+  });
+
   describe('Source encounter handling', () => {
     const encounter = {
       resourceType: 'Encounter' as const,
