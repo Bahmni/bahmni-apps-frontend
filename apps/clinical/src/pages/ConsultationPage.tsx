@@ -13,7 +13,6 @@ import {
   generateId,
   getFormattedPatientById,
   capitalize,
-  hasPrivilege,
   PATIENT_NOT_FOUND_ERROR_KEY,
   type ConsultationEventPayload,
   useSubscribeConsultationStart,
@@ -39,6 +38,7 @@ import DashboardContainer from '../components/dashboardContainer/DashboardContai
 import PatientHeader from '../components/patientHeader/PatientHeader';
 import PatientSearch from '../components/patientSearch/PatientSearch';
 import { BAHMNI_CLINICAL_PATH } from '../constants/app';
+import { usePrintOptions } from '../hooks/usePrintOptions';
 import { ClinicalAppProvider } from '../providers/ClinicalAppProvider';
 import { useClinicalConfig } from '../providers/clinicalConfig';
 import { useObservationFormsStore } from '../stores/observationFormsStore';
@@ -240,12 +240,15 @@ const ConsultationPage: React.FC = () => {
     };
   }, [dashboardConfig, userPrivileges]);
 
-  const filteredPrintOptions = useMemo(() => {
-    if (!currentDashboard?.printOptions || !userPrivileges) return [];
-    return currentDashboard.printOptions.filter((option) =>
-      hasPrivilege(userPrivileges, option.privileges),
-    );
-  }, [currentDashboard, userPrivileges]);
+  const { printOptions: filteredPrintOptions, isLoading: isPrintLoading } =
+    usePrintOptions({
+      printOptions: currentDashboard?.printOptions,
+      userPrivileges,
+      patient,
+      patientUUID,
+      programUUID: searchParams.get(PROGRAM_UUID_SEARCH_PARAMS_KEY),
+      programFields: clinicalConfig?.contextInformation?.program?.fields,
+    });
 
   const sidebarItems = useMemo(() => {
     if (!filteredDashboardConfig) return [];
@@ -389,6 +392,7 @@ const ConsultationPage: React.FC = () => {
                   <PatientHeader
                     isActionAreaVisible={isActionAreaVisible}
                     printOptions={filteredPrintOptions}
+                    isPrintOptionsLoading={isPrintLoading}
                   />
                   {renderContextInformation()}
                 </div>
