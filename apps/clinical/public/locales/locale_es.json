@@ -598,6 +598,7 @@
   "PRINT_DOCUMENT_ERROR_TITLE": "No se puede imprimir",
   "PRINT_MODAL_FETCH_ENCOUNTERS_ERROR": "No se pudieron cargar los encuentros. Inténtelo de nuevo.",
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Cargando encuentros…",
+  "PRINT": "Imprimir",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparando documento…",
   "PRINT_MORE_OPTIONS": "Más opciones de impresión",
   "PROGRAMS_TABLE_ARIA_LABEL": "Tabla de programas",

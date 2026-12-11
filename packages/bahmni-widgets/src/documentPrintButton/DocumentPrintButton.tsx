@@ -1,8 +1,8 @@
 import {
   Button,
-  ComboButton,
   IconButton,
   InlineLoading,
+  MenuButton,
   MenuItem,
   OverflowMenu,
   OverflowMenuItem,
@@ -147,21 +147,22 @@ export const DocumentPrintButton = ({
       </Button>
     </div>
   ) : (
-    <ComboButton
-      label={t(items[0].translationKey)}
-      onClick={() => handleTrigger(items[0])}
-      size={size ?? 'lg'}
+    <MenuButton
+      label={t('PRINT')}
+      kind="tertiary"
+      size={size ?? 'md'}
       disabled={disabled}
-      data-testid={dataTestId}
+      testId={dataTestId}
+      menuAlignment="bottom-end"
     >
-      {items.slice(1).map((item) => (
+      {items.map((item) => (
         <MenuItem
           key={item.templateId}
           label={t(item.translationKey)}
           onClick={() => handleTrigger(item)}
         />
       ))}
-    </ComboButton>
+    </MenuButton>
   );
 
   return (

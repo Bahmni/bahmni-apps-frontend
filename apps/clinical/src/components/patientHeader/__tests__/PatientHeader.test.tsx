@@ -149,6 +149,26 @@ describe('PatientHeader Component', () => {
     return translations[key] || key;
   });
 
+  describe('Print button', () => {
+    it('renders Print before the New Consultation button', () => {
+      renderComponent();
+      const print = screen.getByTestId('document-print-button-mock');
+      const consultation = screen.getByTestId('consultation-action-button');
+      expect(
+        print.compareDocumentPosition(consultation) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('shows a skeleton instead of the print button while print options load', () => {
+      renderComponent({ isPrintOptionsLoading: true });
+      expect(screen.getByTestId('print-options-skeleton')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('document-print-button-mock'),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset shared store so each test starts from a clean slate

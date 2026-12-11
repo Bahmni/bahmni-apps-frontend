@@ -50,7 +50,13 @@ export { DispositionTable } from './disposition';
 export { TaskList } from './tasks';
 export { PatientProgramsTable } from './patientPrograms';
 export { ImmunizationHistory } from './immunizationHistory';
-export { ProgramDetails, type ProgramAction } from './programDetails';
+export {
+  ProgramDetails,
+  useProgramDetails,
+  type ProgramAction,
+  type ProgramDetailsViewModel,
+  type ProgramField,
+} from './programDetails';
 export { VisitsTable } from './visits';
 export { extractFormName } from './observations';
 

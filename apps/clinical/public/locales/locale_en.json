@@ -594,6 +594,7 @@
   "PRINT_DOCUMENT_ERROR_TITLE": "Unable to print",
   "PRINT_MODAL_FETCH_ENCOUNTERS_ERROR": "Unable to load encounters. Please try again.",
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Loading encounters…",
+  "PRINT": "Print",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparing document…",
   "PRINT_MORE_OPTIONS": "More print options",
   "PROGRAMS_TABLE_ARIA_LABEL": "Programs table",
