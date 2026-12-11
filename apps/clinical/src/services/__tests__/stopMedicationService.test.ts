@@ -1,22 +1,15 @@
-import { get, createBundleEntry, MedicationStatus } from '@bahmni/services';
-import { Bundle, ValueSet } from 'fhir/r4';
-import { useStopMedicationStore } from '../../stores/stopMedicationsStore';
-import {
-  fetchStopReasons,
-  createStopMedicationEntry,
-} from '../stopMedicationService';
+import { createBundleEntry, MedicationStatus } from '@bahmni/services';
+import { useCancelOrderStore } from '../../stores/cancelOrderStore';
+import { createStopMedicationEntry } from '../stopMedicationService';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
-  get: jest.fn(),
   createBundleEntry: jest.fn((fullUrl, resource, method) => ({
     fullUrl,
     resource,
     request: { method, url: resource.resourceType },
   })),
 }));
-
-const mockGet = get as jest.MockedFunction<typeof get>;
 
 const baseCtx = {
   encounterReference: 'enc-uuid-1',
@@ -30,145 +23,14 @@ describe('stopMedicationService', () => {
     jest.clearAllMocks();
   });
 
-  describe('fetchStopReasons', () => {
-    it('should return stop reasons from ValueSet expand', async () => {
-      const searchBundle: Bundle = {
-        resourceType: 'Bundle',
-        type: 'searchset',
-        entry: [
-          {
-            resource: {
-              resourceType: 'ValueSet',
-              id: 'vs-uuid-1',
-              status: 'active',
-            } as ValueSet,
-          },
-        ],
-      };
-      const expandedValueSet: ValueSet = {
-        resourceType: 'ValueSet',
-        id: 'vs-uuid-1',
-        status: 'active',
-        expansion: {
-          timestamp: '2025-01-01',
-          contains: [
-            { code: 'reason-1', display: 'Adverse reaction' },
-            { code: 'reason-2', display: 'Patient request' },
-          ],
-        },
-      };
-      mockGet
-        .mockResolvedValueOnce(searchBundle)
-        .mockResolvedValueOnce(expandedValueSet);
-
-      const result = await fetchStopReasons('Stopped Order Reason');
-
-      expect(result).toEqual([
-        { uuid: 'reason-1', display: 'Adverse reaction' },
-        { uuid: 'reason-2', display: 'Patient request' },
-      ]);
-      expect(mockGet).toHaveBeenCalledWith(
-        '/openmrs/ws/fhir2/R4/ValueSet?title=Stopped%20Order%20Reason',
-      );
-    });
-
-    it('should use custom concept set name when provided', async () => {
-      mockGet.mockResolvedValueOnce({
-        resourceType: 'Bundle',
-        type: 'searchset',
-        entry: [],
-      });
-
-      await fetchStopReasons('Custom Stop Reasons');
-
-      expect(mockGet).toHaveBeenCalledWith(
-        expect.stringContaining(encodeURIComponent('Custom Stop Reasons')),
-      );
-    });
-
-    it('should skip title search and call expand directly when a UUID is provided', async () => {
-      const uuid = 'd7380c43-5e07-11ef-8f7c-0242ac120002';
-      const expandedValueSet: ValueSet = {
-        resourceType: 'ValueSet',
-        id: uuid,
-        status: 'active',
-        expansion: {
-          timestamp: '2025-01-01',
-          contains: [{ code: 'r1', display: 'Reason One' }],
-        },
-      };
-      mockGet.mockResolvedValueOnce(expandedValueSet);
-
-      const result = await fetchStopReasons(uuid);
-
-      expect(mockGet).toHaveBeenCalledTimes(1);
-      expect(mockGet).toHaveBeenCalledWith(
-        expect.stringContaining(`/${uuid}/$expand`),
-      );
-      expect(result).toEqual([{ uuid: 'r1', display: 'Reason One' }]);
-    });
-
-    it('should return empty array when ValueSet not found', async () => {
-      mockGet.mockResolvedValueOnce({
-        resourceType: 'Bundle',
-        type: 'searchset',
-        entry: [],
-      });
-      expect(await fetchStopReasons('Stopped Order Reason')).toEqual([]);
-    });
-
-    it('should return empty array on API error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Network error'));
-      expect(await fetchStopReasons('Stopped Order Reason')).toEqual([]);
-    });
-
-    it('should return uuid="" and display="" for entries with null code and null display', async () => {
-      const searchBundle: Bundle = {
-        resourceType: 'Bundle',
-        type: 'searchset',
-        entry: [
-          {
-            resource: {
-              resourceType: 'ValueSet',
-              id: 'vs-uuid-null',
-              status: 'active',
-            } as ValueSet,
-          },
-        ],
-      };
-      const expandedValueSet: ValueSet = {
-        resourceType: 'ValueSet',
-        id: 'vs-uuid-null',
-        status: 'active',
-        expansion: {
-          timestamp: '2025-01-01',
-          contains: [
-            { code: undefined, display: undefined },
-            { code: 'reason-3', display: 'Valid Reason' },
-          ],
-        },
-      };
-      mockGet
-        .mockResolvedValueOnce(searchBundle)
-        .mockResolvedValueOnce(expandedValueSet);
-
-      const result = await fetchStopReasons();
-
-      expect(result).toEqual([
-        { uuid: '', display: '' },
-        { uuid: 'reason-3', display: 'Valid Reason' },
-      ]);
-    });
-  });
-
   describe('createStopMedicationEntry', () => {
     beforeEach(() => {
-      useStopMedicationStore.getState().reset();
+      useCancelOrderStore.getState().reset();
     });
 
     function setUpMedicationToStop(overrides: Record<string, unknown> = {}) {
-      const store = useStopMedicationStore.getState();
-      store.setMedicationToStop({
+      const store = useCancelOrderStore.getState();
+      store.setOrderToCancel({
         resourceType: 'MedicationRequest',
         id: 'med-req-1',
         status: 'active',
@@ -203,7 +65,7 @@ describe('stopMedicationService', () => {
 
     it('should build a cancelled MedicationRequest bundle entry when inputControlKey is cancelVaccination', () => {
       setUpMedicationToStop();
-      useStopMedicationStore.getState().setInputControlKey('cancelVaccination');
+      useCancelOrderStore.getState().setInputControlKey('cancelVaccination');
 
       createStopMedicationEntry(baseCtx);
 
@@ -222,7 +84,7 @@ describe('stopMedicationService', () => {
 
     it('should include cancellation note with note-category extension when note provided', () => {
       setUpMedicationToStop();
-      useStopMedicationStore.getState().setNote('Patient refused');
+      useCancelOrderStore.getState().setNote('Patient refused');
 
       createStopMedicationEntry(baseCtx);
 
@@ -252,16 +114,16 @@ describe('stopMedicationService', () => {
       );
     });
 
-    it('should return an empty array when medicationToStop is null', () => {
+    it('should return an empty array when orderToCancel is null', () => {
       const entries = createStopMedicationEntry(baseCtx);
 
       expect(entries).toEqual([]);
       expect(createBundleEntry).not.toHaveBeenCalled();
     });
 
-    it('should return an empty array when medicationToStop has no id', () => {
-      const store = useStopMedicationStore.getState();
-      store.setMedicationToStop({
+    it('should return an empty array when orderToCancel has no id', () => {
+      const store = useCancelOrderStore.getState();
+      store.setOrderToCancel({
         resourceType: 'MedicationRequest',
         status: 'active',
         intent: 'order',
@@ -273,7 +135,7 @@ describe('stopMedicationService', () => {
     });
 
     it('should return an empty array when stopReason is null', () => {
-      useStopMedicationStore.getState().setMedicationToStop({
+      useCancelOrderStore.getState().setOrderToCancel({
         resourceType: 'MedicationRequest',
         id: 'med-req-1',
         status: 'active',
@@ -285,8 +147,8 @@ describe('stopMedicationService', () => {
     });
 
     it('should return an empty array when subject reference is missing', () => {
-      const store = useStopMedicationStore.getState();
-      store.setMedicationToStop({
+      const store = useCancelOrderStore.getState();
+      store.setOrderToCancel({
         resourceType: 'MedicationRequest',
         id: 'med-req-1',
         status: 'active',

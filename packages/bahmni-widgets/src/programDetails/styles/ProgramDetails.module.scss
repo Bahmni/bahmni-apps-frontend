@@ -32,9 +32,16 @@
   justify-content: space-between;
   padding-inline-end: $spacing-04;
   padding-top: $spacing-03;
-  #patient-programs-state-change-button-group {
+  .buttons {
     display: flex;
-    gap: $spacing-02
+    gap: $spacing-02;
+    align-items: flex-start;
+    align-self: flex-start;
+
+    :global(.cds--menu-button__trigger:not(.cds--btn--ghost)) {
+      min-inline-size: 0;
+      white-space: nowrap;
+    }
   }
 }
 
@@ -53,4 +60,14 @@
   background-color: $layer-01;
   padding-bottom: $spacing-05;
   padding-inline: $spacing-03;
+}
+
+.cancelMenuItem.cancelMenuItem {
+  color: $text-error;
+
+  &:hover,
+  &:focus {
+    background-color: $layer-hover;
+    color: $text-error;
+  }
 }

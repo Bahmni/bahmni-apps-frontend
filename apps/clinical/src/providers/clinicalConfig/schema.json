@@ -1,5 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "title": "Clinical App Configuration Schema",
   "description": "Schema for global clinical app configuration including patient information, actions and available dashboards",
   "type": "object",
@@ -136,6 +136,52 @@
                   }
                 }
               }
+            },
+            "actions": {
+              "type": "array",
+              "description": "Actions available on the program details (e.g. cancel the episode of care)",
+              "items": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "label",
+                  "stateConceptUuid",
+                  "requiredPrivileges",
+                  "metadata"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "Type of the action, e.g. cancel"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Translation key of the label shown in the actions menu"
+                  },
+                  "stateConceptUuid": {
+                    "type": "string",
+                    "description": "Concept uuid of the program state this action stands for. The matching allowed state is rendered as this action"
+                  },
+                  "requiredPrivileges": {
+                    "type": "array",
+                    "description": "Privileges the user must have to see the action",
+                    "items": { "type": "string" }
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "description": "Action specific settings",
+                    "required": ["reasonConceptSetUuid"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reasonConceptSetUuid": {
+                        "type": "string",
+                        "description": "UUID of the concept set whose members are the selectable reasons"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -165,6 +211,23 @@
               }
             }
           }
+        }
+      }
+    },
+    "practitionerIdentifier": {
+      "type": "object",
+      "description": "Configuration for the practitioner identifier (e.g. license number) shown in print templates",
+      "required": ["system"],
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "description": "FHIR identifier system URL used to select the identifier from Practitioner.identifier"
+        },
+        "translationKey": {
+          "type": "string",
+          "description": "i18n key for the label shown next to the identifier in print templates. When omitted, no label is passed in the print context and the print template applies its own default (PROVIDER_LICENSE_NUMBER)"
         }
       }
     },

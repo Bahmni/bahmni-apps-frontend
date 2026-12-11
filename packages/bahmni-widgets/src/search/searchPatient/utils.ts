@@ -10,6 +10,9 @@ export type PatientSearchViewModel<T extends PatientSearchResult> = T & {
   [key: string]: unknown;
 };
 
+export const isAppointmentField = (field?: PatientSearchField): boolean =>
+  field?.type === 'appointment';
+
 const parsePatientAttributes = (patient: PatientSearchResult) => {
   const customAttributes = patient.customAttribute
     ? JSON.parse(patient.customAttribute)

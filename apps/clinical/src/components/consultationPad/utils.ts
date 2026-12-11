@@ -6,7 +6,11 @@ import { CANCEL_VACCINATION_INPUT_CONTROL_KEY } from '@bahmni/widgets';
 import type { Encounter } from 'fhir/r4';
 import { extractId } from '../../../../../packages/bahmni-widgets/src/utils/Observations';
 import type { ConsultationPad } from '../../providers/clinicalConfig/models';
-import { useServiceRequestStore, useObservationFormsStore } from '../../stores';
+import {
+  useCancelOrderStore,
+  useObservationFormsStore,
+  useServiceRequestStore,
+} from '../../stores';
 import type { InputControl } from '../forms';
 import { getRegisteredInputControls } from '../forms/registry';
 import { ENCOUNTER_DETAILS_INPUT_CONTROL_KEY } from './constants';
@@ -138,6 +142,7 @@ const ACTION_TITLE_KEYS: Record<string, string> = {
   'update:MedicationRequest': 'MEDICATIONS_EDIT_FORM_TITLE',
   'update:Observation': 'EDIT_OBSERVATION_FORM_TITLE',
   'delete:MedicationRequest': 'STOP_MEDICATION_FORM_TITLE',
+  'delete:ServiceRequest': 'CANCEL_ORDER_FORM_TITLE',
   'create:DocumentReference': 'DOCUMENTS_UPLOAD_TITLE',
 };
 
@@ -202,6 +207,16 @@ export function captureUpdatedResources(entries: InputControl[]) {
 
   const hasData = (key: string) =>
     entries.find((e) => e.key === key)?.hasData() ?? false;
+
+  // A cancelled order belongs to the category of the table that showed it.
+  const orderToCancel = useCancelOrderStore.getState().orderToCancel;
+  const cancelledOrderCategory =
+    hasData('cancelOrder') && orderToCancel?.resourceType === 'ServiceRequest'
+      ? orderToCancel.category?.[0]?.text?.toLowerCase()
+      : undefined;
+  if (cancelledOrderCategory) {
+    serviceRequests[cancelledOrderCategory] = true;
+  }
 
   // Check if observation forms with basedOn references were saved
   const observationFormsData = useObservationFormsStore

@@ -1,6 +1,15 @@
+import { Location as FHIRLocation } from 'fhir/r4';
 import { get } from '../../api';
-import { LOCATION_BY_TAG_URL, FHIR_LOCATION_BY_TAG_URL } from '../constants';
-import { getLocationByTag, getFHIRLocationsByTag } from '../locationService';
+import {
+  LOCATION_BY_TAG_URL,
+  FHIR_LOCATION_BY_TAG_URL,
+  FHIR_LOCATIONS_BY_IDS_URL,
+} from '../constants';
+import {
+  getLocationByTag,
+  getFHIRLocationsByTag,
+  getFHIRLocationsByUuids,
+} from '../locationService';
 import {
   mockLocationResponse,
   mockEmptyLocationResponse,
@@ -80,6 +89,54 @@ describe('locationService', () => {
       expect(get).toHaveBeenCalledWith(
         FHIR_LOCATION_BY_TAG_URL('Appointment Location'),
       );
+    });
+  });
+
+  describe('getFHIRLocationsByUuids', () => {
+    const fhirLocation = (id: string, country?: string): FHIRLocation => ({
+      resourceType: 'Location',
+      id,
+      name: `Clinic ${id}`,
+      address: country ? { country } : undefined,
+    });
+
+    it('should return an empty object without calling the API when no uuids are given', async () => {
+      const result = await getFHIRLocationsByUuids([]);
+
+      expect(result).toEqual({});
+      expect(get).not.toHaveBeenCalled();
+    });
+
+    it('should call the API with a comma separated _id list', async () => {
+      (get as jest.Mock).mockResolvedValueOnce({
+        resourceType: 'Bundle',
+        type: 'searchset',
+      });
+
+      await getFHIRLocationsByUuids(['l1', 'l2']);
+
+      expect(get).toHaveBeenCalledWith(FHIR_LOCATIONS_BY_IDS_URL('l1,l2'));
+      expect(FHIR_LOCATIONS_BY_IDS_URL('l1,l2')).toContain(
+        '/Location?_id=l1,l2',
+      );
+    });
+
+    it('should key the locations by id and skip entries without an id', async () => {
+      (get as jest.Mock).mockResolvedValueOnce({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [
+          { resource: fhirLocation('l1', 'Kenya') },
+          { resource: fhirLocation('l2', 'Uganda') },
+          { resource: { resourceType: 'Location' } },
+          {},
+        ],
+      });
+
+      const result = await getFHIRLocationsByUuids(['l1', 'l2']);
+
+      expect(Object.keys(result)).toEqual(['l1', 'l2']);
+      expect(result['l2'].address?.country).toBe('Uganda');
     });
   });
 });

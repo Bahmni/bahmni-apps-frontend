@@ -10,6 +10,8 @@ export {
   updatePatient,
   createFhirPatient,
   updateFhirPatient,
+  matchFhirPatient,
+  recordNonDuplicates,
   generateIdentifier,
   getIdentifierData,
   getGenders,

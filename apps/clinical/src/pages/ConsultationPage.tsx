@@ -250,10 +250,18 @@ const ConsultationPage: React.FC = () => {
       programFields: clinicalConfig?.contextInformation?.program?.fields,
     });
 
+  const { pinnedSection, normalSections } = useMemo(() => {
+    const sections = filteredDashboardConfig?.sections ?? [];
+    return {
+      pinnedSection: sections.find((s) => s.pinned),
+      normalSections: sections.filter((s) => !s.pinned),
+    };
+  }, [filteredDashboardConfig]);
+
   const sidebarItems = useMemo(() => {
     if (!filteredDashboardConfig) return [];
-    return getSidebarItems(filteredDashboardConfig, t);
-  }, [filteredDashboardConfig, t]);
+    return getSidebarItems({ sections: normalSections }, t);
+  }, [filteredDashboardConfig, normalSections, t]);
 
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const { activeItemId, handleItemClick: originalHandleItemClick } =
@@ -328,6 +336,7 @@ const ConsultationPage: React.FC = () => {
           programUUID={programUUID}
           config={{
             fields: clinicalConfig.contextInformation?.program?.fields ?? [],
+            actions: clinicalConfig.contextInformation?.program?.actions ?? [],
           }}
         />
       );
@@ -395,9 +404,12 @@ const ConsultationPage: React.FC = () => {
                     isPrintOptionsLoading={isPrintLoading}
                   />
                   {renderContextInformation()}
+                  {pinnedSection && (
+                    <DashboardContainer sections={[pinnedSection]} />
+                  )}
                 </div>
                 <DashboardContainer
-                  sections={filteredDashboardConfig!.sections}
+                  sections={normalSections}
                   activeItemId={activeItemId}
                   scrollTrigger={scrollTrigger}
                 />

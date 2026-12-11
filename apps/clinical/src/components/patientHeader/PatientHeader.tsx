@@ -112,13 +112,28 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
 
   const visitUuid = activeVisit?.id ?? lastVisit?.id;
 
+  const practitionerIdentifierSystem =
+    clinicalConfig?.practitionerIdentifier?.system;
+  const practitionerIdentifierTranslationKey = practitionerIdentifierSystem
+    ? clinicalConfig?.practitionerIdentifier?.translationKey
+    : undefined;
+
   const renderContext = useMemo(
     () => ({
       ...(patientUUID && { patientUUID }),
       ...(visitUuid && { visitUuid }),
+      ...(practitionerIdentifierSystem && { practitionerIdentifierSystem }),
+      ...(practitionerIdentifierTranslationKey && {
+        practitionerIdentifierTranslationKey,
+      }),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
-    [patientUUID, visitUuid],
+    [
+      patientUUID,
+      visitUuid,
+      practitionerIdentifierSystem,
+      practitionerIdentifierTranslationKey,
+    ],
   );
 
   return (
