@@ -12,49 +12,19 @@ import {
 } from '@bahmni/design-system';
 import {
   useTranslation,
-  getProgramByUUID,
   updateProgramState,
   formatDateTime,
   camelToScreamingSnakeCase,
   hasPrivilege,
-  getEpisodeOfCare,
 } from '@bahmni/services';
-import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNotification } from '../notification';
 import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
-import {
-  EDIT_PATIENT_PROGRAMS_PRIVILEGE,
-  EPISODE_OF_CARE_FIELDS,
-  KNOWN_FIELDS,
-} from './constants';
-import { ProgramDetailsViewModel, ProgramField } from './model';
+import { EDIT_PATIENT_PROGRAMS_PRIVILEGE, KNOWN_FIELDS } from './constants';
+import { ProgramField } from './model';
 import styles from './styles/ProgramDetails.module.scss';
-import {
-  createProgramDetailsViewModel,
-  extractProgramAttributeNames,
-} from './utils';
-
-export const programsQueryKeys = (programUUID: string) =>
-  ['programs', programUUID] as const;
-
-const fetchProgramDetails = async (
-  programUUID: string,
-  programAttributes: string[],
-  hasEpisodeOfCareField: boolean,
-): Promise<ProgramDetailsViewModel> => {
-  const response = await getProgramByUUID(programUUID!);
-  if (hasEpisodeOfCareField && response.episodeUuid) {
-    const episodeOfCare = await getEpisodeOfCare(response.episodeUuid);
-    return createProgramDetailsViewModel(
-      response,
-      programAttributes,
-      episodeOfCare,
-    );
-  }
-  return createProgramDetailsViewModel(response, programAttributes);
-};
+import { useProgramDetails } from './useProgramDetails';
 
 interface ProgramDetailsProps {
   programUUID: string;
@@ -79,29 +49,10 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     EDIT_PATIENT_PROGRAMS_PRIVILEGE,
   );
 
-  const programAttributes = useMemo(
-    () => extractProgramAttributeNames(config?.fields),
-    [config?.fields],
+  const { data, isLoading, isError, refetch } = useProgramDetails(
+    programUUID,
+    config?.fields,
   );
-
-  const hasEpisodeOfCareField = useMemo(
-    () =>
-      (config?.fields ?? []).some((field) =>
-        EPISODE_OF_CARE_FIELDS.includes(field.name),
-      ),
-    [config?.fields],
-  );
-
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: programsQueryKeys(programUUID!),
-    queryFn: () =>
-      fetchProgramDetails(
-        programUUID!,
-        programAttributes,
-        hasEpisodeOfCareField,
-      ),
-    enabled: !!programUUID,
-  });
 
   const handleButtonClick = (stateUuid: string) => {
     setIsUpdatingState(true);
