@@ -1216,7 +1216,7 @@ describe('MedicationsTable', () => {
     const setup = (config: Record<string, unknown>) => {
       const meds = [
         med('1', 'Paracetamol', 'Fever'),
-        med('2', 'Aspirin'),
+        med('2', 'Aspirin', 'Headache'),
         med('3', 'Ibuprofen', 'Pain'),
       ];
       mockFormatMedicationRequest.mockImplementation(
@@ -1293,6 +1293,28 @@ describe('MedicationsTable', () => {
         screen.getAllByRole('button', { expanded: false })[0],
       ).toHaveTextContent('2024-01-15');
     });
+
+    it('does not notify for valid config', () => {
+      const addNotification = setupWithNotification({
+        tabs: ['all'],
+        groupBy: 'reason',
+      });
+      expect(addNotification).not.toHaveBeenCalled();
+    });
+
+    it('renders tabs by default', () => {
+      setup({});
+      expect(screen.getByRole('tablist')).toBeInTheDocument();
+    });
+
+    it('groups by reason in accordions', () => {
+      setup({ tabs: ['all'], groupBy: 'reason' });
+      const titles = screen
+        .getAllByRole('button', { expanded: false })
+        .map((b) => b.textContent);
+      expect(titles).toEqual(['Fever', 'Headache', 'Pain']);
+    });
+  });
 
   describe('stopped/cancelled dateStopped display in status cell', () => {
     it('renders dateStopped date when stopped medication has dateStopped', async () => {
