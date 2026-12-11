@@ -215,6 +215,88 @@ describe('programService', () => {
       );
     });
 
+    it('should send the outcome with the new state when one is given', async () => {
+      (post as jest.Mock).mockResolvedValue(mockEnrollments[0]);
+
+      await updateProgramState(
+        'enrollment-1',
+        'cancelled-state',
+        'reason-uuid',
+      );
+
+      expect(post).toHaveBeenCalledWith(
+        '/openmrs/ws/rest/v1/bahmniprogramenrollment/enrollment-1',
+        {
+          uuid: 'enrollment-1',
+          states: [{ state: { uuid: 'cancelled-state' } }],
+          outcome: 'reason-uuid',
+        },
+      );
+    });
+
+    it('should not send an outcome when none is given', async () => {
+      (post as jest.Mock).mockResolvedValue(mockEnrollments[0]);
+
+      await updateProgramState('enrollment-1', 'finalized-state');
+
+      expect(post).toHaveBeenCalledWith(
+        '/openmrs/ws/rest/v1/bahmniprogramenrollment/enrollment-1',
+        {
+          uuid: 'enrollment-1',
+          states: [{ state: { uuid: 'finalized-state' } }],
+        },
+      );
+    });
+
+    it('should send the reason inside the posted state', async () => {
+      (post as jest.Mock).mockResolvedValue(mockEnrollments[0]);
+
+      await updateProgramState(
+        'enrollment-1',
+        'completed-state',
+        undefined,
+        '2026-11-17T07:36:31.847+0530',
+        'reopen-reason-1',
+      );
+
+      expect(post).toHaveBeenCalledWith(
+        '/openmrs/ws/rest/v1/bahmniprogramenrollment/enrollment-1',
+        {
+          uuid: 'enrollment-1',
+          states: [
+            {
+              state: { uuid: 'completed-state' },
+              startDate: '2026-11-17T07:36:31.847+0530',
+              reason: 'reopen-reason-1',
+            },
+          ],
+        },
+      );
+      const body = (post as jest.Mock).mock.calls[0][1];
+      expect('outcome' in body).toBe(false);
+      expect('stateTransitionReason' in body).toBe(false);
+    });
+
+    it('should not send a reason when none is given', async () => {
+      (post as jest.Mock).mockResolvedValue(mockEnrollments[0]);
+
+      await updateProgramState('enrollment-1', 'cancelled-state', 'reason-1');
+
+      const body = (post as jest.Mock).mock.calls[0][1];
+      expect(body.states[0]).toEqual({ state: { uuid: 'cancelled-state' } });
+      expect('stateTransitionReason' in body).toBe(false);
+    });
+
+    it('should not send a start date when none is given', async () => {
+      (post as jest.Mock).mockResolvedValue(mockEnrollments[0]);
+
+      await updateProgramState('enrollment-1', 'cancelled-state', 'reason-1');
+
+      const body = (post as jest.Mock).mock.calls[0][1];
+      expect(body.states[0]).toEqual({ state: { uuid: 'cancelled-state' } });
+      expect('startDate' in body.states[0]).toBe(false);
+    });
+
     it('should handle API errors correctly', async () => {
       const programEnrollmentUUID = 'enrollment-1';
       const stateConceptUUID = 'invalid-state-uuid';

@@ -7,6 +7,7 @@ import { useEncounterConcepts } from '../useEncounterConcepts';
 // Mock dependencies
 jest.mock('../../services/encounterConceptsService');
 jest.mock('@bahmni/services', () => ({
+  TaskStatus: jest.requireActual('@bahmni/services').TaskStatus,
   getFormattedError: jest.fn(),
 }));
 

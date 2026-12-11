@@ -1,5 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "title": "Search Patient Widget Config Schema",
   "type": "object",
   "additionalProperties": false,
@@ -8,12 +8,21 @@
       "type": "string",
       "description": "URL template for navigating to a patient detail page. Use {{patientUuid}} as a placeholder."
     },
-    "customAttributes": {
+    "searchFields": {
       "type": "array",
-      "description": "Array of available search fields",
+      "description": "Ordered list of search fields shown in the advanced search dropdown. Fields of all types (person, address, program, appointment) are combined here and displayed in the configured order.",
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "required": ["translationKey", "fields"],
+        "if": {
+          "required": ["type"],
+          "properties": { "type": { "const": "appointment" } }
+        },
+        "then": true,
+        "else": {
+          "not": { "required": ["actions"] }
+        },
         "properties": {
           "translationKey": {
             "type": "string",
@@ -22,61 +31,12 @@
           "fields": {
             "type": "array",
             "description": "Array of field names to search against",
-            "items": {
-              "type": "string"
-            }
+            "items": { "type": "string" }
           },
           "columnTranslationKeys": {
             "type": "array",
             "description": "Array of translation keys for the column headers",
-            "items": {
-              "type": "string"
-            }
-          },
-          "expectedFields": {
-            "type": "array",
-            "description": "Array of fields configurations with translation keys to display on table headers",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string",
-                  "description": "field corresponding to table header"
-                },
-                "translationKey": {
-                  "type": "string",
-                  "description": "Translation key for the table header"
-                }
-              }
-            }
-          },
-          "type": {
-            "type": "string",
-            "enum": ["person", "address", "program", "appointment"],
-            "description": "Type of the search field (person, address, program, appointment)"
-          }
-        }
-      }
-    },
-    "appointment": {
-      "type": "array",
-      "description": "Array of available search fields for appointments",
-      "items": {
-        "type": "object",
-        "additionalProperties": true,
-        "required": ["translationKey", "fields"],
-        "properties": {
-          "translationKey": {
-            "type": "string",
-            "description": "Translation key for the field label"
-          },
-          "fields": {
-            "type": "array",
-            "description": "Array of field names to search against",
-            "items": {
-              "type": "string"
-            }
+            "items": { "type": "string" }
           },
           "expectedFields": {
             "type": "array",
@@ -102,12 +62,12 @@
           },
           "type": {
             "type": "string",
-            "enum": ["appointment"],
-            "description": "Type of the search field (appointment)"
+            "enum": ["person", "address", "program", "appointment"],
+            "description": "Type of the search field. 'appointment' fields search appointments and support actions; other types search patient attributes."
           },
           "actions": {
             "type": "array",
-            "description": "Array of actions allowed on this search field",
+            "description": "Actions available on search results (only applicable to fields of type 'appointment')",
             "items": {
               "type": "object",
               "required": ["translationKey", "type", "enabledRule", "onAction"],

@@ -72,7 +72,10 @@ describe('UserGlobalAction', () => {
   it('should render the grouped trigger with avatar and greeting when a user is available', () => {
     renderWithProviders(
       buildActivePractitionerValue({
-        user: { display: 'Jane Doe' } as ActivePractitionerContextType['user'],
+        user: {
+          display: 'jane-uuid',
+          person: { uuid: 'person-uuid', display: 'Jane Doe' },
+        } as ActivePractitionerContextType['user'],
       }),
     );
 
@@ -87,11 +90,12 @@ describe('UserGlobalAction', () => {
     ).toBeInTheDocument();
   });
 
-  it('should greet with only the first name when the display name has multiple words', () => {
+  it('should greet with only the first name when the person name has multiple words', () => {
     renderWithProviders(
       buildActivePractitionerValue({
         user: {
-          display: 'Jane Elizabeth Doe',
+          display: 'jane-uuid',
+          person: { uuid: 'person-uuid', display: 'Jane Elizabeth Doe' },
         } as ActivePractitionerContextType['user'],
       }),
     );
@@ -101,11 +105,12 @@ describe('UserGlobalAction', () => {
     ).toBeInTheDocument();
   });
 
-  it('should show the full display name as a hover tooltip on the greeting', () => {
+  it('should show the full person name as a hover tooltip on the greeting', () => {
     renderWithProviders(
       buildActivePractitionerValue({
         user: {
-          display: 'Jane Elizabeth Doe',
+          display: 'jane-uuid',
+          person: { uuid: 'person-uuid', display: 'Jane Elizabeth Doe' },
         } as ActivePractitionerContextType['user'],
       }),
     );
@@ -517,7 +522,8 @@ describe('UserGlobalAction', () => {
       const { container } = renderWithProviders(
         buildActivePractitionerValue({
           user: {
-            display: 'Jane Doe',
+            display: 'jane-uuid',
+            person: { uuid: 'person-uuid', display: 'Jane Doe' },
           } as ActivePractitionerContextType['user'],
         }),
       );

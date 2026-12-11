@@ -5,7 +5,12 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import jsonata from 'jsonata';
 import { UserPrivilegeProvider } from '../../../../userPrivileges/UserPrivilegeProvider';
 import ResultsTable from '../../components/ResultsTable';
-import { ResultFieldConfig, SortOrder, ActionConfig } from '../../models';
+import {
+  ResultFieldConfig,
+  SortOrder,
+  ActionConfig,
+  SearchContextConfig,
+} from '../../models';
 import {
   mockActions,
   mockActionsWithInvalidExpression,
@@ -38,8 +43,6 @@ const mockGenerateUUID = generateUUID as jest.Mock;
 const mockUseTranslation = useTranslation as jest.Mock;
 
 const cursorPagination = {
-  batchSize: 6,
-  pageSize: 2,
   currentSet: 0,
   searchId: 'search-1',
   hasNextSet: true,
@@ -54,16 +57,34 @@ const renderTable = async (
     actions?: ActionConfig[];
     totalCount?: number;
     cursorPagination?: typeof cursorPagination;
+    rowSelectMode?: 'single' | 'multi';
+    onRowSelect?: (rows: unknown[]) => void;
+    withoutProvider?: boolean;
   }> = {},
 ) => {
+  const { withoutProvider, resultFields, actions, rowSelectMode, ...props } =
+    overrides;
+  const config: SearchContextConfig = {
+    context: 'patient',
+    translationKey: 'TEST_CONTEXT',
+    requiredPrivileges: [],
+    url: '/test',
+    pageSize: 2,
+    batchSize: 6,
+    criteria: [],
+    resultFields: resultFields ?? mockResultFields,
+    actions,
+    rowSelectMode,
+  };
+  const table = (
+    <ResultsTable config={config} results={mockResults} {...props} />
+  );
   const result = render(
-    <UserPrivilegeProvider>
-      <ResultsTable
-        resultFields={mockResultFields}
-        results={mockResults}
-        {...overrides}
-      />
-    </UserPrivilegeProvider>,
+    withoutProvider ? (
+      table
+    ) : (
+      <UserPrivilegeProvider>{table}</UserPrivilegeProvider>
+    ),
   );
   await act(async () => {});
   return result;
@@ -547,6 +568,44 @@ describe('ResultsTable', () => {
       expect(
         screen.getByText('COMMON_SEARCH_RESULTS_TABLE_TITLE_WITH_COUNT'),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('Row selection', () => {
+    it('shows no selection controls when rowSelectMode is not set', async () => {
+      await renderTable();
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('common-search-results-table'),
+        ).toBeInTheDocument();
+      });
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+      expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    });
+
+    it('calls onRowSelect with the selected row during row selection', async () => {
+      const onRowSelect = jest.fn();
+      await renderTable({ rowSelectMode: 'single', onRowSelect });
+      await waitFor(() => {
+        expect(screen.getAllByRole('radio')).toHaveLength(mockResults.length);
+      });
+
+      await userEvent.click(screen.getAllByRole('radio')[1]);
+
+      expect(onRowSelect).toHaveBeenLastCalledWith([
+        expect.objectContaining({ id: '2' }),
+      ]);
+    });
+  });
+
+  describe('Without UserPrivilegeProvider', () => {
+    it('renders without a UserPrivilegeProvider', async () => {
+      await renderTable({ withoutProvider: true });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('common-search-results-table'),
+        ).toBeInTheDocument();
+      });
     });
   });
 });

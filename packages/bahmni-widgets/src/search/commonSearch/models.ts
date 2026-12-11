@@ -114,6 +114,8 @@ export interface ResultFieldConfig {
   transform?: string;
 }
 
+export type RowSelectMode = 'single' | 'multi';
+
 export interface SearchContextConfig {
   context: 'patient' | 'appointment' | 'patientProgram';
   translationKey: string;
@@ -122,6 +124,7 @@ export interface SearchContextConfig {
   url: string;
   pageSize: number;
   batchSize: number;
+  rowSelectMode?: RowSelectMode;
   criteria: CriterionConfig[];
   resultFields: ResultFieldConfig[];
   actions?: ActionConfig[];

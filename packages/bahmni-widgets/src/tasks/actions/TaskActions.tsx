@@ -34,9 +34,14 @@ const TASK_ACTION_ICONS: Record<string, React.ReactNode> = {
 interface TaskActionsProps {
   task: TaskViewModel;
   taskConfig: TaskConfig[];
+  encounterUuids?: string[];
 }
 
-const TaskActions: React.FC<TaskActionsProps> = ({ task, taskConfig }) => {
+const TaskActions: React.FC<TaskActionsProps> = ({
+  task,
+  taskConfig,
+  encounterUuids,
+}) => {
   const { userPrivileges } = useUserPrivilege();
   const { t } = useTranslation();
   const { addNotification } = useNotification();
@@ -83,7 +88,7 @@ const TaskActions: React.FC<TaskActionsProps> = ({ task, taskConfig }) => {
   const handleActionClick = async (action: TaskAction) => {
     setIsLoading(true);
     try {
-      await handleTaskAction(action, task, queryClient);
+      await handleTaskAction(action, task, queryClient, encounterUuids);
     } catch (error) {
       const { message } = getFormattedError(error);
       addNotification({
