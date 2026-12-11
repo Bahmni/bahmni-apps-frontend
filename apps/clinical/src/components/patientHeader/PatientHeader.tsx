@@ -1,3 +1,4 @@
+import { SkeletonPlaceholder } from '@bahmni/design-system';
 import {
   useTranslation,
   useSubscribeConsultationSaved,
@@ -24,6 +25,7 @@ import styles from './styles/PatientHeader.module.scss';
 interface PatientHeaderProps {
   isActionAreaVisible: boolean;
   printOptions?: PrintOption[];
+  isPrintOptionsLoading?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ interface PatientHeaderProps {
 const PatientHeader: React.FC<PatientHeaderProps> = ({
   isActionAreaVisible,
   printOptions,
+  isPrintOptionsLoading = false,
 }) => {
   const { t } = useTranslation();
   const { practitioner } = useActivePractitioner();
@@ -140,18 +143,25 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
           isActionAreaVisible={isActionAreaVisible}
           isLoading={isLoading}
         />
+        {isPrintOptionsLoading ? (
+          <SkeletonPlaceholder
+            className={styles.printButtonSkeleton}
+            testId="print-options-skeleton"
+          />
+        ) : (
+          <DocumentPrintButton
+            printOptions={printOptions}
+            renderContext={renderContext}
+            disabled={visitLoading}
+            data-testid="print-clinical-card"
+            size="md"
+          />
+        )}
         <ConsultationActionButton
           isActionAreaVisible={isActionAreaVisible}
           editActiveEncounter={editActiveEncounter}
           isLoading={isLoading}
           activeEncounter={activeEncounter}
-        />
-        <DocumentPrintButton
-          printOptions={printOptions}
-          renderContext={renderContext}
-          disabled={visitLoading}
-          data-testid="print-clinical-card"
-          size="md"
         />
       </div>
     </div>
