@@ -6,6 +6,7 @@ export interface PrintOption {
   shortcutKey?: string;
   privileges?: string[];
   category?: string;
+  condition?: string;
 }
 
 export interface PrintPayload {
