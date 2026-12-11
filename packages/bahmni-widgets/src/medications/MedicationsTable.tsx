@@ -244,8 +244,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
   const groupMedicationsByReason = useCallback(
     (medications: FormattedMedicationRequest[]): MedicationGroup[] => {
+      const time = (m: FormattedMedicationRequest) =>
+        new Date(m.orderDate || 0).getTime() || 0;
       const latest = (items: FormattedMedicationRequest[]) =>
-        Math.max(...items.map((m) => new Date(m.orderDate || 0).getTime()));
+        Math.max(...items.map(time));
       const byReason = new Map<string, FormattedMedicationRequest[]>();
       const withoutReason: FormattedMedicationRequest[] = [];
 
@@ -269,11 +271,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
       if (withoutReason.length > 0) {
         // Fallback group: ordered by date, most recent first
-        withoutReason.sort(
-          (a, b) =>
-            new Date(b.orderDate || 0).getTime() -
-            new Date(a.orderDate || 0).getTime(),
-        );
+        withoutReason.sort((a, b) => time(b) - time(a));
         groups.push({
           date: '',
           medications: sortMedicationsByStatus(
@@ -283,27 +281,21 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       }
       return groups;
     },
-    [t],
+    [],
   );
 
-  // Add new groupBy options here (key = value of config.groupBy)
-  const groupingStrategies: Record<
-    string,
-    (medications: FormattedMedicationRequest[]) => MedicationGroup[]
-  > = {
-    reason: groupMedicationsByReason,
-  };
+  const isGroupedByReason = groupBy === 'reason';
 
   // Process medications into groups (default: by date)
   const processGroupedMedications = useCallback(
     (medications: FormattedMedicationRequest[]) => {
       if (!medications || medications.length === 0) return [];
 
-      const strategy =
-        (groupBy && groupingStrategies[groupBy]) || groupMedicationsByDate;
-      return strategy(medications);
+      return isGroupedByReason
+        ? groupMedicationsByReason(medications)
+        : groupMedicationsByDate(medications);
     },
-    [groupBy, groupMedicationsByDate, groupMedicationsByReason],
+    [isGroupedByReason, groupMedicationsByDate, groupMedicationsByReason],
   );
 
   const { baseHeaders, activeHeaders, activeSortable } = useMemo(() => {
@@ -509,72 +501,81 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   const allHeaders = showActionsInAll ? activeHeaders : baseHeaders;
   const allSortable = showActionsInAll ? activeSortable : BASE_SORTABLE;
 
-  const renderAllMedications = () => (
-    <>
-      {isLoading ||
-      !!error ||
-      processedAllMedications.length === 0 ||
-      emptyEncounterFilter ? (
-        <SortableDataTable
-          headers={allHeaders}
-          ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
-          rows={[]}
-          loading={isLoading}
-          errorStateMessage={error?.message}
-          sortable={allSortable}
-          emptyStateMessage={t('NO_MEDICATION_HISTORY')}
-          renderCell={renderCell}
-          className={styles.medicationsTableBody}
-          dataTestId="medications-all-table"
-        />
-      ) : (
-        <Accordion align="start">
-          {processedAllMedications.map((medicationsByDate) => {
-            const { date, medications } = medicationsByDate;
-
-            return (
-              <AccordionItem
-                title={date}
-                key={date}
-                className={styles.customAccordianItem}
-              >
-                <SortableDataTable
-                  headers={allHeaders}
-                  ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
-                  rows={medications}
-                  loading={isLoading}
-                  errorStateMessage={error}
-                  sortable={allSortable}
-                  emptyStateMessage={t('NO_MEDICATION_HISTORY')}
-                  renderCell={renderCell}
-                  className={classNames(
-                    styles.medicationsTableBody,
-                    styles.rowSeperator,
-                  )}
-                  dataTestId={`medications-table-${date}`}
-                />
-              </AccordionItem>
-            );
-          })}
-        </Accordion>
-      )}
-    </>
-  );
-
-  const renderActiveScheduled = () => (
+  const renderFlatTable = (
+    headers: typeof activeHeaders,
+    sortable: typeof activeSortable,
+    rows: FormattedMedicationRequest[],
+    emptyMessageKey: string,
+    dataTestId: string,
+  ) => (
     <SortableDataTable
-      headers={activeHeaders}
+      headers={headers}
       ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
-      rows={emptyEncounterFilter ? [] : activeAndScheduledMedications}
+      rows={rows}
       loading={isLoading}
       errorStateMessage={error?.message}
-      sortable={activeSortable}
-      emptyStateMessage={t('NO_ACTIVE_MEDICATIONS')}
+      sortable={sortable}
+      emptyStateMessage={t(emptyMessageKey)}
       renderCell={renderCell}
       className={styles.medicationsTableBody}
-      dataTestId="medications-active-scheduled-table"
+      dataTestId={dataTestId}
     />
   );
+
+  const renderAllMedications = () => {
+    const isEmpty =
+      isLoading ||
+      !!error ||
+      processedAllMedications.length === 0 ||
+      emptyEncounterFilter;
+
+    if (isEmpty || isGroupedByReason) {
+      return renderFlatTable(
+        allHeaders,
+        allSortable,
+        isEmpty ? [] : processedAllMedications.flatMap((g) => g.medications),
+        'NO_MEDICATION_HISTORY',
+        'medications-all-table',
+      );
+    }
+
+    return (
+      <Accordion align="start">
+        {processedAllMedications.map(({ date, medications }) => (
+          <AccordionItem
+            title={date}
+            key={date}
+            className={styles.customAccordianItem}
+          >
+            <SortableDataTable
+              headers={allHeaders}
+              ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
+              rows={medications}
+              loading={isLoading}
+              errorStateMessage={error}
+              sortable={allSortable}
+              emptyStateMessage={t('NO_MEDICATION_HISTORY')}
+              renderCell={renderCell}
+              className={classNames(
+                styles.medicationsTableBody,
+                styles.rowSeperator,
+              )}
+              dataTestId={`medications-table-${date}`}
+            />
+          </AccordionItem>
+        ))}
+      </Accordion>
+    );
+  };
+
+  const renderActiveScheduled = () =>
+    renderFlatTable(
+      activeHeaders,
+      activeSortable,
+      emptyEncounterFilter ? [] : activeAndScheduledMedications,
+      'NO_ACTIVE_MEDICATIONS',
+      'medications-active-scheduled-table',
+    );
 
   const renderTab = (tab: MedicationTab) =>
     tab === 'activeScheduled'

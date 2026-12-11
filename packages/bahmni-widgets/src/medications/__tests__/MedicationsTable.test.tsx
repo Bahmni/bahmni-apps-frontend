@@ -1247,13 +1247,15 @@ describe('MedicationsTable', () => {
       expect(screen.getByRole('tablist')).toBeInTheDocument();
     });
 
-    it('groups by reason with a fallback group last', () => {
+    it('renders a flat table without accordion when grouped by reason', () => {
       setup({ tabs: ['all'], groupBy: 'reason' });
-      const titles = screen
-        .getAllByRole('button', { expanded: false })
-        .map((b) => b.textContent);
-      expect(titles).toEqual(expect.arrayContaining(['Fever', 'Pain', '']));
-      expect(titles[titles.length - 1]).toBe('');
+      expect(screen.getByTestId('medications-all-table')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { expanded: false }),
+      ).not.toBeInTheDocument();
+      ['Paracetamol', 'Ibuprofen', 'Aspirin'].forEach((name) =>
+        expect(screen.getByText(name)).toBeInTheDocument(),
+      );
     });
   });
 
