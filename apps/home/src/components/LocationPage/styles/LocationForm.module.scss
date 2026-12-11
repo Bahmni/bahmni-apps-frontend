@@ -1,0 +1,57 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  @include type-style("heading-05");
+
+  margin: 0;
+  color: $text-primary;
+}
+
+.subtitle {
+  @include type-style("body-02");
+
+  margin-block: $spacing-03 $spacing-07;
+  color: $text-secondary;
+}
+
+.field {
+  margin-block-end: $spacing-06;
+}
+
+.loadingLocations {
+  display: flex;
+  align-items: center;
+  // Roughly the height of the dropdown it stands in for, so the card does not
+  // jump once the locations load.
+  min-block-size: 2.5rem;
+}
+
+.retry {
+  margin-block-start: $spacing-04;
+}
+
+.selectError {
+  margin-block-end: $spacing-05;
+}
+
+.submit {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+.privacy {
+  @include type-style("helper-text-01");
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  margin-block-start: $spacing-07;
+  color: $text-helper;
+}

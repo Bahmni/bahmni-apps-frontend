@@ -14,3 +14,12 @@ export interface LoginSessionResponse extends SessionResponse {
   authenticated: boolean;
   sessionId?: string;
 }
+
+/**
+ * Whether the current browser session is authenticated, and whether that
+ * session already has a login location attached.
+ */
+export interface SessionLocationState {
+  authenticated: boolean;
+  hasLocation: boolean;
+}

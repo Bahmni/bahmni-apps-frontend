@@ -1,5 +1,6 @@
 import {
   login,
+  LOCATION_ROUTE_PATH,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
   type LoginCredentials,
 } from '@bahmni/services';
@@ -10,7 +11,8 @@ import { useNavigate } from 'react-router';
 export type LoginError = 'invalidCredentials' | 'generic';
 
 /**
- * Logs in and goes to the home dashboard on success. Invalid credentials are
+ * Logs in and goes to the location page on success, so the session is tied to
+ * a location before the user reaches the dashboard. Invalid credentials are
  * told apart from every other failure so the form can react to each.
  */
 export const useLogin = () => {
@@ -18,8 +20,9 @@ export const useLogin = () => {
   const [failedAttempts, setFailedAttempts] = useState(0);
   const mutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
-    // Replace, so Back from the dashboard does not return to the login page.
-    onSuccess: () => navigate('/', { replace: true }),
+    // Replace, so Back from the location page does not return to the login
+    // page.
+    onSuccess: () => navigate(LOCATION_ROUTE_PATH, { replace: true }),
     onError: () => setFailedAttempts((count) => count + 1),
   });
 

@@ -1,5 +1,5 @@
 import { InlineNotification, Loading } from '@bahmni/design-system';
-import { useTranslation } from '@bahmni/services';
+import { LOCATION_ROUTE_PATH, useTranslation } from '@bahmni/services';
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useLogin } from '../../hooks/useLogin';
@@ -25,8 +25,10 @@ export const LoginPage: React.FC = () => {
   const { login, isLoggingIn, error, failedAttempts } = useLogin();
 
   useEffect(() => {
+    // The location page decides from there whether the session already has a
+    // location and forwards to Home itself (AC 15).
     if (isAuthenticated) {
-      navigate('/', { replace: true });
+      navigate(LOCATION_ROUTE_PATH, { replace: true });
     }
   }, [isAuthenticated, navigate]);
 

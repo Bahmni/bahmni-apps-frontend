@@ -19,7 +19,11 @@ import {
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
   SESSION_REQUEST_TIMEOUT_MS,
 } from './constants';
-import { LoginCredentials, LoginSessionResponse } from './models';
+import {
+  LoginCredentials,
+  LoginSessionResponse,
+  SessionLocationState,
+} from './models';
 
 /**
  * Logs the user in against the OpenMRS session endpoint with HTTP Basic
@@ -106,6 +110,34 @@ export const isSessionAuthenticated = async (): Promise<boolean> => {
     return false;
   }
 };
+
+/**
+ * Whether the browser already holds an authenticated session, and whether that
+ * session already has a login location attached. Used by the location page to
+ * decide whether to send the user straight to Home (AC 15) instead of
+ * re-asking for a location — decided from the server's `sessionLocation`,
+ * never from the `bahmni.user.location` cookie, which can outlive a session.
+ * Never throws: any failure, or no session at all, counts as "not
+ * authenticated", matching `isSessionAuthenticated`.
+ */
+export const getSessionLocationState =
+  async (): Promise<SessionLocationState> => {
+    try {
+      const session = await get<LoginSessionResponse>(SESSION_URL, {
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      });
+      if (session?.authenticated !== true) {
+        return { authenticated: false, hasLocation: false };
+      }
+      return {
+        authenticated: true,
+        hasLocation: Boolean(session.sessionLocation?.uuid),
+      };
+    } catch {
+      return { authenticated: false, hasLocation: false };
+    }
+  };
 
 /**
  * Logs the user out by invalidating the server-side session first, then clearing

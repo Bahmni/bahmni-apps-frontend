@@ -18,6 +18,17 @@ export interface SessionResponse {
     privileges: UserPrivilege[];
     username?: string;
   } | null;
+  /**
+   * The location already attached to this server-side session, if any. Its
+   * presence (not the `bahmni.user.location` cookie, which can outlive a
+   * session) is what the location page uses to decide a user does not need to
+   * pick a location again.
+   */
+  sessionLocation?: {
+    uuid: string;
+    display?: string;
+    name?: string;
+  } | null;
 }
 
 /**
