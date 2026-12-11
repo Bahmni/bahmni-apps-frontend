@@ -539,6 +539,24 @@ describe('UserGlobalAction', () => {
     });
   });
 
+  it('should not show the username or uuid in the greeting when the person name is missing', () => {
+    renderWithProviders(
+      buildActivePractitionerValue({
+        user: {
+          display: 'd0835ca5-a642-46b3-8c7d-bc983c0620cf',
+          username: 'd0835ca5-a642-46b3-8c7d-bc983c0620cf',
+        } as ActivePractitionerContextType['user'],
+      }),
+    );
+
+    expect(
+      screen.queryByText(/USER_GLOBAL_ACTION_GREETING/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/d0835ca5-a642-46b3-8c7d-bc983c0620cf/),
+    ).not.toBeInTheDocument();
+  });
+
   describe('Location display', () => {
     it('should render the location row and include it in the menu accessible name when locationName is provided', async () => {
       renderWithProviders(buildActivePractitionerValue(), {
