@@ -20,6 +20,7 @@ import {
   USER_PROPERTIES_URL,
   UPDATE_SESSION_LOCATION_URL,
   RECENT_COMMON_SEARCH_CRITERIA_KEY,
+  DEFAULT_LOCALE_PROPERTY,
 } from './constants';
 import {
   UserResponse,
@@ -133,6 +134,22 @@ export const saveUserLocation = async (
   location: UserLocation,
 ): Promise<void> => {
   await saveUserProperties(userUuid, { loginLocation: location.uuid });
+};
+
+/**
+ * Saves the language the user logged in with as their `defaultLocale`, as the
+ * legacy login does. OpenMRS takes the session locale from it and the Angular
+ * apps choose concept names by it. Nothing is written when it is already saved.
+ * Needs the bahmni.user cookie, which login sets.
+ * @param locale - The locale code, e.g. `es` or `pt_BR`
+ * @throws Error when fetching or saving the user fails
+ */
+export const saveUserDefaultLocale = async (locale: string): Promise<void> => {
+  const user = await getCurrentUser();
+  if (!user || user.userProperties?.[DEFAULT_LOCALE_PROPERTY] === locale) {
+    return;
+  }
+  await saveUserProperties(user.uuid, { [DEFAULT_LOCALE_PROPERTY]: locale });
 };
 
 /**

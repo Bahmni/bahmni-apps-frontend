@@ -1,13 +1,23 @@
 import {
+  changeAppLanguage,
+  getAvailableLocales,
   getLoginBranding,
   getServerTimeZoneMismatch,
   isSessionAuthenticated,
   login,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  saveUserDefaultLocale,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18n from 'i18next';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { queryClientConfig } from '../../../config/tanstackQuery';
@@ -18,6 +28,9 @@ expect.extend(toHaveNoViolations);
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   login: jest.fn(),
+  saveUserDefaultLocale: jest.fn(),
+  changeAppLanguage: jest.fn(),
+  getAvailableLocales: jest.fn(),
   isSessionAuthenticated: jest.fn(),
   getLoginBranding: jest.fn(),
   getServerTimeZoneMismatch: jest.fn(),
@@ -25,17 +38,18 @@ jest.mock('@bahmni/services', () => ({
 
 const DEFAULT_BRANDING = {
   logo: undefined,
+  backgroundImage: undefined,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 };
 
 // Rendered inside act so the page's mount-time lookups settle before the test
 // starts asserting.
-const renderPage = async () => {
+const renderPage = async (queryClient = new QueryClient(queryClientConfig)) => {
   let view: ReturnType<typeof render> | undefined;
   await act(async () => {
     view = render(
-      <QueryClientProvider client={new QueryClient(queryClientConfig)}>
+      <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/login']}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -68,7 +82,19 @@ describe('LoginPage', () => {
     (isSessionAuthenticated as jest.Mock).mockResolvedValue(false);
     (getLoginBranding as jest.Mock).mockResolvedValue(DEFAULT_BRANDING);
     (getServerTimeZoneMismatch as jest.Mock).mockResolvedValue(null);
+    (getAvailableLocales as jest.Mock).mockResolvedValue([
+      { code: 'en', nativeName: 'English' },
+      { code: 'fr', nativeName: 'Français' },
+    ]);
+    (changeAppLanguage as jest.Mock).mockResolvedValue(undefined);
     (login as jest.Mock).mockResolvedValue({ authenticated: true });
+    (saveUserDefaultLocale as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
   });
 
   describe('session check', () => {
@@ -301,6 +327,134 @@ describe('LoginPage', () => {
       await renderPage();
 
       expect(await waitForForm()).toBeInTheDocument();
+    });
+  });
+
+  describe('background image', () => {
+    const BACKGROUND =
+      '/bahmni_config/openmrs/apps/home/v2/login-background.jpg';
+    const backgroundImage = () => screen.getByTestId('login-background-image');
+
+    it('shows no background image or overlay when none is configured', async () => {
+      await renderPage();
+      await waitForForm();
+
+      expect(screen.queryByTestId('login-background-image')).toBeNull();
+      expect(screen.getByRole('main').className).not.toMatch(
+        /mainWithBackground/,
+      );
+    });
+
+    it('shows the configured image behind the content as a decorative element', async () => {
+      (getLoginBranding as jest.Mock).mockResolvedValue({
+        ...DEFAULT_BRANDING,
+        backgroundImage: BACKGROUND,
+      });
+      await renderPage();
+      await waitForForm();
+
+      await waitFor(() =>
+        expect(backgroundImage()).toHaveAttribute('src', BACKGROUND),
+      );
+      expect(backgroundImage()).toHaveAttribute('alt', '');
+      expect(backgroundImage()).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('main')).toContainElement(backgroundImage());
+      expect(screen.getByRole('main').className).toMatch(/mainWithBackground/);
+      expect(screen.getByTestId('login-card')).toBeInTheDocument();
+    });
+
+    it('falls back to the plain background when the image fails to load', async () => {
+      (getLoginBranding as jest.Mock).mockResolvedValue({
+        ...DEFAULT_BRANDING,
+        backgroundImage: BACKGROUND,
+      });
+      await renderPage();
+      await waitForForm();
+      await waitFor(() => expect(backgroundImage()).toBeInTheDocument());
+
+      fireEvent.error(backgroundImage());
+
+      expect(screen.queryByTestId('login-background-image')).toBeNull();
+      expect(screen.getByRole('main').className).not.toMatch(
+        /mainWithBackground/,
+      );
+      expect(screen.getByTestId('login-card')).toBeInTheDocument();
+    });
+
+    it('tries a new image URL after an earlier one failed to load', async () => {
+      const OTHER = '/bahmni_config/openmrs/apps/home/v2/other-background.jpg';
+      (getLoginBranding as jest.Mock).mockResolvedValue({
+        ...DEFAULT_BRANDING,
+        backgroundImage: BACKGROUND,
+      });
+      const queryClient = new QueryClient(queryClientConfig);
+      await renderPage(queryClient);
+      await waitForForm();
+      await waitFor(() => expect(backgroundImage()).toBeInTheDocument());
+      fireEvent.error(backgroundImage());
+      expect(screen.queryByTestId('login-background-image')).toBeNull();
+
+      (getLoginBranding as jest.Mock).mockResolvedValue({
+        ...DEFAULT_BRANDING,
+        backgroundImage: OTHER,
+      });
+      await act(async () => {
+        await queryClient.invalidateQueries({
+          queryKey: ['login', 'branding'],
+        });
+      });
+
+      await waitFor(() =>
+        expect(backgroundImage()).toHaveAttribute('src', OTHER),
+      );
+    });
+  });
+
+  describe('language selector', () => {
+    it('offers the available languages in the header', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await waitForForm();
+
+      const dropdown = await screen.findByRole('combobox', {
+        name: 'Language',
+      });
+      expect(screen.getByRole('banner')).toContainElement(dropdown);
+      await user.click(dropdown);
+      expect(
+        screen.getAllByRole('option').map((option) => option.textContent),
+      ).toEqual(['English', 'Français']);
+    });
+
+    it('saves the language picked on the page as the user default locale after login', async () => {
+      (changeAppLanguage as jest.Mock).mockImplementation((code: string) =>
+        i18n.changeLanguage(code),
+      );
+      const user = userEvent.setup();
+      await renderPage();
+      await waitForForm();
+
+      await user.click(
+        await screen.findByRole('combobox', { name: 'Language' }),
+      );
+      await user.click(screen.getByRole('option', { name: 'Français' }));
+      await fillAndSubmit(user);
+
+      expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
+      expect(saveUserDefaultLocale).toHaveBeenCalledWith('fr');
+    });
+
+    it('still renders the page when the locale lookup falls back to English', async () => {
+      (getAvailableLocales as jest.Mock).mockResolvedValue([
+        { code: 'en', nativeName: 'English' },
+      ]);
+
+      await renderPage();
+
+      expect(await waitForForm()).toBeInTheDocument();
+      expect(
+        await screen.findByRole('combobox', { name: 'Language' }),
+      ).toHaveTextContent('English');
     });
   });
 

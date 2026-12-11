@@ -384,6 +384,49 @@ This function:
 - Merges both sources with config translations overriding bundled ones
 - Handles failures gracefully (either source can fail independently)
 
+#### `changeAppLanguage(code: string)`
+
+Switches the app to another language at runtime.
+
+**Location**: `packages/bahmni-services/src/i18n/i18n.ts`
+
+Only the active language's translations are loaded at start-up, so calling `i18n.changeLanguage` on its own switches to a language that has no strings in the store. This function:
+
+- Fetches the new language's bundles (and the English fallback) for every namespace already in the store
+- Adds them to the store, then calls `i18n.changeLanguage(code)`
+- Lets the language detector store the choice under `LOCALE_STORAGE_KEY`, so the other apps pick it up
+- Does not stop the switch when a bundle fails to load; that bundle is empty and falls back to English
+
+Use it instead of calling `i18n.changeLanguage` directly.
+
+#### `getAvailableLocales()`
+
+Returns the languages a language picker should offer, as `{ code, nativeName }` entries.
+
+**Location**: `packages/bahmni-services/src/localeService/localeService.ts`
+
+This function:
+
+- Reads the server's allowed locales from the anonymous `GET /session` response (`allowedLocales`), in the server's order. `locale.allowed.list` itself needs a login, so it cannot be read on the login page.
+- Looks up each language's name in the v2 `locale_languages.json` (see below), and shows the code itself when a language is not listed
+- Writes `pt-BR` as `pt_BR` and drops anything that is not shaped like a locale code, because codes end up in translation file URLs
+- Never rejects. Without any allowed locales, or without a usable names file, it resolves to English only
+
+The names file is `openmrs/apps/home/v2/locale_languages.json` in the config repositories. The legacy file next to it is read only by the AngularJS login.
+
+```json
+{
+  "locales": [
+    { "code": "en", "nativeName": "English" },
+    { "code": "fr", "nativeName": "Français" }
+  ]
+}
+```
+
+### Document Language
+
+`initI18n` keeps `<html lang>` in step with the active language, including a language restored from localStorage at start-up, writing `pt_BR` as `pt-BR`. Screen readers pick their pronunciation from it. Switch languages with `changeAppLanguage` and the attribute follows.
+
 ### Configuration Constants
 
 The i18n implementation relies on several constants defined in `packages/bahmni-services/src/i18n/constants.ts`:
@@ -592,27 +635,38 @@ The system detects user language preference in this order:
 
 ### Changing Language Dynamically
 
-```typescript
-import { useTranslation } from 'react-i18next';
-import { LOCALE_STORAGE_KEY } from '@bahmni/services';
+```tsx
+import {
+  changeAppLanguage,
+  getAvailableLocales,
+  useTranslation,
+} from "@bahmni/services";
+import { useQuery } from "@tanstack/react-query";
 
 function LanguageSwitcher() {
   const { i18n } = useTranslation();
-
-  const changeLanguage = async (lang: string) => {
-    await i18n.changeLanguage(lang);
-    localStorage.setItem(LOCALE_STORAGE_KEY, lang);
-  };
+  const { data: locales = [] } = useQuery({
+    queryKey: ["locales"],
+    queryFn: getAvailableLocales,
+  });
 
   return (
     <div>
-      <button onClick={() => changeLanguage('en')}>English</button>
-      <button onClick={() => changeLanguage('es')}>Español</button>
-      <button onClick={() => changeLanguage('fr')}>Français</button>
+      {locales.map(({ code, nativeName }) => (
+        <button
+          key={code}
+          aria-pressed={i18n.language === code}
+          onClick={() => changeAppLanguage(code)}
+        >
+          {nativeName}
+        </button>
+      ))}
     </div>
   );
 }
 ```
+
+`changeAppLanguage` loads the new language's translations before switching and stores the choice, so do not call `i18n.changeLanguage` or write to localStorage yourself. The login page's `LanguageSelector` (`apps/home/src/components/LoginPage/LanguageSelector.tsx`) is a complete example.
 
 **Note**: The storage key `LOCALE_STORAGE_KEY` is defined in `packages/bahmni-services/src/i18n/constants.ts` and defaults to `'NG_TRANSLATE_LANG_KEY'` for compatibility with AngularJS applications.
 

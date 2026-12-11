@@ -4,6 +4,7 @@ export const USER_RESOURCE_URL = (username: string) =>
   OPENMRS_REST_V1 +
   `/user?username=${username}&v=custom:(display,username,uuid,userProperties,person:(uuid,display))`;
 export const RECENT_COMMON_SEARCH_CRITERIA_KEY = 'recentCommonSearchCriteria';
+export const DEFAULT_LOCALE_PROPERTY = 'defaultLocale';
 export const AVAILABLE_LOCATIONS_URL = `${OPENMRS_REST_V1}/location?tags=Login Location&v=default`;
 export const SAVE_USER_LOCATION_URL = (userUuid: string) =>
   OPENMRS_REST_V1 + `/user/${userUuid}?v=full`;

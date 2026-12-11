@@ -5,6 +5,9 @@ import './setupTests.i18n';
 
 initFontAwesome();
 
+// jsdom has no scrollIntoView, which Carbon's dropdown calls on its options.
+globalThis.HTMLElement.prototype.scrollIntoView = jest.fn();
+
 globalThis.TextEncoder = TextEncoder;
 // @ts-expect-error - Ignoring type issues with Node.js util TextDecoder
 globalThis.TextDecoder = TextDecoder;

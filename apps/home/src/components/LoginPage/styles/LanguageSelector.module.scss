@@ -1,0 +1,70 @@
+@use "@carbon/react/scss/breakpoint" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.selector {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+
+  // Carbon's inline dropdown puts a 24px grid gap after the label.
+  .container {
+    align-items: center;
+    column-gap: $spacing-03;
+
+    @include breakpoint-down(md) {
+      column-gap: 0;
+    }
+
+    // Transparent with only the bottom border, as in the design.
+    :global(.cds--dropdown) {
+      inline-size: 16.3125rem;
+      background-color: transparent;
+      border-block-end: 1px solid $border-strong-01;
+
+      @include breakpoint-down(md) {
+        inline-size: 10rem;
+      }
+    }
+
+    // Carbon gives the inline menu a 288px minimum and room for 5.5 rows; the
+    // design has it as wide as the field, with every language showing.
+    :global(.cds--dropdown) :global(.cds--list-box__menu) {
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-block-size: 20rem;
+    }
+  }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
+.icon {
+  flex-shrink: 0;
+  fill: $icon-secondary;
+
+  @include breakpoint-down(md) {
+    display: none;
+  }
+}
+
+.titleText {
+  @include type-style("label-02");
+
+  color: $text-secondary;
+
+  // The label still names the dropdown for assistive technology.
+  @include breakpoint-down(md) {
+    position: absolute;
+    overflow: hidden;
+    block-size: 1px;
+    inline-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
