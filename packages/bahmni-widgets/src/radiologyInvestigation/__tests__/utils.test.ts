@@ -378,4 +378,59 @@ describe('radiologyInvestigation utilities', () => {
       expect(primaryGroup?.linkedOrders?.[0].id).toBe('linked-1');
     });
   });
+
+  describe('createRadiologyInvestigationViewModels cancellation details', () => {
+    const bundleOf = (
+      ...orders: ReturnType<typeof createMockServiceRequest>[]
+    ) => ({
+      resourceType: 'Bundle' as const,
+      type: 'searchset' as const,
+      entry: orders.map((resource) => ({ resource })),
+    });
+    const cancelledOrder = () =>
+      createMockServiceRequest({ id: 'order-1', status: 'revoked' });
+    const cancellationRecord = () =>
+      createMockServiceRequest({
+        id: 'cancel-record',
+        status: 'completed',
+        replaces: [{ reference: 'ServiceRequest/order-1' }],
+        reasonCode: [{ text: 'Order got cancelled' }],
+        requester: { display: 'Sarah Johnson' },
+        authoredOn: '2026-12-01T10:00:00+00:00',
+      });
+
+    it('attaches the details of the cancellation record in the bundle to the cancelled order', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder(), cancellationRecord()),
+      );
+
+      expect(
+        result.find((investigation) => investigation.id === 'order-1')
+          ?.cancellationDetails,
+      ).toEqual({
+        reason: 'Order got cancelled',
+        cancelledBy: 'Sarah Johnson',
+        cancelledOn: '2026-12-01T10:00:00+00:00',
+      });
+    });
+
+    it('does not attach details to the cancellation record itself', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder(), cancellationRecord()),
+      );
+
+      expect(
+        result.find((investigation) => investigation.id === 'cancel-record')
+          ?.cancellationDetails,
+      ).toBeUndefined();
+    });
+
+    it('leaves the details out when the cancellation record is not in the bundle', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder()),
+      );
+
+      expect(result[0]).not.toHaveProperty('cancellationDetails');
+    });
+  });
 });

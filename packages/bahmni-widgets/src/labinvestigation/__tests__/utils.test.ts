@@ -7,6 +7,7 @@ import {
 } from '../models';
 import {
   filterLabInvestigationEntries,
+  getLabServiceRequests,
   mapLabInvestigationPriority,
   determineInvestigationType,
   formatLabInvestigations,
@@ -82,6 +83,7 @@ describe('Lab Investigation Utils', () => {
     formattedDate: 'May 08, 2025',
     result: undefined,
     testType: 'Single Test',
+    status: 'active',
     ...overrides,
   });
 
@@ -190,13 +192,12 @@ describe('Lab Investigation Utils', () => {
 
       const result = filterLabInvestigationEntries(mockBundle);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('test-3');
+      expect(result.map((r) => r.id)).toEqual(['test-1', 'test-3']);
     });
 
-    it('should filter out entries that are being replaced', () => {
+    it('should keep the entry that is being replaced (the cancelled order)', () => {
       const mockBundle = createMockBundle([
-        createMockServiceRequest({ id: 'test-1' }),
+        createMockServiceRequest({ id: 'test-1', status: 'revoked' }),
         createMockServiceRequest({ id: 'test-2' }),
         createMockServiceRequest({
           id: 'test-3',
@@ -206,8 +207,7 @@ describe('Lab Investigation Utils', () => {
 
       const result = filterLabInvestigationEntries(mockBundle);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('test-2');
+      expect(result.map((r) => r.id)).toEqual(['test-1', 'test-2']);
     });
 
     it('should not filter out entries with an empty replaces array', () => {
@@ -238,8 +238,30 @@ describe('Lab Investigation Utils', () => {
 
       const result = filterLabInvestigationEntries(mockBundle);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('test-3');
+      expect(result.map((r) => r.id)).toEqual(['test-1', 'test-2', 'test-3']);
+    });
+  });
+
+  describe('getLabServiceRequests', () => {
+    it('should return every service request in the bundle, including cancellation records', () => {
+      const mockBundle = createMockBundle([
+        createMockServiceRequest({ id: 'test-1' }),
+        createMockServiceRequest({
+          id: 'cancel-1',
+          replaces: [{ reference: 'ServiceRequest/test-1' }],
+        }),
+      ]);
+
+      expect(getLabServiceRequests(mockBundle).map((r) => r.id)).toEqual([
+        'test-1',
+        'cancel-1',
+      ]);
+    });
+
+    it('should return an empty array when the bundle has no entries', () => {
+      expect(
+        getLabServiceRequests({ resourceType: 'Bundle', type: 'searchset' }),
+      ).toEqual([]);
     });
   });
 
@@ -274,6 +296,7 @@ describe('Lab Investigation Utils', () => {
         result: undefined,
         testType: 'Single Test',
         note: undefined,
+        status: 'completed',
       });
     });
 
@@ -306,6 +329,47 @@ describe('Lab Investigation Utils', () => {
       const result = formatLabInvestigations(mockTests, mockTranslate);
 
       expect(result[0].note).toBe('Patient should be fasting');
+    });
+
+    it('should carry the status of the order in lower case', () => {
+      const mockTests = [
+        createMockServiceRequest({ id: 'test-1', status: 'revoked' }),
+        createMockServiceRequest({ id: 'test-2', status: 'active' }),
+      ];
+
+      const result = formatLabInvestigations(mockTests, mockTranslate);
+
+      expect(result.map((r) => r.status)).toEqual(['revoked', 'active']);
+    });
+
+    it('should attach the cancellation details of a cancelled order', () => {
+      const details = {
+        reason: 'Order got cancelled',
+        cancelledBy: 'Sarah Johnson',
+        cancelledOn: '2025-05-09T09:00:00+00:00',
+      };
+      const mockTests = [
+        createMockServiceRequest({ id: 'test-1', status: 'revoked' }),
+        createMockServiceRequest({ id: 'test-2' }),
+      ];
+
+      const result = formatLabInvestigations(
+        mockTests,
+        mockTranslate,
+        new Map([['test-1', details]]),
+      );
+
+      expect(result[0].cancellationDetails).toEqual(details);
+      expect(result[1]).not.toHaveProperty('cancellationDetails');
+    });
+
+    it('should leave the cancellation details out when none are given', () => {
+      const result = formatLabInvestigations(
+        [createMockServiceRequest({ id: 'test-1', status: 'revoked' })],
+        mockTranslate,
+      );
+
+      expect(result[0]).not.toHaveProperty('cancellationDetails');
     });
   });
 

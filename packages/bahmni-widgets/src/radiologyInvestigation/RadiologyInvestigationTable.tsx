@@ -7,6 +7,7 @@ import {
   SortableDataTable,
   StatusTag,
   Tag,
+  TooltipIcon,
 } from '@bahmni/design-system';
 import {
   AUDIT_LOG_EVENT_DETAILS,
@@ -25,19 +26,16 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useEffect, useMemo, useState } from 'react';
+import { CancellationInfo } from '../cancellationInfo';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
 } from '../genericServiceRequest/models';
 import { getStatusDotClassName } from '../genericServiceRequest/utils';
+import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import {
-  Actions,
-  useCancellationDetails,
-  useOrderActions,
-} from '../orderActions';
-import { OrderNoteTooltip } from '../orderNoteTooltip';
+import { Actions, useOrderActions } from '../orderActions';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import {
@@ -238,15 +236,10 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  const cancelledOrderIds = useMemo(
-    () =>
-      (data ?? [])
-        .filter((investigation) => investigation.status === 'revoked')
-        .map((investigation) => investigation.id),
-    [data],
-  );
-  const cancellationDetailsByOrderId =
-    useCancellationDetails(cancelledOrderIds);
+  // Details come from the cancellation record in the list; only a cancelled order without one
+  // gets its record fetched.
+  const investigations = useMemo(() => data ?? [], [data]);
+  const cancellationDetailsByOrderId = useCancellationDetails(investigations);
 
   // Fetch reports independent of the other accordion
   const diagnosticReportQueries = useQueries({
@@ -417,6 +410,25 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
+  const renderCancellationInfo = (
+    investigation: RadiologyInvestigationViewModel,
+  ) => {
+    const cancellationDetails = cancellationDetailsByOrderId.get(
+      investigation.id,
+    );
+    if (investigation.status !== 'revoked' || !cancellationDetails) {
+      return null;
+    }
+
+    return (
+      <CancellationInfo
+        orderId={investigation.id}
+        details={cancellationDetails}
+        orderNote={investigation.note}
+      />
+    );
+  };
+
   const renderStatusCell = (investigation: RadiologyInvestigationViewModel) => (
     <StatusTag
       label={t(
@@ -441,14 +453,14 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              <OrderNoteTooltip
-                orderId={investigation.id}
-                status={investigation.status}
-                note={investigation.note}
-                cancellation={cancellationDetailsByOrderId.get(
-                  investigation.id,
-                )}
-              />
+              {renderCancellationInfo(investigation) ??
+                (investigation.note && (
+                  <TooltipIcon
+                    iconName="fa-file-lines"
+                    content={investigation.note}
+                    ariaLabel={investigation.note}
+                  />
+                ))}
             </p>
             {investigation.priority === 'stat' && (
               <Tag

@@ -293,6 +293,46 @@ describe('RadiologyInvestigationTable cancel action', () => {
     expect(lines[3]).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
   });
 
+  it('shows the cancellation details from the cancellation record in the list without fetching it', async () => {
+    mockOrders(
+      createMockServiceRequest({ id: 'order-1', status: 'revoked' }),
+      cancellationRecord,
+    );
+    renderTable(CANCEL_PRIVILEGE);
+
+    await userEvent.click(
+      within(
+        await screen.findByTestId('order-1-cancellation-tooltip'),
+      ).getByRole('button'),
+    );
+    const lines = Array.from(
+      (await screen.findByTestId('order-1-cancellation-details')).children,
+    ).map((line) => line.textContent);
+    expect(lines).toEqual([
+      'ORDER_CANCELLATION_NOTE',
+      'Duplicate order',
+      'ordered twice',
+      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+    ]);
+    expect(getCancellationRecord).not.toHaveBeenCalled();
+  });
+
+  it('fetches the cancellation record only for the cancelled orders whose record is not in the list', async () => {
+    mockOrders(
+      createMockServiceRequest({ id: 'order-1', status: 'revoked' }),
+      cancellationRecord,
+      createMockServiceRequest({ id: 'order-2', status: 'revoked' }),
+    );
+    renderTable(CANCEL_PRIVILEGE);
+
+    await screen.findByTestId('order-1-cancellation-tooltip');
+    await waitFor(() =>
+      expect(getCancellationRecord).toHaveBeenCalledWith('order-2'),
+    );
+    expect(getCancellationRecord).toHaveBeenCalledTimes(1);
+    expect(getCancellationRecord).not.toHaveBeenCalledWith('order-1');
+  });
+
   it('shows the note captured at ordering in the cancellation tooltip before the cancellation note', async () => {
     mockOrders(
       createMockServiceRequest({

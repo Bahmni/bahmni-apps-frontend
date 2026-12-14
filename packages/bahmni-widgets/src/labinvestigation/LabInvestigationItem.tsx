@@ -8,6 +8,12 @@ import {
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
+import { CancellationInfo } from '../cancellationInfo';
+import {
+  ServiceRequestStatus,
+  STATUS_TRANSLATION_MAP,
+} from '../genericServiceRequest/models';
+import type { CancellationDetails } from '../utils/models';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';
@@ -15,17 +21,20 @@ import { mapDiagnosticReportBundleToTestResults } from './utils';
 
 interface LabInvestigationItemProps {
   test: FormattedLabInvestigations;
+  cancellationDetails?: CancellationDetails;
   isOpen: boolean;
   hasProcessedReport: boolean;
 }
 const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
   test,
+  cancellationDetails,
   isOpen,
   hasProcessedReport,
 }) => {
   const { t } = useTranslation();
   const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
 
+  const isCancelled = test.status === ServiceRequestStatus.Revoked;
   const reportIds = test.reportIds ?? [];
   const {
     data: diagnosticReportBundles,
@@ -106,9 +115,12 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     if (!isOpen) return null;
 
     if (!hasProcessedReport) {
+      // A cancelled order will not get results, so say so instead of "Results Pending".
       return (
         <div className={styles.testResultsPending}>
-          {t('LAB_TEST_RESULTS_PENDING') + ' ....'}
+          {isCancelled
+            ? t(STATUS_TRANSLATION_MAP[ServiceRequestStatus.Revoked])
+            : t('LAB_TEST_RESULTS_PENDING') + ' ....'}
         </div>
       );
     }
@@ -151,12 +163,20 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
               {viewAttachmentText}
             </Link>
           )}
-          {test.note && (
-            <TooltipIcon
-              iconName="fa-file-lines"
-              content={test.note}
-              ariaLabel={test.note}
+          {isCancelled && cancellationDetails ? (
+            <CancellationInfo
+              orderId={test.id}
+              details={cancellationDetails}
+              orderNote={test.note}
             />
+          ) : (
+            test.note && (
+              <TooltipIcon
+                iconName="fa-file-lines"
+                content={test.note}
+                ariaLabel={test.note}
+              />
+            )
           )}
           {test.priority === LabInvestigationPriority.stat && (
             <Tag type="red" data-testid={`lab-test-priority-${test.priority}`}>

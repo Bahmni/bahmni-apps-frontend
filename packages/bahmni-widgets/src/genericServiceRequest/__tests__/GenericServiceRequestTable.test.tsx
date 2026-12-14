@@ -4,11 +4,14 @@ import {
   getCategoryUuidFromOrderTypes,
   getServiceRequests,
   getTasks,
+  getCancellationRecord,
   useSubscribeConsultationSaved,
   formatDateTime,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ServiceRequest } from 'fhir/r4';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
@@ -16,6 +19,7 @@ import {
   mockTasksBundle,
   emptyTasksBundle,
 } from '../../tasks/__tests__/__mocks__/taskListMocks';
+import TaskList from '../../tasks/TaskList';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
 import {
@@ -41,8 +45,15 @@ jest.mock('@bahmni/services', () => ({
   getCategoryUuidFromOrderTypes: jest.fn(),
   getServiceRequests: jest.fn(),
   getTasks: jest.fn(),
+  getCancellationRecord: jest.fn(),
   useSubscribeConsultationSaved: jest.fn(),
 }));
+
+// Wraps the real TaskList so the props it receives can be checked; it still renders as usual.
+jest.mock('../../tasks/TaskList', () => {
+  const actual = jest.requireActual('../../tasks/TaskList');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
 
 jest.mock('../utils', () => ({
   filterServiceRequestReplacementEntries: jest.fn(),
@@ -74,6 +85,10 @@ const mockGetServiceRequests = getServiceRequests as jest.MockedFunction<
   typeof getServiceRequests
 >;
 const mockGetTasks = getTasks as jest.MockedFunction<typeof getTasks>;
+const mockGetCancellationRecord = getCancellationRecord as jest.MockedFunction<
+  typeof getCancellationRecord
+>;
+const mockTaskList = TaskList as unknown as jest.Mock;
 const mockFilterServiceRequestReplacementEntries =
   filterServiceRequestReplacementEntries as jest.MockedFunction<
     typeof filterServiceRequestReplacementEntries
@@ -154,6 +169,7 @@ describe('GenericServiceRequestTable', () => {
         }) ?? [],
     );
     mockGetTasks.mockResolvedValue(emptyTasksBundle);
+    mockGetCancellationRecord.mockResolvedValue(undefined);
     mockUseSubscribeConsultationSaved.mockImplementation(() => {});
   });
 
@@ -1440,6 +1456,165 @@ describe('GenericServiceRequestTable', () => {
 
       // Verify refetch was NOT triggered
       expect(mockGetServiceRequests).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Cancelled orders', () => {
+    const cancelledOrder: ServiceRequestViewModel = {
+      id: 'order-1',
+      testName: 'Chest Examination',
+      priority: 'routine',
+      orderedBy: 'Dr. Smith',
+      orderedDate: '2023-12-01T10:30:00.000Z',
+      status: 'revoked',
+    };
+    const details = {
+      reason: 'Order got cancelled',
+      cancelledBy: 'Sarah Johnson',
+      cancelledOn: '2023-12-02T09:30:00+00:00',
+    };
+    const cancellationRecord = {
+      resourceType: 'ServiceRequest',
+      id: 'cancel-record',
+      status: 'completed',
+      intent: 'order',
+      subject: { reference: 'Patient/patient-123' },
+      replaces: [{ reference: 'ServiceRequest/order-1' }],
+      reasonCode: [{ text: 'Duplicate order' }],
+      requester: { display: 'Dr. Who' },
+      authoredOn: '2023-12-03T08:00:00+00:00',
+    } as ServiceRequest;
+
+    const showOrders = (...orders: ServiceRequestViewModel[]) => {
+      mockMapServiceRequest.mockReturnValue(orders);
+      mockGroupByDate.mockImplementation((items) => [
+        { date: '2023-12-01', items },
+      ]);
+    };
+
+    const renderTable = (config: Record<string, unknown> = {}) =>
+      render(
+        <GenericServiceRequestTable
+          config={{ orderType: 'Lab Order', ...config }}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+    const openTooltip = async (orderId: string) => {
+      await userEvent.click(
+        within(
+          await screen.findByTestId(`${orderId}-cancellation-tooltip`),
+        ).getByRole('button'),
+      );
+      return Array.from(
+        (await screen.findByTestId(`${orderId}-cancellation-details`)).children,
+      ).map((line) => line.textContent);
+    };
+
+    it('shows the cancelled order with the Cancelled status', async () => {
+      showOrders(cancelledOrder);
+
+      renderTable();
+
+      expect(await screen.findByText('Chest Examination')).toBeInTheDocument();
+      expect(screen.getByTestId('order-1-status')).toHaveTextContent(
+        'REVOKED_STATUS',
+      );
+    });
+
+    it('shows the details read from the list in a tooltip beside the test name, without fetching the record', async () => {
+      showOrders({ ...cancelledOrder, cancellationDetails: details });
+
+      renderTable();
+
+      const lines = await openTooltip('order-1');
+      expect(lines).toEqual([
+        'ORDER_CANCELLATION_NOTE',
+        'Order got cancelled',
+        expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+      ]);
+      expect(
+        screen.getByTestId('order-1-cancellation-tooltip').closest('p')
+          ?.textContent,
+      ).toContain('Chest Examination');
+      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
+    });
+
+    it('fetches the cancellation record of a cancelled order that has no details in the list', async () => {
+      showOrders(cancelledOrder);
+      mockGetCancellationRecord.mockResolvedValue(cancellationRecord);
+
+      renderTable();
+
+      const lines = await openTooltip('order-1');
+      expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1');
+      expect(lines.slice(0, 2)).toEqual([
+        'ORDER_CANCELLATION_NOTE',
+        'Duplicate order',
+      ]);
+    });
+
+    it("keeps the cancelled order's own note when there is no cancellation record", async () => {
+      showOrders({ ...cancelledOrder, note: 'please prepare patient' });
+
+      renderTable();
+
+      await waitFor(() =>
+        expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1'),
+      );
+      expect(
+        screen.queryByTestId('order-1-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByLabelText('please prepare patient'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows the order note above the cancellation note', async () => {
+      showOrders({
+        ...cancelledOrder,
+        note: 'please prepare patient',
+        cancellationDetails: details,
+      });
+
+      renderTable();
+
+      const lines = await openTooltip('order-1');
+      expect(lines[0]).toBe('please prepare patient');
+      expect(lines[1]).toBe('ORDER_CANCELLATION_NOTE');
+    });
+
+    it('shows no cancellation tooltip and does not fetch for an order that is not cancelled', async () => {
+      showOrders({ ...cancelledOrder, status: 'active', note: 'a note' });
+
+      renderTable();
+
+      expect(await screen.findByText('Chest Examination')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('order-1-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
+    });
+
+    it('makes the tasks of a cancelled order read-only and leaves the others editable', async () => {
+      showOrders(
+        { ...cancelledOrder, cancellationDetails: details },
+        { ...cancelledOrder, id: 'order-2', status: 'active' },
+        { ...cancelledOrder, id: 'order-3', status: 'completed' },
+      );
+
+      renderTable({ showTasks: true });
+
+      await waitFor(() => expect(mockTaskList).toHaveBeenCalled());
+      const readOnlyByOrder = new Map(
+        mockTaskList.mock.calls.map(([props]) => [
+          props.orderReference,
+          props.readOnly,
+        ]),
+      );
+      expect(readOnlyByOrder.get('order-1')).toBe(true);
+      expect(readOnlyByOrder.get('order-2')).toBe(false);
+      expect(readOnlyByOrder.get('order-3')).toBe(false);
     });
   });
 

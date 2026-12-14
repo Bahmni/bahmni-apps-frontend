@@ -38,6 +38,7 @@ describe('LabInvestigationItem', () => {
     formattedDate: '05/08/2025',
     result: undefined,
     testType: 'Individual',
+    status: 'active',
   };
 
   const renderWithQueryClient = (component: React.ReactElement) => {
@@ -76,6 +77,9 @@ describe('LabInvestigationItem', () => {
           LAB_TEST_ACTIONS: 'Actions',
           LAB_TEST_VIEW_ATTACHMENT: 'View Attachment (2)',
           LAB_TEST_ERROR_LOADING: 'Error loading results',
+          REVOKED_STATUS: 'Cancelled',
+          ORDER_CANCELLATION_NOTE: 'Cancellation note:',
+          ORDER_CANCELLED_BY: 'by',
         };
         return translations[key] || key;
       }) as any,
@@ -241,6 +245,153 @@ describe('LabInvestigationItem', () => {
     );
 
     expect(screen.getByText('Results Pending ....')).toBeInTheDocument();
+  });
+
+  describe('cancelled order', () => {
+    const cancelledTest: FormattedLabInvestigations = {
+      ...baseLabTest,
+      status: 'revoked',
+    };
+    const details = {
+      reason: 'Order got cancelled',
+      cancelledBy: 'Sarah Johnson',
+      cancelledOn: '2025-05-09T09:00:00+00:00',
+    };
+
+    it('shows Cancelled instead of results pending when open and there is no report', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={cancelledTest}
+          isOpen
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(screen.getByText('Cancelled')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Results Pending ....'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows no Cancelled text when the accordion is closed', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={cancelledTest}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
+    });
+
+    it('still shows the results that were captured before the order was cancelled', async () => {
+      mockGetDiagnosticReportBundle.mockResolvedValue({
+        resourceType: 'Bundle',
+        type: 'collection',
+        entry: [
+          {
+            resource: {
+              resourceType: 'DiagnosticReport',
+              id: 'report-1',
+              status: 'final',
+              code: { text: 'CBC' },
+            },
+          },
+          {
+            resource: {
+              resourceType: 'Observation',
+              id: 'obs-1',
+              status: 'final',
+              code: { text: 'Hemoglobin' },
+              valueQuantity: { value: 14.5, unit: 'g/dL' },
+            },
+          },
+        ],
+      } as Bundle);
+
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, reportIds: ['report-1'] }}
+          isOpen
+          hasProcessedReport
+        />,
+      );
+
+      expect(await screen.findByText('Hemoglobin')).toBeInTheDocument();
+      expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
+    });
+
+    it('shows the cancellation details in a tooltip beside the test name', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={cancelledTest}
+          cancellationDetails={details}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      const tooltip = screen.getByTestId('test-123-cancellation-tooltip');
+      expect(
+        screen.getByText('Complete Blood Count').parentElement,
+      ).toContainElement(tooltip);
+      const lines = Array.from(
+        screen.getByTestId('test-123-cancellation-details').children,
+      ).map((line) => line.textContent);
+      expect(lines).toEqual([
+        'Cancellation note:',
+        'Order got cancelled',
+        expect.stringMatching(/by Sarah Johnson$/),
+      ]);
+    });
+
+    it('shows the note captured at ordering above the cancellation note', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, note: 'Patient fasting required' }}
+          cancellationDetails={details}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      const lines = Array.from(
+        screen.getByTestId('test-123-cancellation-details').children,
+      ).map((line) => line.textContent);
+      expect(lines[0]).toBe('Patient fasting required');
+      expect(lines[1]).toBe('Cancellation note:');
+    });
+
+    it("keeps the order's own note when there are no cancellation details", () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, note: 'Patient fasting required' }}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(
+        screen.queryByTestId('test-123-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Patient fasting required')).toBeInTheDocument();
+    });
+
+    it('does not show the cancellation tooltip for an order that is not cancelled', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={baseLabTest}
+          cancellationDetails={details}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(
+        screen.queryByTestId('test-123-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('shows loading skeleton then results when data is fetched', async () => {
