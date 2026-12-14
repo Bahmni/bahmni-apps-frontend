@@ -2,10 +2,13 @@ import {
   Accordion,
   AccordionItem,
   Button,
+  Close,
+  IconButton,
   SkeletonPlaceholder,
   Tag,
 } from '@bahmni/design-system';
 import {
+  deleteDocumentReference,
   DocumentSaveTarget,
   DocumentViewModel,
   formatDateTime,
@@ -19,6 +22,7 @@ import {
   getDefaultDocumentType,
   revokeDocumentPreview,
   useActivePractitioner,
+  useHasPrivilege,
   useNotification,
 } from '@bahmni/widgets';
 import type { DocumentEntry } from '@bahmni/widgets';
@@ -28,7 +32,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { Encounter } from 'fhir/r4';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
+import {
+  BAHMNI_PATIENT_DOCUMENTS_NAMESPACE,
+  DELETE_DOCUMENT_REFERENCE_PRIVILEGE,
+} from '../constants/app';
 import {
   useVisitDocuments,
   VisitDocumentGroup,
@@ -168,6 +175,12 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [isLeaveConfirmationOpen, setIsLeaveConfirmationOpen] = useState(false);
   const isLeavingIntentionally = useRef(false);
+  const canDeleteDocument = useHasPrivilege(
+    DELETE_DOCUMENT_REFERENCE_PRIVILEGE,
+  );
+  const [documentToDelete, setDocumentToDelete] =
+    useState<DocumentViewModel | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const visitKeys = visitGroups.map(
     (group, index) => group.visit.id ?? `visit-${index}`,
@@ -299,6 +312,29 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
       type: 'error',
       timeout: 5000,
     });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!documentToDelete) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      await deleteDocumentReference(documentToDelete.id);
+      addNotification({
+        title: t('DOCUMENT_DELETE_SUCCESS_TITLE'),
+        message: t('DOCUMENT_DELETE_SUCCESS_MESSAGE'),
+        type: 'success',
+        timeout: 5000,
+      });
+      await refetch();
+    } catch (deleteError) {
+      const { title, message } = getFormattedError(deleteError);
+      addNotification({ title, message, type: 'error' });
+    } finally {
+      setIsDeleting(false);
+      setDocumentToDelete(null);
+    }
   };
 
   const handleSave = async () => {
@@ -466,7 +502,20 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                         <div className={styles.typeCell}>
                           {document.documentType}
                         </div>
-                        <div className={styles.actionsCell} />
+                        <div className={styles.actionsCell}>
+                          {canDeleteDocument && (
+                            <IconButton
+                              kind="ghost"
+                              size="md"
+                              label={t('DOCUMENT_DELETE_ACTION')}
+                              disabled={isDeleting}
+                              testId={`delete-document-${document.id}`}
+                              onClick={() => setDocumentToDelete(document)}
+                            >
+                              <Close />
+                            </IconButton>
+                          )}
+                        </div>
                       </div>
                       {document.description && (
                         <TextArea
@@ -520,6 +569,18 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
           </Button>
         )}
       </div>
+      <ConfirmationModal
+        open={!!documentToDelete}
+        danger
+        testId="delete-document-modal"
+        heading={t('DOCUMENT_DELETE_CONFIRM_TITLE')}
+        body={t('DOCUMENT_DELETE_CONFIRM_BODY')}
+        confirmLabel={t('DOCUMENT_DELETE_CONFIRM')}
+        cancelLabel={t('DOCUMENT_DELETE_CANCEL')}
+        isSubmitting={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDocumentToDelete(null)}
+      />
       <ConfirmationModal
         open={isLeaveConfirmationOpen}
         danger

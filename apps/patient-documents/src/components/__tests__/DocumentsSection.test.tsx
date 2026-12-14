@@ -13,8 +13,11 @@ import { DocumentsSection } from '../DocumentsSection';
 
 expect.extend(toHaveNoViolations);
 
+const mockDeleteDocumentReference = jest.fn();
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
+  deleteDocumentReference: (...args: unknown[]) =>
+    mockDeleteDocumentReference(...args),
   getDocumentTypes: jest
     .fn()
     .mockResolvedValue([{ id: 'type-1', label: 'Prescription' }]),
@@ -40,6 +43,7 @@ const resultOf = ({ savedCount, failures }: SaveSummary) => ({
 global.URL.revokeObjectURL = jest.fn();
 
 const mockAddNotification = jest.fn();
+const mockHasPrivilege = jest.fn();
 const mockSave = jest.fn();
 const mockUpload = jest.fn();
 jest.mock('../../services/visitDocumentSaveService', () => ({
@@ -76,6 +80,7 @@ interface StubWidgetProps {
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useNotification: () => ({ addNotification: mockAddNotification }),
+  useHasPrivilege: (...args: unknown[]) => mockHasPrivilege(...args),
   useActivePractitioner: () => ({
     practitioner: { uuid: 'practitioner-uuid' },
   }),
@@ -246,6 +251,9 @@ const renderSection = (
 describe('DocumentsSection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasPrivilege.mockReturnValue(true);
+    mockDeleteDocumentReference.mockResolvedValue(undefined);
+    mockRefetch.mockResolvedValue(undefined);
     mockUpload.mockResolvedValue({ uploadedUrls: {}, failures: [] });
     mockSave.mockImplementation(
       async ({ documents }: { documents: StubEntry[] }) => ({
@@ -1453,6 +1461,128 @@ describe('DocumentsSection', () => {
 
       addEventListener.mockRestore();
       removeEventListener.mockRestore();
+    });
+  });
+
+  describe('deleting a document', () => {
+    const modal = () => screen.getByTestId('delete-document-modal');
+    const isModalShown = () => modal().classList.contains('is-visible');
+    const confirmButton = () =>
+      within(modal()).getByRole('button', { name: /Delete$/ });
+    const openDeleteFor = (id: string) =>
+      fireEvent.click(screen.getByTestId(`delete-document-${id}`));
+
+    it('checks the Delete DocumentReference privilege', () => {
+      renderSection();
+
+      expect(mockHasPrivilege).toHaveBeenCalledWith('Delete DocumentReference');
+    });
+
+    it('shows a delete action on every document when the user has the privilege', () => {
+      renderSection();
+
+      ['doc-image', 'doc-video', 'doc-pdf'].forEach((id) =>
+        expect(screen.getByTestId(`delete-document-${id}`)).toBeInTheDocument(),
+      );
+    });
+
+    it('hides the delete action when the user lacks the privilege', () => {
+      mockHasPrivilege.mockReturnValue(false);
+
+      renderSection();
+
+      expect(screen.queryByTestId('delete-document-doc-image')).toBeNull();
+      expect(screen.getByText('Prescription')).toBeInTheDocument();
+    });
+
+    it('asks for confirmation before sending anything', () => {
+      renderSection();
+
+      openDeleteFor('doc-image');
+
+      expect(isModalShown()).toBe(true);
+      expect(
+        screen.getByText(
+          'Are you sure you want to delete? This action cannot be undone.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
+    });
+
+    it('makes no API call and keeps the document when the user cancels', () => {
+      renderSection();
+      openDeleteFor('doc-image');
+
+      fireEvent.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+
+      expect(isModalShown()).toBe(false);
+      expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
+      expect(mockRefetch).not.toHaveBeenCalled();
+      expect(
+        screen.getByTestId('delete-document-doc-image'),
+      ).toBeInTheDocument();
+    });
+
+    it('deletes only the chosen document, then notifies and refreshes the list', async () => {
+      renderSection();
+      openDeleteFor('doc-video');
+
+      fireEvent.click(confirmButton());
+
+      await waitFor(() => expect(mockRefetch).toHaveBeenCalledTimes(1));
+      expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
+      expect(mockDeleteDocumentReference).toHaveBeenCalledWith('doc-video');
+      expect(mockAddNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Document deleted',
+          type: 'success',
+        }),
+      );
+      await waitFor(() => expect(isModalShown()).toBe(false));
+    });
+
+    it('disables the confirm button until the request finishes', async () => {
+      let finishDelete: () => void = () => undefined;
+      mockDeleteDocumentReference.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishDelete = resolve;
+        }),
+      );
+      renderSection();
+      openDeleteFor('doc-image');
+
+      fireEvent.click(confirmButton());
+
+      await waitFor(() => expect(confirmButton()).toBeDisabled());
+      expect(isModalShown()).toBe(true);
+      expect(mockRefetch).not.toHaveBeenCalled();
+
+      await act(async () => finishDelete());
+
+      await waitFor(() => expect(isModalShown()).toBe(false));
+      expect(mockRefetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows an error and leaves the list untouched when the delete fails', async () => {
+      mockDeleteDocumentReference.mockRejectedValue(new Error('Server error'));
+      renderSection();
+      openDeleteFor('doc-image');
+
+      fireEvent.click(confirmButton());
+
+      await waitFor(() =>
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        ),
+      );
+      expect(mockAddNotification).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'success' }),
+      );
+      expect(mockRefetch).not.toHaveBeenCalled();
+      await waitFor(() => expect(isModalShown()).toBe(false));
+      expect(
+        screen.getByTestId('delete-document-doc-image'),
+      ).toBeInTheDocument();
     });
   });
 });

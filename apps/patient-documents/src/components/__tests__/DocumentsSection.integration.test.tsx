@@ -42,6 +42,7 @@ interface StubDocument {
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useNotification: () => ({ addNotification: mockAddNotification }),
+  useHasPrivilege: () => true,
   useActivePractitioner: () => ({ practitioner: { uuid: 'practitioner' } }),
   DocumentUpload: ({
     documents,
