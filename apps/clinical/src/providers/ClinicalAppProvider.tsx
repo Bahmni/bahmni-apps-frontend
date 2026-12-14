@@ -47,9 +47,7 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
     }),
   });
 
-  // Single source of program (EOC) details for the clinical app. It shares its
-  // react-query key with the ProgramDetails widget, so only one request is made.
-  const { data: program, isLoading: isProgramLoading } = useProgramDetails(
+  const { program, isLoading: isProgramLoading } = useProgramDetails(
     programUuid,
     programFields,
   );

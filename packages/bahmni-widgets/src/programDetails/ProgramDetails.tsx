@@ -54,10 +54,12 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     EDIT_PATIENT_PROGRAMS_PRIVILEGE,
   );
 
-  const { data, isLoading, isError, refetch } = useProgramDetails(
-    programUUID,
-    config?.fields,
-  );
+  const {
+    program: data,
+    isLoading,
+    isError,
+    refetch,
+  } = useProgramDetails(programUUID, config?.fields);
 
   const handleButtonClick = (stateUuid: string) => {
     setIsUpdatingState(true);

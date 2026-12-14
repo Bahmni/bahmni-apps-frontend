@@ -62,7 +62,7 @@ describe('ClinicalAppProvider', () => {
     });
     mockUseSubscribeConsultationSaved.mockImplementation(() => {});
     mockUseProgramDetails.mockReturnValue({
-      data: undefined,
+      program: undefined,
       isLoading: false,
     });
     mockUsePatientVisit.mockReturnValue({
@@ -107,7 +107,7 @@ describe('ClinicalAppProvider', () => {
 
     it('should expose the program loaded for the programUuid through the context', () => {
       mockUseProgramDetails.mockReturnValue({
-        data: { uuid: 'prog-1', attributes: { PROGRAM_COUNTRY: 'UK' } },
+        program: { uuid: 'prog-1', attributes: { PROGRAM_COUNTRY: 'UK' } },
         isLoading: false,
       });
 
@@ -123,7 +123,7 @@ describe('ClinicalAppProvider', () => {
 
     it('should expose a null program and not report loading without a programUuid', () => {
       mockUseProgramDetails.mockReturnValue({
-        data: undefined,
+        program: undefined,
         isLoading: true,
       });
 

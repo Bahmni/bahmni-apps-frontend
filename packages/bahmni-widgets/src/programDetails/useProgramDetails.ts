@@ -25,7 +25,6 @@ const fetchProgramDetails = async (
   return createProgramDetailsViewModel(response, programAttributes);
 };
 
-//Loads program (EOC) details. Uses a single react-query key per program
 export const useProgramDetails = (
   programUUID: string | null | undefined,
   fields: ProgramField[] | undefined,
@@ -40,7 +39,7 @@ export const useProgramDetails = (
     [fields],
   );
 
-  return useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['programs', programUUID],
     queryFn: () =>
       fetchProgramDetails(
@@ -50,4 +49,6 @@ export const useProgramDetails = (
       ),
     enabled: !!programUUID && enabled,
   });
+
+  return { program: data, isLoading, isError, refetch };
 };
