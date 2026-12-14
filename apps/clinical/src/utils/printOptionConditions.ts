@@ -12,7 +12,7 @@ const getCompiled = (condition: string) => {
   return compiled;
 };
 
-export interface PrintOptionFilterResult {
+interface PrintOptionFilterResult {
   options: PrintOption[];
   invalid: string[];
 }
