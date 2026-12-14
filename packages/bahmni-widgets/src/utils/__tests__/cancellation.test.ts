@@ -77,14 +77,14 @@ describe('cancellation utilities', () => {
       record({
         id: 'cancel-1',
         replaces: replacedReferences.map((reference) => ({ reference })),
-        reasonCode: [{ text: 'EOC got cancelled' }],
+        reasonCode: [{ text: 'Order got cancelled' }],
         requester: { display: 'Dr. Who' },
         authoredOn: '2026-12-01T10:00:00+00:00',
         ...overrides,
       });
 
     const expectedDetails = {
-      reason: 'EOC got cancelled',
+      reason: 'Order got cancelled',
       cancelledBy: 'Dr. Who',
       cancelledOn: '2026-12-01T10:00:00+00:00',
     };
@@ -142,7 +142,7 @@ describe('cancellation utilities', () => {
         record({
           id: 'cancel-1',
           replaces: [{}],
-          reasonCode: [{ text: 'EOC got cancelled' }],
+          reasonCode: [{ text: 'Order got cancelled' }],
         }),
       ]);
 
