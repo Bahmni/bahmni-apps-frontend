@@ -633,8 +633,6 @@
   "PROGRAM_STATE_UPDATED_SUCCESSFULLY_MESSAGE": "Estado del programa actualizado correctamente",
   "PROGRAM_STATE_UPDATED_SUCCESSFULLY_TITLE": "Éxito",
   "RADIOLOGY_ACTIONS_MENU_LABEL": "Acciones de la orden",
-  "RADIOLOGY_CANCELLATION_NOTE": "Nota de cancelación:",
-  "RADIOLOGY_CANCELLED_BY": "por",
   "RADIOLOGY_INVESTIGATION_HEADING": "Investigación de Radiología",
   "RADIOLOGY_INVESTIGATION_NAME": "Nombre del Procedimiento",
   "RADIOLOGY_ORDERED_BY": "Ordenado Por",

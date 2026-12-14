@@ -4,6 +4,7 @@ import {
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
+import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
 
 /**
@@ -178,6 +179,8 @@ export function createRadiologyInvestigationViewModels(
 ): RadiologyInvestigationViewModel[] {
   const serviceRequests = extractServiceRequests(bundle);
   const imagingStudies = extractImagingStudies(bundle);
+  const cancellationDetailsByOrderId =
+    getCancellationDetailsByReplacedId(serviceRequests);
 
   return serviceRequests.map((order) => {
     const orderedDate = order.occurrencePeriod?.start as string;
@@ -197,6 +200,9 @@ export function createRadiologyInvestigationViewModels(
       .filter((id) => id.length > 0);
 
     const note = order.note?.[0]?.text;
+    const cancellationDetails = cancellationDetailsByOrderId.get(
+      order.id as string,
+    );
 
     const matchingFhirImagingStudies = findMatchingImagingStudies(
       order.id as string,
@@ -218,6 +224,7 @@ export function createRadiologyInvestigationViewModels(
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(basedOn && basedOn.length > 0 && { basedOn }),
       ...(note && { note }),
+      ...(cancellationDetails && { cancellationDetails }),
       ...(imagingStudiesViewModels.length > 0 && {
         imagingStudies: imagingStudiesViewModels,
       }),
