@@ -16,9 +16,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useMemo, useEffect, useState } from 'react';
 
+import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
+import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
@@ -29,6 +31,7 @@ import styles from './styles/LabInvestigation.module.scss';
 import {
   filterLabInvestigationEntries,
   formatLabInvestigations,
+  getLabServiceRequests,
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
@@ -46,8 +49,16 @@ const fetchLabInvestigations = async (
     encounterUuids,
     numberOfVisits,
   );
+  // The cancellation records are dropped from the list, so read their details first.
+  const cancellationDetailsByOrderId = getCancellationDetailsByReplacedId(
+    getLabServiceRequests(bundle),
+  );
   const filteredEntries = filterLabInvestigationEntries(bundle);
-  return formatLabInvestigations(filteredEntries, t);
+  return formatLabInvestigations(
+    filteredEntries,
+    t,
+    cancellationDetailsByOrderId,
+  );
 };
 
 const LabInvestigation: React.FC<WidgetProps> = ({
@@ -150,6 +161,9 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     () => labTestsData ?? [],
     [labTestsData],
   );
+  // Details come from the cancellation record in the list; only a cancelled order without one
+  // gets its record fetched.
+  const cancellationDetailsByOrderId = useCancellationDetails(labTests);
   const isLoading = isLoadingOrderTypes || isLoadingLabInvestigations;
   const hasError = isOrderTypesError || isLabInvestigationsError;
 
@@ -242,6 +256,9 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                 <LabInvestigationItem
                   key={test.id ?? `${group.date}-${test.testName}`}
                   test={test}
+                  cancellationDetails={cancellationDetailsByOrderId.get(
+                    test.id,
+                  )}
                   isOpen={openAccordionIndices.has(index)}
                   hasProcessedReport={
                     !!test.reportIds && test.reportIds.length > 0
