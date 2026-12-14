@@ -342,7 +342,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       if (withoutReason.length > 0) {
         withoutReason.sort((a, b) => time(b) - time(a));
         groups.push({
-          groupKey: '',
+          groupKey: t('MEDICATIONS_REASON_UNSPECIFIED'),
           medications: sortMedicationsByStatus(
             sortMedicationsByPriority(withoutReason),
           ),
@@ -350,7 +350,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       }
       return groups;
     },
-    [],
+    [t],
   );
 
   const isGroupedByReason = groupBy === MedicationGroupBy.Reason;
@@ -587,10 +587,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   );
 
   const renderAllMedications = () => {
-    const isEmpty =
-      isLoading || processedAllMedications.length === 0 || emptyEncounterFilter;
+    const hasNoMedications =
+      processedAllMedications.length === 0 || emptyEncounterFilter;
 
-    if (isEmpty) {
+    if (hasNoMedications) {
       return renderFlatTable(
         allColumns,
         [],
