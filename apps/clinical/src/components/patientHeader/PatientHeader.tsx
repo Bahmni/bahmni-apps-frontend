@@ -11,12 +11,14 @@ import {
   PatientDetails,
   useActivePractitioner,
   usePatientUUID,
+  useUserPrivilege,
   type PrintOption,
 } from '@bahmni/widgets';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useEncounterConcepts } from '../../hooks/useEncounterConcepts';
 import { useEncounterSession } from '../../hooks/useEncounterSession';
 import { usePatientVisit } from '../../hooks/usePatientVisit';
+import { usePrintOptions } from '../../hooks/usePrintOptions';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import ConsultationActionButton from './ConsultationActionButton';
 import DispositionActionButton from './DispositionActionButton';
@@ -25,7 +27,7 @@ import styles from './styles/PatientHeader.module.scss';
 interface PatientHeaderProps {
   isActionAreaVisible: boolean;
   printOptions?: PrintOption[];
-  isPrintOptionsLoading?: boolean;
+  patient?: unknown;
 }
 
 /**
@@ -37,8 +39,8 @@ interface PatientHeaderProps {
  */
 const PatientHeader: React.FC<PatientHeaderProps> = ({
   isActionAreaVisible,
-  printOptions,
-  isPrintOptionsLoading = false,
+  printOptions: configuredPrintOptions,
+  patient,
 }) => {
   const { t } = useTranslation();
   const { practitioner } = useActivePractitioner();
@@ -46,6 +48,13 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
   const { encounterConcepts } = useEncounterConcepts();
 
   const patientUUID = usePatientUUID();
+  const { userPrivileges } = useUserPrivilege();
+  const { printOptions, isLoading: isPrintOptionsLoading } = usePrintOptions({
+    printOptions: configuredPrintOptions,
+    userPrivileges,
+    patient,
+    patientUUID,
+  });
 
   const defaultEncounterTypeName =
     clinicalConfig?.consultationPad?.inputControls?.find(

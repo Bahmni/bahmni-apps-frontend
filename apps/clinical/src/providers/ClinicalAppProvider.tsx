@@ -4,6 +4,7 @@ import {
   getEncountersAndVisitsForEOC,
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
+import { useProgramDetails, type ProgramField } from '@bahmni/widgets';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import React, { ReactNode, useMemo } from 'react';
 import {
@@ -16,12 +17,16 @@ interface ClinicalAppDataProviderProps {
   children: ReactNode;
   episodeUuids: string[];
   patientId: string | null;
+  programUuid?: string | null;
+  programFields?: ProgramField[];
 }
 
 export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
   children,
   episodeUuids,
   patientId,
+  programUuid,
+  programFields,
 }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -41,6 +46,13 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
       error: results.find((result) => result.error)?.error ?? null,
     }),
   });
+
+  // Single source of program (EOC) details for the clinical app. It shares its
+  // react-query key with the ProgramDetails widget, so only one request is made.
+  const { data: program, isLoading: isProgramLoading } = useProgramDetails(
+    programUuid,
+    programFields,
+  );
 
   const { activeVisit } = usePatientVisit(patientId);
 
@@ -68,8 +80,18 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
       patientId,
       activeVisitId,
       activeEpisodeId,
+      program: program ?? null,
+      isProgramLoading: !!programUuid && isProgramLoading,
     };
-  }, [episodeOfCareQueries, episodeUuids, patientId, activeVisit?.id]);
+  }, [
+    episodeOfCareQueries,
+    episodeUuids,
+    patientId,
+    activeVisit?.id,
+    program,
+    programUuid,
+    isProgramLoading,
+  ]);
 
   if (clinicalContext.isLoading && episodeUuids.length > 0) {
     return <Loading description={t('LOADING_CLINICAL_DATA')} role="status" />;

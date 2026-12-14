@@ -1,21 +1,15 @@
 import { hasPrivilege, useTranslation } from '@bahmni/services';
-import {
-  useNotification,
-  useProgramDetails,
-  type PrintOption,
-  type ProgramField,
-} from '@bahmni/widgets';
+import { useNotification, type PrintOption } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { filterPrintOptionsByCondition } from '../utils/printOptionConditions';
+import { useClinicalAppData } from './useClinicalAppData';
 
 interface UsePrintOptionsParams {
   printOptions?: PrintOption[];
   userPrivileges: Parameters<typeof hasPrivilege>[0] | null | undefined;
   patient?: unknown;
   patientUUID?: string | null;
-  programUUID?: string | null;
-  programFields?: ProgramField[];
 }
 
 // Resolves the print options visible filters by privilege then each option's JSONata `condition`
@@ -25,8 +19,6 @@ export const usePrintOptions = ({
   userPrivileges,
   patient,
   patientUUID,
-  programUUID,
-  programFields,
 }: UsePrintOptionsParams) => {
   const privilegedOptions = useMemo(() => {
     if (!printOptions || !userPrivileges) return [];
@@ -36,13 +28,9 @@ export const usePrintOptions = ({
   }, [printOptions, userPrivileges]);
 
   const needsEvaluation = privilegedOptions.some((o) => o.condition?.trim());
-  const needsProgram = needsEvaluation && !!programUUID;
 
-  const {
-    data: program,
-    isLoading: isProgramLoading,
-    dataUpdatedAt,
-  } = useProgramDetails(programUUID, programFields, needsProgram);
+  // Program (EOC) details come from the clinical context; no extra API call.
+  const { program, isProgramLoading, activeEpisodeId } = useClinicalAppData();
 
   const { t } = useTranslation();
   const { addNotification } = useNotification();
@@ -51,22 +39,22 @@ export const usePrintOptions = ({
   const conditionKey = privilegedOptions
     .map((o) => `${o.templateId}:${o.condition ?? ''}`)
     .join('|');
-  const isReady = needsEvaluation ? !!patient && !isProgramLoading : true;
 
   const { data: result, isLoading: isEvaluating } = useQuery({
     queryKey: [
       'printOptions',
       conditionKey,
       patientUUID,
-      programUUID,
-      dataUpdatedAt,
+      activeEpisodeId,
+      program,
     ],
     queryFn: () =>
       filterPrintOptionsByCondition(privilegedOptions, {
         patient,
         program,
       }),
-    enabled: needsEvaluation && isReady,
+    // Wait for the program from context, or conditions would run against nothing.
+    enabled: needsEvaluation && !isProgramLoading,
   });
 
   useEffect(() => {
@@ -91,6 +79,6 @@ export const usePrintOptions = ({
   }
   return {
     printOptions: result?.options ?? [],
-    isLoading: !isReady || isEvaluating,
+    isLoading: isProgramLoading || isEvaluating,
   };
 };

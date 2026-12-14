@@ -1,3 +1,4 @@
+import type { ProgramDetailsViewModel } from '@bahmni/widgets';
 import { createContext } from 'react';
 
 export interface EpisodeOfCare {
@@ -24,6 +25,8 @@ export interface ClinicalAppContextType {
   patientId: string | null;
   activeVisitId: string | null;
   activeEpisodeId: string | null;
+  program: ProgramDetailsViewModel | null;
+  isProgramLoading: boolean;
 }
 
 export const ClinicalAppContext = createContext<

@@ -1,4 +1,5 @@
 import * as services from '@bahmni/services';
+import { useProgramDetails } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import React, { useContext } from 'react';
@@ -23,6 +24,8 @@ jest.mock('@bahmni/services', () => ({
 }));
 
 jest.mock('../../hooks/usePatientVisit');
+jest.mock('@bahmni/widgets', () => ({ useProgramDetails: jest.fn() }));
+const mockUseProgramDetails = useProgramDetails as jest.Mock;
 
 const mockGetEncountersAndVisitsForEOC =
   services.getEncountersAndVisitsForEOC as jest.MockedFunction<
@@ -58,6 +61,10 @@ describe('ClinicalAppProvider', () => {
       },
     });
     mockUseSubscribeConsultationSaved.mockImplementation(() => {});
+    mockUseProgramDetails.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
     mockUsePatientVisit.mockReturnValue({
       activeVisit: { id: 'active-visit-1' } as any,
       lastVisit: null,
@@ -69,6 +76,63 @@ describe('ClinicalAppProvider', () => {
 
   afterEach(() => {
     queryClient.clear();
+  });
+
+  describe('Program details', () => {
+    const ProgramDump: React.FC = () => {
+      const context = useContext(ClinicalAppContext);
+      return (
+        <div data-testid="program-dump">
+          {JSON.stringify({
+            program: context?.program,
+            loading: context?.isProgramLoading,
+          })}
+        </div>
+      );
+    };
+
+    const renderProvider = (programUuid?: string) =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <ClinicalAppProvider
+            episodeUuids={[]}
+            patientId="patient-1"
+            programUuid={programUuid}
+            programFields={[{ name: 'PROGRAM_COUNTRY' }]}
+          >
+            <ProgramDump />
+          </ClinicalAppProvider>
+        </QueryClientProvider>,
+      );
+
+    it('should expose the program loaded for the programUuid through the context', () => {
+      mockUseProgramDetails.mockReturnValue({
+        data: { uuid: 'prog-1', attributes: { PROGRAM_COUNTRY: 'UK' } },
+        isLoading: false,
+      });
+
+      renderProvider('prog-1');
+
+      expect(mockUseProgramDetails).toHaveBeenCalledWith('prog-1', [
+        { name: 'PROGRAM_COUNTRY' },
+      ]);
+      expect(screen.getByTestId('program-dump')).toHaveTextContent(
+        '"PROGRAM_COUNTRY":"UK"',
+      );
+    });
+
+    it('should expose a null program and not report loading without a programUuid', () => {
+      mockUseProgramDetails.mockReturnValue({
+        data: undefined,
+        isLoading: true,
+      });
+
+      renderProvider(undefined);
+
+      expect(screen.getByTestId('program-dump')).toHaveTextContent(
+        '{"program":null,"loading":false}',
+      );
+    });
   });
 
   describe('Rendering', () => {

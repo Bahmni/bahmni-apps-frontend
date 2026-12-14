@@ -42,6 +42,12 @@ jest.mock('@bahmni/widgets', () => ({
   })),
   usePatientUUID: jest.fn(() => 'patient-uuid'),
   useHasPrivilege: jest.fn(() => true),
+  useUserPrivilege: jest.fn(() => ({ userPrivileges: [{ name: 'x' }] })),
+}));
+
+const mockUsePrintOptions = jest.fn();
+jest.mock('../../../hooks/usePrintOptions', () => ({
+  usePrintOptions: (args: unknown) => mockUsePrintOptions(args),
 }));
 
 jest.mock('../../../hooks/usePatientVisit', () => ({
@@ -160,8 +166,27 @@ describe('PatientHeader Component', () => {
       ).toBeTruthy();
     });
 
+    it('passes the filtered options from usePrintOptions to the print button', () => {
+      const filtered = [{ templateId: 'A', translationKey: 'A' }];
+      mockUsePrintOptions.mockReturnValue({
+        printOptions: filtered,
+        isLoading: false,
+      });
+      renderComponent({ printOptions: [{ templateId: 'raw' }], patient: {} });
+      expect(mockUsePrintOptions).toHaveBeenCalledWith(
+        expect.objectContaining({ printOptions: [{ templateId: 'raw' }] }),
+      );
+      expect(mockDocumentPrintButton).toHaveBeenCalledWith(
+        expect.objectContaining({ printOptions: filtered }),
+      );
+    });
+
     it('shows a skeleton instead of the print button while print options load', () => {
-      renderComponent({ isPrintOptionsLoading: true });
+      mockUsePrintOptions.mockReturnValue({
+        printOptions: [],
+        isLoading: true,
+      });
+      renderComponent();
       expect(screen.getByTestId('print-options-skeleton')).toBeInTheDocument();
       expect(
         screen.queryByTestId('document-print-button-mock'),
@@ -171,6 +196,7 @@ describe('PatientHeader Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUsePrintOptions.mockReturnValue({ printOptions: [], isLoading: false });
     // Reset shared store so each test starts from a clean slate
     resetEncounterSession();
     mockedUseTranslation.mockReturnValue({ t: mockTranslate } as any);

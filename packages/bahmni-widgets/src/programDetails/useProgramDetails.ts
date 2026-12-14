@@ -8,9 +8,6 @@ import {
   extractProgramAttributeNames,
 } from './utils';
 
-export const programsQueryKeys = (programUUID: string) =>
-  ['programs', programUUID] as const;
-
 const fetchProgramDetails = async (
   programUUID: string,
   programAttributes: string[],
@@ -44,7 +41,7 @@ export const useProgramDetails = (
   );
 
   return useQuery({
-    queryKey: programsQueryKeys(programUUID!),
+    queryKey: ['programs', programUUID],
     queryFn: () =>
       fetchProgramDetails(
         programUUID!,

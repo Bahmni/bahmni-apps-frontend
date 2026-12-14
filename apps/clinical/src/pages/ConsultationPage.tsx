@@ -38,7 +38,6 @@ import DashboardContainer from '../components/dashboardContainer/DashboardContai
 import PatientHeader from '../components/patientHeader/PatientHeader';
 import PatientSearch from '../components/patientSearch/PatientSearch';
 import { BAHMNI_CLINICAL_PATH } from '../constants/app';
-import { usePrintOptions } from '../hooks/usePrintOptions';
 import { ClinicalAppProvider } from '../providers/ClinicalAppProvider';
 import { useClinicalConfig } from '../providers/clinicalConfig';
 import { useObservationFormsStore } from '../stores/observationFormsStore';
@@ -240,16 +239,6 @@ const ConsultationPage: React.FC = () => {
     };
   }, [dashboardConfig, userPrivileges]);
 
-  const { printOptions: filteredPrintOptions, isLoading: isPrintLoading } =
-    usePrintOptions({
-      printOptions: currentDashboard?.printOptions,
-      userPrivileges,
-      patient,
-      patientUUID,
-      programUUID: searchParams.get(PROGRAM_UUID_SEARCH_PARAMS_KEY),
-      programFields: clinicalConfig?.contextInformation?.program?.fields,
-    });
-
   const { pinnedSection, normalSections } = useMemo(() => {
     const sections = filteredDashboardConfig?.sections ?? [];
     return {
@@ -344,7 +333,12 @@ const ConsultationPage: React.FC = () => {
   };
 
   return (
-    <ClinicalAppProvider episodeUuids={episodeUuids} patientId={patientUUID}>
+    <ClinicalAppProvider
+      episodeUuids={episodeUuids}
+      patientId={patientUUID}
+      programUuid={searchParams.get(PROGRAM_UUID_SEARCH_PARAMS_KEY)}
+      programFields={clinicalConfig?.contextInformation?.program?.fields}
+    >
       {/* Rendered outside ActionAreaLayout: uses position:fixed to overlay the header area.
           Placed here (inside ClinicalAppProvider) so it has access to clinical context. */}
       <PatientSearch isOpen={isSearchOpen} onClose={handleSearchClose} />
@@ -400,8 +394,8 @@ const ConsultationPage: React.FC = () => {
                 >
                   <PatientHeader
                     isActionAreaVisible={isActionAreaVisible}
-                    printOptions={filteredPrintOptions}
-                    isPrintOptionsLoading={isPrintLoading}
+                    printOptions={currentDashboard?.printOptions}
+                    patient={patient}
                   />
                   {renderContextInformation()}
                   {pinnedSection && (
