@@ -1,4 +1,5 @@
 import type { ServiceRequest } from 'fhir/r4';
+import type { OrderAction } from '../orderActions/models';
 
 export interface ImagingStudy {
   id: string;
@@ -31,9 +32,4 @@ export interface RadiologyInvestigationViewModel {
   readonly serviceRequest?: ServiceRequest;
 }
 
-export interface RadiologyOrderAction {
-  label: string;
-  type: string;
-  encounterType: string;
-  requiredPrivilege?: string[];
-}
+export type RadiologyOrderAction = OrderAction;

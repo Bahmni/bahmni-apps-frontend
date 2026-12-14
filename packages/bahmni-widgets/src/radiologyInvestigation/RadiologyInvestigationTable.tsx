@@ -564,7 +564,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           <Actions
             actions={getRowActions(investigation, primaryInvestigation)}
             investigation={investigation}
-            patientUUID={patientUUID!}
             categoryName={categoryName}
           />
         );

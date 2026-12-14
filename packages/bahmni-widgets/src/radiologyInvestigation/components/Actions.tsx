@@ -1,23 +1,21 @@
 import { OverflowMenu, OverflowMenuItem } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import React from 'react';
+import { handleOrderAction } from '../../orderActions/actionHandlers';
 import type {
   RadiologyInvestigationViewModel,
   RadiologyOrderAction,
 } from '../models';
-import { handleRadiologyAction } from './actionHandlers';
 
 interface ActionsProps {
   actions: RadiologyOrderAction[];
   investigation: RadiologyInvestigationViewModel;
-  patientUUID: string;
   categoryName: string;
 }
 
 const Actions: React.FC<ActionsProps> = ({
   actions,
   investigation,
-  patientUUID,
   categoryName,
 }) => {
   const { t } = useTranslation();
@@ -40,10 +38,11 @@ const Actions: React.FC<ActionsProps> = ({
           itemText={t(action.label)}
           isDelete={false}
           onClick={() =>
-            handleRadiologyAction(action, investigation, {
-              patientUUID,
+            handleOrderAction(
+              action,
+              investigation.serviceRequest,
               categoryName,
-            })
+            )
           }
         />
       ))}

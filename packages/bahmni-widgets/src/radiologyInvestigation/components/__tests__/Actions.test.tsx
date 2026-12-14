@@ -2,17 +2,23 @@ import { useTranslation } from '@bahmni/services';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { handleOrderAction } from '../../../orderActions/actionHandlers';
 import type {
   RadiologyInvestigationViewModel,
   RadiologyOrderAction,
 } from '../../models';
-import { handleRadiologyAction } from '../actionHandlers';
 import Actions from '../Actions';
 
 jest.mock('@bahmni/services', () => ({ useTranslation: jest.fn() }));
-jest.mock('../actionHandlers', () => ({ handleRadiologyAction: jest.fn() }));
+jest.mock('../../../orderActions/actionHandlers', () => ({
+  handleOrderAction: jest.fn(),
+}));
 
-const investigation = { id: 'order-1' } as RadiologyInvestigationViewModel;
+const serviceRequest = { resourceType: 'ServiceRequest', id: 'order-1' };
+const investigation = {
+  id: 'order-1',
+  serviceRequest,
+} as RadiologyInvestigationViewModel;
 const cancelAction: RadiologyOrderAction = {
   label: 'CANCEL_ACTION_LABEL',
   type: 'cancel',
@@ -24,7 +30,6 @@ const renderActions = (actions: RadiologyOrderAction[]) =>
     <Actions
       actions={actions}
       investigation={investigation}
-      patientUUID="patient-1"
       categoryName="Radiology order"
     />,
   );
@@ -55,10 +60,10 @@ describe('Actions', () => {
     await userEvent.click(screen.getByTestId('order-1-actions-menu'));
     await userEvent.click(await screen.findByTestId('order-1-action-cancel'));
 
-    expect(handleRadiologyAction).toHaveBeenCalledWith(
+    expect(handleOrderAction).toHaveBeenCalledWith(
       cancelAction,
-      investigation,
-      { patientUUID: 'patient-1', categoryName: 'Radiology order' },
+      serviceRequest,
+      'Radiology order',
     );
   });
 });
