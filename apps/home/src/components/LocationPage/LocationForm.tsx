@@ -49,7 +49,9 @@ export const LocationForm: React.FC<LocationFormProps> = ({
   return (
     <div className={styles.form} data-testid="location-form">
       <h1 className={styles.title}>
-        {t('HOME_LOCATION_TITLE', { name: userName })}
+        {userName
+          ? t('HOME_LOCATION_TITLE', { name: userName })
+          : t('HOME_LOCATION_TITLE_GENERIC')}
       </h1>
       <p className={styles.subtitle}>{t('HOME_LOCATION_SUBTITLE')}</p>
 
@@ -106,11 +108,13 @@ export const LocationForm: React.FC<LocationFormProps> = ({
                 onSelectLocation(selectedItem);
               }
             }}
-            disabled={isEmpty}
+            disabled={isEmpty || isSelecting}
             helperText={
               isEmpty
                 ? t('HOME_LOCATION_EMPTY')
-                : t('HOME_LOCATION_HELPER_TEXT')
+                : selectedLocation === null
+                  ? t('HOME_LOCATION_SELECT_HINT')
+                  : undefined
             }
             size="lg"
             data-testid="location-dropdown"

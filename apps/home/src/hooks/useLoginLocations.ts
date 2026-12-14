@@ -18,13 +18,14 @@ const sortByDisplay = (locations: UserLocation[]): UserLocation[] =>
  * failed provider lookup falls back to the full list rather than blocking
  * location selection.
  */
-export const useLoginLocations = () =>
+export const useLoginLocations = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: ['location', 'loginLocations'],
+    enabled: options?.enabled,
     queryFn: async (): Promise<UserLocation[]> => {
       const [allLocations, user] = await Promise.all([
         getAvailableLocations(),
-        getCurrentUser(),
+        getCurrentUser().catch(() => null),
       ]);
 
       if (!user?.uuid) {

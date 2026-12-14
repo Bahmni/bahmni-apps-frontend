@@ -93,23 +93,30 @@ export const login = async ({
   return session;
 };
 
+// Shared by isSessionAuthenticated and getSessionLocationState, which both
+// otherwise issued the same GET /session back-to-back on the login→location
+// transition. Never throws: any failure, or no session at all, is reported as
+// `authenticated: false` so both callers can treat it as "not logged in".
+const fetchSession = async (): Promise<LoginSessionResponse | null> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
+    return session?.authenticated === true ? session : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Whether the browser already holds an authenticated OpenMRS session, so the
  * login page can skip itself. Never throws: any failure counts as "not logged
  * in", and the request opts out of the 401 redirect because it runs on the
  * login page itself.
  */
-export const isSessionAuthenticated = async (): Promise<boolean> => {
-  try {
-    const session = await get<LoginSessionResponse>(SESSION_URL, {
-      skipAuthRedirect: true,
-      timeout: SESSION_REQUEST_TIMEOUT_MS,
-    });
-    return session?.authenticated === true;
-  } catch {
-    return false;
-  }
-};
+export const isSessionAuthenticated = async (): Promise<boolean> =>
+  (await fetchSession()) !== null;
 
 /**
  * Whether the browser already holds an authenticated session, and whether that
@@ -122,21 +129,14 @@ export const isSessionAuthenticated = async (): Promise<boolean> => {
  */
 export const getSessionLocationState =
   async (): Promise<SessionLocationState> => {
-    try {
-      const session = await get<LoginSessionResponse>(SESSION_URL, {
-        skipAuthRedirect: true,
-        timeout: SESSION_REQUEST_TIMEOUT_MS,
-      });
-      if (session?.authenticated !== true) {
-        return { authenticated: false, hasLocation: false };
-      }
-      return {
-        authenticated: true,
-        hasLocation: Boolean(session.sessionLocation?.uuid),
-      };
-    } catch {
+    const session = await fetchSession();
+    if (!session) {
       return { authenticated: false, hasLocation: false };
     }
+    return {
+      authenticated: true,
+      hasLocation: Boolean(session.sessionLocation?.uuid),
+    };
   };
 
 /**

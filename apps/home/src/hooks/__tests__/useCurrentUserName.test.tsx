@@ -30,10 +30,15 @@ describe('useCurrentUserName', () => {
 
     const { result } = renderHook(() => useCurrentUserName(), { wrapper });
 
-    await waitFor(() => expect(result.current.data).toBe('Clark Kent'));
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        displayName: 'Clark Kent',
+        username: 'superman',
+      }),
+    );
   });
 
-  it('falls back to the username when there is no person display name', async () => {
+  it('falls back to the username for the display name when there is no person display name', async () => {
     (getCurrentUser as jest.Mock).mockResolvedValue({
       username: 'superman',
       display: 'superman',
@@ -41,24 +46,29 @@ describe('useCurrentUserName', () => {
 
     const { result } = renderHook(() => useCurrentUserName(), { wrapper });
 
-    await waitFor(() => expect(result.current.data).toBe('superman'));
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        displayName: 'superman',
+        username: 'superman',
+      }),
+    );
   });
 
-  it('resolves to an empty name rather than rejecting when the lookup fails', async () => {
+  it('resolves to empty strings rather than rejecting when the lookup fails', async () => {
     (getCurrentUser as jest.Mock).mockRejectedValue(new Error('boom'));
 
     const { result } = renderHook(() => useCurrentUserName(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBe('');
+    expect(result.current.data).toEqual({ displayName: '', username: '' });
   });
 
-  it('resolves to an empty name when there is no current user', async () => {
+  it('resolves to empty strings when there is no current user', async () => {
     (getCurrentUser as jest.Mock).mockResolvedValue(null);
 
     const { result } = renderHook(() => useCurrentUserName(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBe('');
+    expect(result.current.data).toEqual({ displayName: '', username: '' });
   });
 });

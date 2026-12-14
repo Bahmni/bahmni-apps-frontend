@@ -39,18 +39,28 @@ export const LocationPage: React.FC = () => {
     gcTime: 0,
   });
   const { data: branding } = useLoginBranding();
-  const { data: userName = '' } = useCurrentUserName();
+  // Only fetched once the gate confirms the visitor belongs on this page, so
+  // an expired session doesn't race the gate's own redirect with requests
+  // that would otherwise trigger the global 401 handler's redirect to the
+  // legacy login page.
+  const isLocationPageActive =
+    gate?.authenticated === true && !gate.hasLocation;
+  const { data: currentUser } = useCurrentUserName({
+    enabled: isLocationPageActive,
+  });
+  const userName = currentUser?.displayName ?? '';
   const {
     data: locations = [],
     isLoading: isLoadingLocations,
     isError: isLocationsError,
     refetch: refetchLocations,
-  } = useLoginLocations();
+  } = useLoginLocations({ enabled: isLocationPageActive });
   const {
     selectLocation,
     isSelecting,
     isError: isSelectError,
-  } = useSelectLocation(userName);
+    resetError,
+  } = useSelectLocation(currentUser?.username ?? '');
 
   useEffect(() => {
     if (!gate) {
@@ -76,6 +86,11 @@ export const LocationPage: React.FC = () => {
     }
   };
 
+  const handleSelectLocation = (newLocation: UserLocation) => {
+    resetError();
+    setSelectedLocation(newLocation);
+  };
+
   return (
     <div className={styles.page}>
       <LoginHeader logoUrl={branding?.logo} />
@@ -94,7 +109,7 @@ export const LocationPage: React.FC = () => {
                 isLocationsError={isLocationsError}
                 onRetryLocations={() => refetchLocations()}
                 selectedLocation={selectedLocation}
-                onSelectLocation={setSelectedLocation}
+                onSelectLocation={handleSelectLocation}
                 onContinue={handleContinue}
                 isSelecting={isSelecting}
                 isSelectError={isSelectError}

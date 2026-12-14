@@ -1,12 +1,13 @@
 import {
+  AUDIT_LOG_EVENT_DETAILS,
   BAHMNI_USER_LOCATION_COOKIE,
   dispatchAuditEvent,
   getCurrentUser,
   HOME_ROUTE_PATH,
-  MODULE_LABELS,
   saveUserLocation,
   setCookie,
   updateSessionLocation,
+  type AuditEventType,
   type UserLocation,
 } from '@bahmni/services';
 import { useMutation } from '@tanstack/react-query';
@@ -24,19 +25,25 @@ import { useNavigate } from 'react-router';
  *    must never block or fail the flow either.
  * Only a failed step 1 is treated as a failure overall.
  */
-export const useSelectLocation = (userName: string) => {
+export const useSelectLocation = (username: string) => {
   const navigate = useNavigate();
 
   const mutation = useMutation({
     mutationFn: async (location: UserLocation): Promise<void> => {
       await updateSessionLocation(location.uuid);
 
-      setCookie(
-        BAHMNI_USER_LOCATION_COOKIE,
-        encodeURIComponent(
-          JSON.stringify({ name: location.name, uuid: location.uuid }),
-        ),
-      );
+      try {
+        setCookie(
+          BAHMNI_USER_LOCATION_COOKIE,
+          encodeURIComponent(
+            JSON.stringify({ name: location.name, uuid: location.uuid }),
+          ),
+        );
+      } catch {
+        // Setting the cookie is best-effort (e.g. restrictive cookie
+        // contexts) and must not block the flow once the session update
+        // itself has already succeeded.
+      }
 
       const user = await getCurrentUser().catch(() => null);
       if (user?.uuid) {
@@ -49,8 +56,9 @@ export const useSelectLocation = (userName: string) => {
 
       try {
         dispatchAuditEvent({
-          eventType: 'USER_LOGIN_LOCATION_SUCCESS',
-          module: MODULE_LABELS.LOGIN,
+          eventType: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_SUCCESS
+            .eventType as AuditEventType,
+          module: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_SUCCESS.module,
         });
       } catch {
         // Auditing must never block or fail the selection.
@@ -60,9 +68,10 @@ export const useSelectLocation = (userName: string) => {
     onError: () => {
       try {
         dispatchAuditEvent({
-          eventType: 'USER_LOGIN_LOCATION_FAILED',
-          messageParams: { userName },
-          module: MODULE_LABELS.LOGIN,
+          eventType: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_FAILED
+            .eventType as AuditEventType,
+          messageParams: { userName: username },
+          module: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_FAILED.module,
         });
       } catch {
         // Auditing must never block or fail the selection.
@@ -78,5 +87,6 @@ export const useSelectLocation = (userName: string) => {
     },
     isSelecting: mutation.isPending,
     isError: mutation.isError,
+    resetError: mutation.reset,
   };
 };

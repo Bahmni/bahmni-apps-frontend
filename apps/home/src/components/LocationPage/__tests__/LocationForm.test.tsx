@@ -39,6 +39,14 @@ describe('LocationForm', () => {
     ).toBeInTheDocument();
   });
 
+  it('falls back to a name-less greeting when the user name is not resolved', () => {
+    render(<LocationForm {...defaultProps} userName="" />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Welcome',
+    );
+  });
+
   describe('loading locations', () => {
     it('shows a status spinner instead of the dropdown, and keeps Continue disabled', () => {
       render(<LocationForm {...defaultProps} isLoadingLocations />);
@@ -138,6 +146,16 @@ describe('LocationForm', () => {
       ).not.toBeDisabled();
     });
 
+    it('hides the selection hint once a location has been chosen', () => {
+      render(
+        <LocationForm {...defaultProps} selectedLocation={LOCATIONS[1]} />,
+      );
+
+      expect(
+        screen.queryByText('Please select a location to continue'),
+      ).toBeNull();
+    });
+
     it('calls onContinue when Continue is clicked with a location selected', async () => {
       const user = userEvent.setup();
       const onContinue = jest.fn();
@@ -155,7 +173,7 @@ describe('LocationForm', () => {
   });
 
   describe('selecting a location', () => {
-    it('disables Continue while the selection is being saved', () => {
+    it('disables Continue and the dropdown while the selection is being saved', () => {
       render(
         <LocationForm
           {...defaultProps}
@@ -165,6 +183,7 @@ describe('LocationForm', () => {
       );
 
       expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+      expect(screen.getByRole('combobox', { name: 'Location' })).toBeDisabled();
     });
 
     it('shows an actionable error and keeps the selection when saving fails', () => {

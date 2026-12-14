@@ -1,8 +1,8 @@
 import {
+  AUDIT_LOG_EVENT_DETAILS,
   dispatchAuditEvent,
   getCurrentUser,
   HOME_ROUTE_PATH,
-  MODULE_LABELS,
   saveUserLocation,
   setCookie,
   updateSessionLocation,
@@ -76,6 +76,24 @@ describe('useSelectLocation', () => {
     );
   });
 
+  it('sets the cookie best-effort and still navigates when it throws', async () => {
+    (setCookie as jest.Mock).mockImplementation(() => {
+      throw new Error('cookies disabled');
+    });
+    const { result } = renderHook(() => useSelectLocation('superman'), {
+      wrapper,
+    });
+
+    act(() => result.current.selectLocation(location));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(HOME_ROUTE_PATH, {
+        replace: true,
+      }),
+    );
+    expect(result.current.isError).toBe(false);
+  });
+
   it('saves the user preference best-effort and still navigates when it fails', async () => {
     (saveUserLocation as jest.Mock).mockRejectedValue(new Error('boom'));
     const { result } = renderHook(() => useSelectLocation('superman'), {
@@ -105,8 +123,8 @@ describe('useSelectLocation', () => {
       }),
     );
     expect(dispatchAuditEvent).toHaveBeenCalledWith({
-      eventType: 'USER_LOGIN_LOCATION_SUCCESS',
-      module: MODULE_LABELS.LOGIN,
+      eventType: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_SUCCESS.eventType,
+      module: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_SUCCESS.module,
     });
   });
 
@@ -137,9 +155,9 @@ describe('useSelectLocation', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(dispatchAuditEvent).toHaveBeenCalledWith({
-      eventType: 'USER_LOGIN_LOCATION_FAILED',
+      eventType: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_FAILED.eventType,
       messageParams: { userName: 'superman' },
-      module: MODULE_LABELS.LOGIN,
+      module: AUDIT_LOG_EVENT_DETAILS.USER_LOGIN_LOCATION_FAILED.module,
     });
   });
 
