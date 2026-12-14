@@ -476,6 +476,94 @@ describe('TaskActions', () => {
     });
   });
 
+  describe('readOnly', () => {
+    const readyTask = { ...mockTaskViewModelWithInput, status: 'ready' };
+
+    it('should disable the LAUNCH_FORM button even when the task is ready', async () => {
+      render(
+        <TaskActions task={readyTask} taskConfig={mockTaskConfig} readOnly />,
+        { wrapper: createWrapper() },
+      );
+
+      const button = await screen.findByRole('button', { name: 'Fill Form' });
+      expect(button).toBeDisabled();
+    });
+
+    it('should disable the EDIT_FORM button even when the task is completed', async () => {
+      render(
+        <TaskActions
+          task={mockTaskViewModelCompleted}
+          taskConfig={mockTaskConfigWithEditForm}
+          readOnly
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      const button = await screen.findByRole('button', { name: 'Edit Form' });
+      expect(button).toBeDisabled();
+    });
+
+    it('should not start a consultation when a disabled action is clicked', async () => {
+      const user = userEvent.setup();
+      render(
+        <TaskActions task={readyTask} taskConfig={mockTaskConfig} readOnly />,
+        { wrapper: createWrapper() },
+      );
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Fill Form' }),
+      );
+
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'startConsultation' }),
+      );
+    });
+
+    it('should disable every item of the overflow menu', async () => {
+      const user = userEvent.setup();
+      const configWithMultipleActions = [
+        {
+          taskCode: readyTask.code,
+          actions: [
+            mockLaunchFormAction,
+            { ...mockLaunchFormAction, label: 'Second Action' },
+          ],
+        },
+      ];
+      render(
+        <TaskActions
+          task={readyTask}
+          taskConfig={configWithMultipleActions}
+          readOnly
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      await user.click(
+        await screen.findByTestId(`task-actions-menu-${readyTask.id}`),
+      );
+
+      // Carbon positions the menu with visibility:hidden in jsdom, so look past accessibility filtering.
+      const items = await screen.findAllByRole('menuitem', { hidden: true });
+      expect(items).toHaveLength(2);
+      items.forEach((item) => expect(item).toBeDisabled());
+    });
+
+    it('should keep the actions enabled when readOnly is false', async () => {
+      render(
+        <TaskActions
+          task={readyTask}
+          taskConfig={mockTaskConfig}
+          readOnly={false}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      const button = await screen.findByRole('button', { name: 'Fill Form' });
+      expect(button).not.toBeDisabled();
+    });
+  });
+
   describe('EDIT_FORM action', () => {
     it('should render edit button only for completed tasks', async () => {
       render(
