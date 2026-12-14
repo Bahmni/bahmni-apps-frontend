@@ -4,11 +4,7 @@ import {
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
-import {
-  CancellationDetails,
-  RadiologyInvestigationViewModel,
-  ImagingStudy,
-} from './models';
+import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
 
 /**
  * Priority order for radiology investigation priorities (case insensitive)
@@ -54,30 +50,6 @@ export const filterRadiologyInvestionsReplacementEntries = (
   return investigations.filter(
     (investigation) => !investigation.replaces?.length,
   );
-};
-
-/**
- * Reads the cancellation details from the record that cancelled an order (the ServiceRequest that
- * replaces it): the reason (reasonCode), the note, who cancelled it (requester) and when (authoredOn).
- * @param record - The cancellation ServiceRequest
- * @returns The details, or undefined when the record carries none
- */
-export const toCancellationDetails = (
-  record?: ServiceRequest,
-): CancellationDetails | undefined => {
-  if (!record) return undefined;
-  const reasonCode = record.reasonCode?.[0];
-  const reason = reasonCode?.text ?? reasonCode?.coding?.[0]?.display;
-  const note = record.note?.[0]?.text;
-  const cancelledBy = record.requester?.display;
-  const cancelledOn = record.authoredOn;
-  if (!reason && !note && !cancelledBy && !cancelledOn) return undefined;
-  return {
-    ...(reason && { reason }),
-    ...(note && { note }),
-    ...(cancelledBy && { cancelledBy }),
-    ...(cancelledOn && { cancelledOn }),
-  };
 };
 
 const extractServiceRequests = (

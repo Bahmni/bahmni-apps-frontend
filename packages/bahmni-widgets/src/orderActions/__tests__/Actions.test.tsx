@@ -1,35 +1,30 @@
 import { useTranslation } from '@bahmni/services';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
-import { handleOrderAction } from '../../../orderActions/actionHandlers';
-import type {
-  RadiologyInvestigationViewModel,
-  RadiologyOrderAction,
-} from '../../models';
+import type { ServiceRequest } from 'fhir/r4';
+import { handleOrderAction } from '../actionHandlers';
 import Actions from '../Actions';
+import type { OrderAction } from '../models';
 
 jest.mock('@bahmni/services', () => ({ useTranslation: jest.fn() }));
-jest.mock('../../../orderActions/actionHandlers', () => ({
-  handleOrderAction: jest.fn(),
-}));
+jest.mock('../actionHandlers', () => ({ handleOrderAction: jest.fn() }));
 
-const serviceRequest = { resourceType: 'ServiceRequest', id: 'order-1' };
-const investigation = {
+const serviceRequest = {
+  resourceType: 'ServiceRequest',
   id: 'order-1',
-  serviceRequest,
-} as RadiologyInvestigationViewModel;
-const cancelAction: RadiologyOrderAction = {
+} as ServiceRequest;
+const cancelAction: OrderAction = {
   label: 'CANCEL_ACTION_LABEL',
   type: 'cancel',
   encounterType: 'Consultation',
 };
 
-const renderActions = (actions: RadiologyOrderAction[]) =>
+const renderActions = (actions: OrderAction[]) =>
   render(
     <Actions
       actions={actions}
-      investigation={investigation}
+      orderId="order-1"
+      serviceRequest={serviceRequest}
       categoryName="Radiology order"
     />,
   );

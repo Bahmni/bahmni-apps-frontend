@@ -7,27 +7,24 @@ import {
   SortableDataTable,
   StatusTag,
   Tag,
-  TooltipIcon,
 } from '@bahmni/design-system';
 import {
   AUDIT_LOG_EVENT_DETAILS,
   AuditEventType,
   dispatchAuditEvent,
   formatDateTime,
-  getCancellationRecord,
   getCategoryUuidFromOrderTypes,
   getDiagnosticReports,
   getFormattedError,
   getPatientRadiologyInvestigationBundleWithImagingStudy,
   groupByDate,
-  hasPrivilege,
   shouldEnableEncounterFilter,
   useSubscribeConsultationSaved,
   useTranslation,
 } from '@bahmni/services';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -35,20 +32,20 @@ import {
 import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
+import {
+  Actions,
+  useCancellationDetails,
+  useOrderActions,
+} from '../orderActions';
+import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
-import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
-import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
-import {
-  CancellationDetails,
-  RadiologyInvestigationViewModel,
-  RadiologyOrderAction,
-} from './models';
+import { RadiologyInvestigationViewModel } from './models';
 import { QualityAssessment } from './QualityAssessment';
 import styles from './styles/RadiologyInvestigationTable.module.scss';
 import {
@@ -57,7 +54,6 @@ import {
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
   sortRadiologyInvestigationsByPriority,
-  toCancellationDetails,
 } from './utils';
 
 export const radiologyInvestigationQueryKeys = (patientUUID: string) =>
@@ -100,16 +96,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   const pacsViewerUrl = config?.pacsViewerUrl as string;
   const groupLinkedOrders = config?.groupLinkedOrders as boolean;
   const showInlineReport = config?.showInlineReport as boolean;
-  const userPrivileges = useContext(UserPrivilegeContext)?.userPrivileges;
-  const configActions = config?.actions as RadiologyOrderAction[] | undefined;
-  const permittedActions = useMemo(
-    () =>
-      (configActions ?? []).filter((action) =>
-        hasPrivilege(userPrivileges ?? null, action.requiredPrivilege),
-      ),
-    [configActions, userPrivileges],
-  );
-  const hasActions = permittedActions.length > 0;
+  const { permittedActions, hasActions } = useOrderActions(config);
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
     new Set([0]),
   );
@@ -258,21 +245,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         .map((investigation) => investigation.id),
     [data],
   );
-  const cancellationQueries = useQueries({
-    queries: cancelledOrderIds.map((orderId) => ({
-      queryKey: ['cancellationRecord', orderId],
-      queryFn: () => getCancellationRecord(orderId),
-      staleTime: Infinity,
-    })),
-  });
-  const cancellationDetailsByOrderId = useMemo(() => {
-    const details = new Map<string, CancellationDetails>();
-    cancelledOrderIds.forEach((orderId, index) => {
-      const found = toCancellationDetails(cancellationQueries[index]?.data);
-      if (found) details.set(orderId, found);
-    });
-    return details;
-  }, [cancelledOrderIds, cancellationQueries]);
+  const cancellationDetailsByOrderId =
+    useCancellationDetails(cancelledOrderIds);
 
   // Fetch reports independent of the other accordion
   const diagnosticReportQueries = useQueries({
@@ -443,56 +417,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
-  const renderCancellationTooltip = (
-    investigation: RadiologyInvestigationViewModel,
-  ) => {
-    const cancellation = cancellationDetailsByOrderId.get(investigation.id);
-    if (investigation.status !== 'revoked' || !cancellation) return null;
-
-    const cancelledOn =
-      cancellation.cancelledOn &&
-      formatDateTime(cancellation.cancelledOn, t).formattedResult;
-    const cancelledOnBy = [
-      cancelledOn,
-      cancellation.cancelledBy &&
-        `${t('RADIOLOGY_CANCELLED_BY')} ${cancellation.cancelledBy}`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const orderNote =
-      investigation.note !== cancellation.note ? investigation.note : undefined;
-    const reasonAndNote = [cancellation.reason, cancellation.note].filter(
-      Boolean,
-    );
-    if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
-
-    return (
-      <TooltipIcon
-        iconName="fa-file-lines"
-        content={
-          <span
-            className={styles.cancellationDetails}
-            data-testid={`${investigation.id}-cancellation-details`}
-          >
-            {orderNote && (
-              <span className={styles.cancellationOrderNote}>{orderNote}</span>
-            )}
-            <span>{t('RADIOLOGY_CANCELLATION_NOTE')}</span>
-            {reasonAndNote.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {cancelledOnBy && (
-              <span className={styles.cancellationFooter}>{cancelledOnBy}</span>
-            )}
-          </span>
-        }
-        ariaLabel={t('RADIOLOGY_CANCELLATION_NOTE')}
-        testId={`${investigation.id}-cancellation-tooltip`}
-      />
-    );
-  };
-
   const renderStatusCell = (investigation: RadiologyInvestigationViewModel) => (
     <StatusTag
       label={t(
@@ -517,14 +441,14 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              {renderCancellationTooltip(investigation) ??
-                (investigation.note && (
-                  <TooltipIcon
-                    iconName="fa-file-lines"
-                    content={investigation.note}
-                    ariaLabel={investigation.note}
-                  />
-                ))}
+              <OrderNoteTooltip
+                orderId={investigation.id}
+                status={investigation.status}
+                note={investigation.note}
+                cancellation={cancellationDetailsByOrderId.get(
+                  investigation.id,
+                )}
+              />
             </p>
             {investigation.priority === 'stat' && (
               <Tag
@@ -563,7 +487,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         return (
           <Actions
             actions={getRowActions(investigation, primaryInvestigation)}
-            investigation={investigation}
+            orderId={investigation.id}
+            serviceRequest={investigation.serviceRequest}
             categoryName={categoryName}
           />
         );

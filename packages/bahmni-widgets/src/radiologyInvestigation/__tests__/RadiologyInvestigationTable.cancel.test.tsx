@@ -285,10 +285,10 @@ describe('RadiologyInvestigationTable cancel action', () => {
       screen.getByTestId('order-1-cancellation-details').children,
     ).map((line) => line.textContent);
     expect(lines).toEqual([
-      'RADIOLOGY_CANCELLATION_NOTE',
+      'ORDER_CANCELLATION_NOTE',
       'Duplicate order',
       'ordered twice',
-      expect.stringMatching(/RADIOLOGY_CANCELLED_BY Sarah Johnson$/),
+      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
     ]);
     expect(lines[3]).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
   });
@@ -314,10 +314,10 @@ describe('RadiologyInvestigationTable cancel action', () => {
     ).map((line) => line.textContent);
     expect(lines).toEqual([
       'please prepare patient',
-      'RADIOLOGY_CANCELLATION_NOTE',
+      'ORDER_CANCELLATION_NOTE',
       'Duplicate order',
       'ordered twice',
-      expect.stringMatching(/RADIOLOGY_CANCELLED_BY Sarah Johnson$/),
+      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
     ]);
   });
 
@@ -341,7 +341,7 @@ describe('RadiologyInvestigationTable cancel action', () => {
       (await screen.findByTestId('order-1-cancellation-details')).children,
     ).map((line) => line.textContent);
     expect(lines.filter((line) => line === 'ordered twice')).toHaveLength(1);
-    expect(lines[0]).toBe('RADIOLOGY_CANCELLATION_NOTE');
+    expect(lines[0]).toBe('ORDER_CANCELLATION_NOTE');
   });
 
   it('sits beside the test name and leaves the status as a plain tag', async () => {
@@ -373,7 +373,7 @@ describe('RadiologyInvestigationTable cancel action', () => {
       (await screen.findByTestId('order-1-cancellation-details')).children,
     ).map((line) => line.textContent);
     expect(lines.slice(0, 2)).toEqual([
-      'RADIOLOGY_CANCELLATION_NOTE',
+      'ORDER_CANCELLATION_NOTE',
       'Duplicate order',
     ]);
     expect(lines).not.toContain('ordered twice');

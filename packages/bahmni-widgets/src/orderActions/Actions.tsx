@@ -1,21 +1,21 @@
 import { OverflowMenu, OverflowMenuItem } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
+import type { ServiceRequest } from 'fhir/r4';
 import React from 'react';
-import { handleOrderAction } from '../../orderActions/actionHandlers';
-import type {
-  RadiologyInvestigationViewModel,
-  RadiologyOrderAction,
-} from '../models';
+import { handleOrderAction } from './actionHandlers';
+import type { OrderAction } from './models';
 
 interface ActionsProps {
-  actions: RadiologyOrderAction[];
-  investigation: RadiologyInvestigationViewModel;
+  actions: OrderAction[];
+  orderId: string;
+  serviceRequest?: ServiceRequest;
   categoryName: string;
 }
 
 const Actions: React.FC<ActionsProps> = ({
   actions,
-  investigation,
+  orderId,
+  serviceRequest,
   categoryName,
 }) => {
   const { t } = useTranslation();
@@ -24,25 +24,21 @@ const Actions: React.FC<ActionsProps> = ({
 
   return (
     <OverflowMenu
-      id={`${investigation.id}-actions-menu`}
-      testId={`${investigation.id}-actions-menu`}
-      aria-label={t('RADIOLOGY_ACTIONS_MENU_LABEL')}
+      id={`${orderId}-actions-menu`}
+      testId={`${orderId}-actions-menu`}
+      aria-label={t('ORDER_ACTIONS_MENU_LABEL')}
       flipped
       size="sm"
     >
       {actions.map((action) => (
         <OverflowMenuItem
-          id={`${investigation.id}-action-${action.type}`}
-          testId={`${investigation.id}-action-${action.type}`}
+          id={`${orderId}-action-${action.type}`}
+          testId={`${orderId}-action-${action.type}`}
           key={action.type}
           itemText={t(action.label)}
           isDelete={false}
           onClick={() =>
-            handleOrderAction(
-              action,
-              investigation.serviceRequest,
-              categoryName,
-            )
+            handleOrderAction(action, serviceRequest, categoryName)
           }
         />
       ))}
