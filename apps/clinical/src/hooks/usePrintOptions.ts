@@ -1,11 +1,12 @@
-import { hasPrivilege } from '@bahmni/services';
+import { hasPrivilege, useTranslation } from '@bahmni/services';
 import {
+  useNotification,
   useProgramDetails,
   type PrintOption,
   type ProgramField,
 } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { filterPrintOptionsByCondition } from '../utils/printOptionConditions';
 
 interface UsePrintOptionsParams {
@@ -43,12 +44,16 @@ export const usePrintOptions = ({
     dataUpdatedAt,
   } = useProgramDetails(programUUID, programFields, needsProgram);
 
+  const { t } = useTranslation();
+  const { addNotification } = useNotification();
+  const notifiedRef = useRef(new Set<string>());
+
   const conditionKey = privilegedOptions
     .map((o) => `${o.templateId}:${o.condition ?? ''}`)
     .join('|');
   const isReady = needsEvaluation ? !!patient && !isProgramLoading : true;
 
-  const { data: evaluated, isLoading: isEvaluating } = useQuery({
+  const { data: result, isLoading: isEvaluating } = useQuery({
     queryKey: [
       'printOptions',
       conditionKey,
@@ -64,11 +69,28 @@ export const usePrintOptions = ({
     enabled: needsEvaluation && isReady,
   });
 
+  useEffect(() => {
+    const invalid = result?.invalid ?? [];
+    invalid.forEach((templateId) => {
+      const condition = privilegedOptions.find(
+        (o) => o.templateId === templateId,
+      )?.condition;
+      const key = `${templateId}:${condition}`;
+      if (notifiedRef.current.has(key)) return;
+      notifiedRef.current.add(key);
+      addNotification({
+        type: 'error',
+        title: t('PRINT_OPTION_INVALID_CONDITION_TITLE'),
+        message: t('PRINT_OPTION_INVALID_CONDITION_MESSAGE', { templateId }),
+      });
+    });
+  }, [result, privilegedOptions, addNotification, t]);
+
   if (!needsEvaluation) {
     return { printOptions: privilegedOptions, isLoading: false };
   }
   return {
-    printOptions: evaluated ?? [],
+    printOptions: result?.options ?? [],
     isLoading: !isReady || isEvaluating,
   };
 };

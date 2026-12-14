@@ -4,11 +4,14 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { usePrintOptions } from '../usePrintOptions';
 
+const mockAddNotification = jest.fn();
 jest.mock('@bahmni/widgets', () => ({
   useProgramDetails: jest.fn(),
+  useNotification: () => ({ addNotification: mockAddNotification }),
 }));
 jest.mock('@bahmni/services', () => ({
   hasPrivilege: jest.fn(() => true),
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 const mockUseProgramDetails = useProgramDetails as jest.Mock;
@@ -37,6 +40,7 @@ const base = {
 
 describe('usePrintOptions', () => {
   beforeEach(() => {
+    mockAddNotification.mockClear();
     mockUseProgramDetails.mockReturnValue({
       data: { attributes: { PROGRAM_COUNTRY: 'UK' } },
       isLoading: false,
@@ -81,5 +85,28 @@ describe('usePrintOptions', () => {
       base.programFields,
       true,
     );
+  });
+
+  it('shows an error notification once for an invalid condition and hides that option', async () => {
+    const options = [opt('BAD', '(('), opt('OK')];
+    const { result, rerender } = renderHook(
+      () => usePrintOptions({ ...base, printOptions: options }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.printOptions.map((o) => o.templateId)).toEqual([
+      'OK',
+    ]);
+    await waitFor(() => expect(mockAddNotification).toHaveBeenCalledTimes(1));
+    expect(mockAddNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'error',
+        title: 'PRINT_OPTION_INVALID_CONDITION_TITLE',
+      }),
+    );
+
+    rerender();
+    expect(mockAddNotification).toHaveBeenCalledTimes(1);
   });
 });

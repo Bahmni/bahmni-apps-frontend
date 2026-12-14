@@ -12,24 +12,25 @@ const getCompiled = (condition: string) => {
   return compiled;
 };
 
+export interface PrintOptionFilterResult {
+  options: PrintOption[];
+  invalid: string[];
+}
 export const filterPrintOptionsByCondition = async (
   options: PrintOption[],
   context: Record<string, unknown>,
-): Promise<PrintOption[]> => {
+): Promise<PrintOptionFilterResult> => {
+  const invalid: string[] = [];
   const results = await Promise.all(
     options.map(async (option) => {
       if (!option.condition?.trim()) return true;
       try {
         return Boolean(await getCompiled(option.condition).evaluate(context));
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error(
-          `Invalid print option condition for "${option.templateId}":`,
-          error,
-        );
+      } catch {
+        invalid.push(option.templateId);
         return false;
       }
     }),
   );
-  return options.filter((_, index) => results[index]);
+  return { options: options.filter((_, i) => results[i]), invalid };
 };
