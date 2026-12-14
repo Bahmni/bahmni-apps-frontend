@@ -19,6 +19,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo } from 'react';
 
+import { CancellationInfo } from '../cancellationInfo';
+import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
@@ -99,13 +101,13 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     refetch,
   } = useQuery({
     queryKey: genericServiceRequestQueryKeys(
-      categoryUuid,
+      categoryUuid!,
       patientUUID!,
       encounterUuids,
     ),
     enabled: !!patientUUID && !!categoryUuid,
     queryFn: () =>
-      fetchServiceRequests(categoryUuid, patientUUID!, encounterUuids),
+      fetchServiceRequests(categoryUuid!, patientUUID!, encounterUuids),
   });
 
   useSubscribeConsultationSaved(
@@ -147,7 +149,8 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     t,
   ]);
 
-  const serviceRequests = data ?? [];
+  const serviceRequests = useMemo(() => data ?? [], [data]);
+  const cancellationDetailsByOrderId = useCancellationDetails(serviceRequests);
   const isLoading = isLoadingOrderTypes || isLoadingServiceRequests;
   const isError = isOrderTypesError || isServiceRequestsError;
   const error = orderTypesError ?? serviceRequestsError;
@@ -208,17 +211,29 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   const renderCell = useCallback(
     (request: ServiceRequestViewModel, cellId: string) => {
       switch (cellId) {
-        case 'testName':
+        case 'testName': {
+          const cancellationDetails =
+            request.status === ServiceRequestStatus.Revoked
+              ? cancellationDetailsByOrderId.get(request.id)
+              : undefined;
           return (
             <>
               <p className={styles.requestName}>
                 <span>{request.testName}</span>
-                {request.note && (
-                  <TooltipIcon
-                    iconName="fa-file-lines"
-                    content={request.note}
-                    ariaLabel={request.note}
+                {cancellationDetails ? (
+                  <CancellationInfo
+                    orderId={request.id}
+                    details={cancellationDetails}
+                    orderNote={request.note}
                   />
+                ) : (
+                  request.note && (
+                    <TooltipIcon
+                      iconName="fa-file-lines"
+                      content={request.note}
+                      ariaLabel={request.note}
+                    />
+                  )
                 )}
               </p>
               {request.priority === 'stat' && (
@@ -226,6 +241,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
               )}
             </>
           );
+        }
         case 'orderedBy':
           return request.orderedBy;
         case 'orderedOn':
@@ -247,7 +263,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t],
+    [t, cancellationDetailsByOrderId],
   );
 
   return (
@@ -308,6 +324,10 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
                                 encounterUuids={encounterUuids}
                                 orderReference={request.id}
                                 showEmptyStateMessage={false}
+                                readOnly={
+                                  request.status ===
+                                  ServiceRequestStatus.Revoked
+                                }
                               />
                             </td>
                           </tr>

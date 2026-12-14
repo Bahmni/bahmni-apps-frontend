@@ -1,3 +1,5 @@
+import type { CancellationDetails } from '../utils/models';
+
 export enum ServiceRequestStatus {
   Active = 'active',
   Completed = 'completed',
@@ -21,4 +23,5 @@ export interface ServiceRequestViewModel {
   status: string;
   replaces?: string[];
   note?: string;
+  cancellationDetails?: CancellationDetails;
 }

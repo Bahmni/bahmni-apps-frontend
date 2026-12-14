@@ -1,6 +1,7 @@
-import { getPriorityByOrder, filterReplacementEntries } from '@bahmni/services';
+import { getPriorityByOrder } from '@bahmni/services';
 import type { Bundle, BundleEntry, ServiceRequest } from 'fhir/r4';
 
+import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import { ServiceRequestStatus, ServiceRequestViewModel } from './models';
 
 export const getStatusDotClassName = (
@@ -54,20 +55,16 @@ export const sortServiceRequestsByPriority = (
 };
 
 /**
- * Filters out service requests that have replacement relationships
- * Removes both the replacing entry (has replaces field) and the replaced entries (referenced in replaces)
- * This prevents duplicate entries from showing in the UI where one request replaces another
+ * Removes the cancellation records from the list, keeping the cancelled orders.
+ * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
+ * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
  * @param requests - Array of formatted service requests
- * @returns Filtered array without replacement-related entries
+ * @returns Filtered array without the cancellation records
  */
 export const filterServiceRequestReplacementEntries = (
   requests: ServiceRequestViewModel[],
 ): ServiceRequestViewModel[] => {
-  return filterReplacementEntries(
-    requests,
-    (request) => request.id,
-    (request) => request.replaces,
-  );
+  return requests.filter((request) => !request.replaces?.length);
 };
 
 /**
@@ -82,6 +79,8 @@ export function mapServiceRequest(
     bundle.entry?.map(
       (entry: BundleEntry<ServiceRequest>) => entry.resource as ServiceRequest,
     ) ?? [];
+  const cancellationDetailsByOrderId =
+    getCancellationDetailsByReplacedId(orders);
 
   return orders.map((order: ServiceRequest) => {
     const orderedDate = order.occurrencePeriod?.start as string;
@@ -94,6 +93,9 @@ export function mapServiceRequest(
       .filter((id: string) => id.length > 0);
 
     const note = order.note?.[0]?.text;
+    const cancellationDetails = cancellationDetailsByOrderId.get(
+      order.id as string,
+    );
 
     return {
       id: order.id as string,
@@ -104,6 +106,7 @@ export function mapServiceRequest(
       status: order.status!.toLowerCase(),
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(note && { note }),
+      ...(cancellationDetails && { cancellationDetails }),
     };
   });
 }
