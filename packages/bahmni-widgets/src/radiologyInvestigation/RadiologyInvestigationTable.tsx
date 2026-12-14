@@ -38,14 +38,15 @@ import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
+import { toCancellationDetails } from '../utils/cancellation';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
+import type { CancellationDetails } from '../utils/models';
 import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
 import {
-  CancellationDetails,
   RadiologyInvestigationViewModel,
   RadiologyOrderAction,
 } from './models';
@@ -57,7 +58,6 @@ import {
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
   sortRadiologyInvestigationsByPriority,
-  toCancellationDetails,
 } from './utils';
 
 export const radiologyInvestigationQueryKeys = (patientUUID: string) =>

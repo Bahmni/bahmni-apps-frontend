@@ -6,13 +6,6 @@ export interface ImagingStudy {
   status: string;
 }
 
-export interface CancellationDetails {
-  readonly reason?: string;
-  readonly note?: string;
-  readonly cancelledBy?: string;
-  readonly cancelledOn?: string;
-}
-
 export interface RadiologyInvestigationViewModel {
   readonly id: string;
   readonly testName: string;
