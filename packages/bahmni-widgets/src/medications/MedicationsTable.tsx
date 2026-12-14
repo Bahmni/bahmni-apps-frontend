@@ -101,23 +101,40 @@ const getAdditionalFieldValue = (
     : '';
 };
 
-type MedicationTab = 'activeScheduled' | 'all';
-const MEDICATION_TABS: MedicationTab[] = ['activeScheduled', 'all'];
-const SUPPORTED_GROUP_BY = ['reason'];
+enum MedicationTab {
+  ActiveScheduled = 'activeScheduled',
+  All = 'all',
+}
+
+enum MedicationGroupBy {
+  Date = 'date',
+  Reason = 'reason',
+}
+
+const MEDICATION_TABS = Object.values(MedicationTab);
+const SUPPORTED_GROUP_BY = Object.values(MedicationGroupBy);
 
 const TAB_LABEL_KEYS: Record<MedicationTab, string> = {
-  activeScheduled: 'MEDICATIONS_TAB_ACTIVE_SCHEDULED',
-  all: 'MEDICATIONS_TAB_ALL',
+  [MedicationTab.ActiveScheduled]: 'MEDICATIONS_TAB_ACTIVE_SCHEDULED',
+  [MedicationTab.All]: 'MEDICATIONS_TAB_ALL',
 };
+
+interface ConfigError {
+  key: string;
+  values: Record<string, string>;
+}
 
 const parseTabs = (
   tabsConfig: unknown,
-): { tabs: MedicationTab[]; error?: string } => {
+): { tabs: MedicationTab[]; error?: ConfigError } => {
   if (tabsConfig === undefined) return { tabs: MEDICATION_TABS };
   if (!Array.isArray(tabsConfig) || tabsConfig.length === 0) {
     return {
       tabs: MEDICATION_TABS,
-      error: `tabs must be a non-empty list of ${MEDICATION_TABS.join(', ')}`,
+      error: {
+        key: 'MEDICATIONS_CONFIG_ERROR_TABS_EMPTY',
+        values: { supported: MEDICATION_TABS.join(', ') },
+      },
     };
   }
   const isSupported = (tab: unknown): tab is MedicationTab =>
@@ -128,22 +145,30 @@ const parseTabs = (
     tabs: supported.length > 0 ? supported : MEDICATION_TABS,
     error:
       unsupported.length > 0
-        ? `unsupported tabs: ${unsupported.join(', ')}`
+        ? {
+            key: 'MEDICATIONS_CONFIG_ERROR_TABS_UNSUPPORTED',
+            values: { tabs: unsupported.join(', ') },
+          }
         : undefined,
   };
 };
 
 const parseGroupBy = (
   groupBy: unknown,
-): { groupBy?: string; error?: string } => {
-  if (groupBy === undefined) return {};
-  return SUPPORTED_GROUP_BY.includes(groupBy as string)
-    ? { groupBy: groupBy as string }
-    : { error: `unsupported groupBy: ${String(groupBy)}` };
+): { groupBy?: MedicationGroupBy; error?: ConfigError } => {
+  if (groupBy === undefined) return { groupBy: MedicationGroupBy.Date };
+  return SUPPORTED_GROUP_BY.includes(groupBy as MedicationGroupBy)
+    ? { groupBy: groupBy as MedicationGroupBy }
+    : {
+        error: {
+          key: 'MEDICATIONS_CONFIG_ERROR_GROUP_BY_UNSUPPORTED',
+          values: { groupBy: String(groupBy) },
+        },
+      };
 };
 
 interface MedicationGroup {
-  date: string;
+  groupKey: string;
   medications: FormattedMedicationRequest[];
 }
 
@@ -188,7 +213,14 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     () => parseGroupBy(groupByConfig),
     [groupByConfig],
   );
-  const configError = [tabsError, groupByError].filter(Boolean).join('; ');
+  const configError = useMemo(
+    () =>
+      [tabsError, groupByError]
+        .filter((e): e is ConfigError => !!e)
+        .map(({ key, values }) => t(key, values))
+        .join('; '),
+    [tabsError, groupByError, t],
+  );
   const editAction = permittedActions.find((a) => a.type === 'edit');
   const canEdit = !!editAction;
 
@@ -273,7 +305,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
         group.items = sortMedicationsByStatus(group.items);
       });
       return sortedGroups.map((group) => ({
-        date: group.date,
+        groupKey: group.date,
         medications: group.items,
       }));
     },
@@ -301,17 +333,16 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       const groups = [...byReason.entries()]
         .sort(([, a], [, b]) => latest(b) - latest(a))
         .map(([reason, items]) => ({
-          date: reason,
+          groupKey: reason,
           medications: sortMedicationsByStatus(
             sortMedicationsByPriority(items),
           ),
         }));
 
       if (withoutReason.length > 0) {
-        // Fallback group: ordered by date, most recent first
         withoutReason.sort((a, b) => time(b) - time(a));
         groups.push({
-          date: '',
+          groupKey: '',
           medications: sortMedicationsByStatus(
             sortMedicationsByPriority(withoutReason),
           ),
@@ -322,9 +353,8 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     [],
   );
 
-  const isGroupedByReason = groupBy === 'reason';
+  const isGroupedByReason = groupBy === MedicationGroupBy.Reason;
 
-  // Process medications into groups (default: by date)
   const processGroupedMedications = useCallback(
     (medications: FormattedMedicationRequest[]) => {
       if (!medications || medications.length === 0) return [];
@@ -412,7 +442,6 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     [editableMedications],
   );
 
-  // Process medications for date grouping (only for All medications tab)
   const processedAllMedications = useMemo(() => {
     return processGroupedMedications(allMedications);
   }, [allMedications, processGroupedMedications]);
@@ -535,8 +564,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     }
   };
 
-  // Without the Active & Scheduled tab, the All view carries the Actions column
-  const showActionsInAll = !tabs.includes('activeScheduled');
+  const showActionsInAll = !tabs.includes(MedicationTab.ActiveScheduled);
   const allColumns = showActionsInAll ? activeColumns : baseColumns;
 
   const renderFlatTable = (
@@ -560,10 +588,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
   const renderAllMedications = () => {
     const isEmpty =
-      isLoading ||
-      !!error ||
-      processedAllMedications.length === 0 ||
-      emptyEncounterFilter;
+      isLoading || processedAllMedications.length === 0 || emptyEncounterFilter;
 
     if (isEmpty) {
       return renderFlatTable(
@@ -576,10 +601,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
     return (
       <Accordion align="start">
-        {processedAllMedications.map(({ date, medications }) => (
+        {processedAllMedications.map(({ groupKey, medications }) => (
           <AccordionItem
-            title={date}
-            key={date}
+            title={groupKey}
+            key={groupKey}
             className={styles.customAccordianItem}
           >
             <DataTable
@@ -587,14 +612,14 @@ const MedicationsTable: React.FC<WidgetProps> = ({
               ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
               rows={medications}
               loading={isLoading}
-              errorStateMessage={error}
+              errorStateMessage={error?.message}
               emptyStateMessage={t('NO_MEDICATION_HISTORY')}
               renderCell={renderCell}
               className={classNames(
                 styles.medicationsTableBody,
                 styles.rowSeperator,
               )}
-              dataTestId={`medications-table-${date}`}
+              dataTestId={`medications-table-${groupKey}`}
             />
           </AccordionItem>
         ))}
@@ -610,8 +635,8 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       'medications-active-scheduled-table',
     );
 
-  const renderTab = (tab: MedicationTab) =>
-    tab === 'activeScheduled'
+  const renderMedicationsView = (tab: MedicationTab) =>
+    tab === MedicationTab.ActiveScheduled
       ? renderActiveScheduled()
       : renderAllMedications();
 
@@ -632,7 +657,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
       className={styles.medicationsTableWrapper}
     >
       {tabs.length === 1 ? (
-        renderTab(tabs[0])
+        renderMedicationsView(tabs[0])
       ) : (
         <Tabs
           selectedIndex={selectedIndex}
@@ -651,7 +676,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
           <TabPanels>
             {tabs.map((tab) => (
               <TabPanel key={tab} className={styles.medicationTabs}>
-                {renderTab(tab)}
+                {renderMedicationsView(tab)}
               </TabPanel>
             ))}
           </TabPanels>
