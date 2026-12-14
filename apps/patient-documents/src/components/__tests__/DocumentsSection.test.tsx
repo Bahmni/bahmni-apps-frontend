@@ -1,3 +1,4 @@
+import { getFormattedError } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -1465,83 +1466,39 @@ describe('DocumentsSection', () => {
   });
 
   describe('deleting a document', () => {
-    const modal = () => screen.getByTestId('delete-document-modal');
-    const isModalShown = () => modal().classList.contains('is-visible');
-    const confirmButton = () =>
-      within(modal()).getByRole('button', { name: /Delete$/ });
-    const openDeleteFor = (id: string) =>
-      fireEvent.click(screen.getByTestId(`delete-document-${id}`));
+    let user: ReturnType<typeof userEvent.setup>;
 
-    it('checks the Delete DocumentReference privilege', () => {
-      renderSection();
-
-      expect(mockHasPrivilege).toHaveBeenCalledWith('Delete DocumentReference');
+    beforeEach(() => {
+      user = userEvent.setup();
     });
 
-    it('shows a delete action on every document when the user has the privilege', () => {
-      renderSection();
-
-      ['doc-image', 'doc-video', 'doc-pdf'].forEach((id) =>
-        expect(screen.getByTestId(`delete-document-${id}`)).toBeInTheDocument(),
-      );
-    });
-
-    it('hides the delete action when the user lacks the privilege', () => {
-      mockHasPrivilege.mockReturnValue(false);
-
-      renderSection();
-
-      expect(screen.queryByTestId('delete-document-doc-image')).toBeNull();
-      expect(screen.getByText('Prescription')).toBeInTheDocument();
-    });
-
-    it('asks for confirmation before sending anything', () => {
-      renderSection();
-
-      openDeleteFor('doc-image');
-
-      expect(isModalShown()).toBe(true);
-      expect(
-        screen.getByText(
-          'Are you sure you want to delete? This action cannot be undone.',
-        ),
-      ).toBeInTheDocument();
-      expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
-    });
-
-    it('makes no API call and keeps the document when the user cancels', () => {
-      renderSection();
-      openDeleteFor('doc-image');
-
-      fireEvent.click(within(modal()).getByRole('button', { name: 'Cancel' }));
-
-      expect(isModalShown()).toBe(false);
-      expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
-      expect(mockRefetch).not.toHaveBeenCalled();
-      expect(
-        screen.getByTestId('delete-document-doc-image'),
-      ).toBeInTheDocument();
-    });
-
-    it('deletes only the chosen document, then notifies and refreshes the list', async () => {
-      renderSection();
-      openDeleteFor('doc-video');
-
-      fireEvent.click(confirmButton());
-
-      await waitFor(() => expect(mockRefetch).toHaveBeenCalledTimes(1));
-      expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
-      expect(mockDeleteDocumentReference).toHaveBeenCalledWith('doc-video');
-      expect(mockAddNotification).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'Document deleted',
-          type: 'success',
-        }),
-      );
-      await waitFor(() => expect(isModalShown()).toBe(false));
-    });
-
-    it('disables the confirm button until the request finishes', async () => {
+    const deleteButtons = () =>
+      screen.queryAllByRole('button', { name: 'Delete document' });
+    const deleteDialog = () =>
+      screen.getByRole('dialog', { name: 'Delete document' });
+    // Carbon marks a modal as open only through this class, and jsdom has no stylesheet to hide it
+    const isDeleteDialogOpen = () =>
+      deleteDialog().closest('.is-visible') !== null;
+    const dialogButton = (name: string | RegExp) =>
+      within(deleteDialog()).getByRole('button', { name });
+    const confirmButton = () => dialogButton(/(Delete|Deleting…)$/);
+    const openDeleteDialog = async (index = 0) =>
+      user.click(deleteButtons()[index]);
+    // The modal is portaled into document.body, outside the render container. The landmark rule
+    // only applies to whole pages, not to a component rendered on its own.
+    const axeWholePage = () =>
+      axe(document.body, { rules: { region: { enabled: false } } });
+    const tabTo = async (element: HTMLElement) => {
+      for (
+        let presses = 0;
+        presses < 25 && element !== document.activeElement;
+        presses++
+      ) {
+        await user.tab();
+      }
+      expect(element).toHaveFocus();
+    };
+    const startPendingDelete = async (index = 0) => {
       let finishDelete: () => void = () => undefined;
       mockDeleteDocumentReference.mockReturnValue(
         new Promise<void>((resolve) => {
@@ -1549,40 +1506,270 @@ describe('DocumentsSection', () => {
         }),
       );
       renderSection();
-      openDeleteFor('doc-image');
-
-      fireEvent.click(confirmButton());
-
+      await openDeleteDialog(index);
+      await user.click(confirmButton());
       await waitFor(() => expect(confirmButton()).toBeDisabled());
-      expect(isModalShown()).toBe(true);
-      expect(mockRefetch).not.toHaveBeenCalled();
+      return () => act(async () => finishDelete());
+    };
 
-      await act(async () => finishDelete());
+    describe('Happy Paths', () => {
+      it('shows a delete action on every document when the user has the privilege', () => {
+        renderSection();
 
-      await waitFor(() => expect(isModalShown()).toBe(false));
-      expect(mockRefetch).toHaveBeenCalledTimes(1);
+        expect(deleteButtons()).toHaveLength(3);
+      });
+
+      it('asks for confirmation before sending anything', async () => {
+        renderSection();
+
+        await openDeleteDialog();
+
+        expect(isDeleteDialogOpen()).toBe(true);
+        expect(
+          screen.getByText(
+            'Are you sure you want to delete? This action cannot be undone.',
+          ),
+        ).toBeInTheDocument();
+        expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
+      });
+
+      it('deletes only the chosen document, then notifies and refreshes the list', async () => {
+        renderSection();
+        await openDeleteDialog(1);
+
+        await user.click(confirmButton());
+
+        await waitFor(() => expect(mockRefetch).toHaveBeenCalledTimes(1));
+        expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
+        expect(mockDeleteDocumentReference).toHaveBeenCalledWith('doc-video');
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Document deleted',
+            type: 'success',
+          }),
+        );
+        await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+      });
+
+      it('shows a deleting label and disables the confirm and row buttons until the request finishes', async () => {
+        const finish = await startPendingDelete();
+
+        expect(confirmButton()).toHaveTextContent('Deleting…');
+        expect(isDeleteDialogOpen()).toBe(true);
+        deleteButtons().forEach((button) => expect(button).toBeDisabled());
+        expect(mockRefetch).not.toHaveBeenCalled();
+
+        await finish();
+
+        await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+        expect(mockRefetch).toHaveBeenCalledTimes(1);
+        deleteButtons().forEach((button) => expect(button).toBeEnabled());
+      });
     });
 
-    it('shows an error and leaves the list untouched when the delete fails', async () => {
-      mockDeleteDocumentReference.mockRejectedValue(new Error('Server error'));
-      renderSection();
-      openDeleteFor('doc-image');
+    describe('Sad Paths', () => {
+      it('hides the delete action when the user lacks the privilege', () => {
+        mockHasPrivilege.mockReturnValue(false);
 
-      fireEvent.click(confirmButton());
+        renderSection();
 
-      await waitFor(() =>
-        expect(mockAddNotification).toHaveBeenCalledWith(
-          expect.objectContaining({ type: 'error' }),
-        ),
+        expect(deleteButtons()).toHaveLength(0);
+        expect(screen.getByText('Prescription')).toBeInTheDocument();
+      });
+
+      it('makes no API call and keeps the document when the user cancels', async () => {
+        renderSection();
+        await openDeleteDialog();
+
+        await user.click(dialogButton('Cancel'));
+
+        expect(isDeleteDialogOpen()).toBe(false);
+        expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
+        expect(mockRefetch).not.toHaveBeenCalled();
+        expect(deleteButtons()).toHaveLength(3);
+      });
+
+      it('shows the server error and leaves the list untouched when the delete fails', async () => {
+        const failure = new Error('Server error');
+        mockDeleteDocumentReference.mockRejectedValue(failure);
+        renderSection();
+        await openDeleteDialog();
+
+        await user.click(confirmButton());
+
+        await waitFor(() =>
+          expect(mockAddNotification).toHaveBeenCalledWith(
+            expect.objectContaining({
+              ...getFormattedError(failure),
+              type: 'error',
+            }),
+          ),
+        );
+        expect(mockAddNotification).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'success' }),
+        );
+        expect(mockRefetch).not.toHaveBeenCalled();
+        await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+        expect(deleteButtons()).toHaveLength(3);
+        deleteButtons().forEach((button) => expect(button).toBeEnabled());
+      });
+
+      it.each([
+        ['Cancel', () => user.click(dialogButton('Cancel'))],
+        ['the close button', () => user.click(dialogButton('Close'))],
+        ['Esc', () => user.keyboard('{Escape}')],
+      ])('ignores %s while the request is running', async (_name, dismiss) => {
+        const finish = await startPendingDelete();
+
+        await dismiss();
+
+        expect(isDeleteDialogOpen()).toBe(true);
+        expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
+
+        await finish();
+
+        await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+      });
+    });
+
+    describe('Edge Cases', () => {
+      it('sends a single request when confirm is clicked twice', async () => {
+        const finish = await startPendingDelete();
+
+        await user.click(confirmButton());
+
+        expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
+
+        await finish();
+      });
+
+      it('can be cancelled with Esc before the delete is confirmed', async () => {
+        renderSection();
+        await openDeleteDialog();
+
+        await user.keyboard('{Escape}');
+
+        expect(isDeleteDialogOpen()).toBe(false);
+        expect(mockDeleteDocumentReference).not.toHaveBeenCalled();
+      });
+
+      describe('across visits', () => {
+        const visitGroup = (
+          id: string,
+          start: string,
+          documents: unknown[],
+        ) => ({
+          visit: {
+            resourceType: 'Encounter',
+            id,
+            period: { start, end: start },
+          },
+          documents,
+        });
+        const showVisits = (groups: unknown[]) =>
+          mockUseVisitDocuments.mockReturnValue({
+            visitGroups: groups,
+            isLoading: false,
+            refetch: mockRefetch,
+          });
+
+        it('deletes a document from an earlier visit and leaves every other document alone', async () => {
+          showVisits([
+            visitGroup('visit-3', '2026-06-30T09:00:00Z', [pdfDoc]),
+            visitGroup('visit-2', '2026-06-20T09:00:00Z', []),
+            visitGroup('visit-1', '2026-06-10T09:00:00Z', [imageDoc, videoDoc]),
+          ]);
+          renderSection();
+          expect(deleteButtons()).toHaveLength(3);
+
+          await openDeleteDialog(1);
+          await user.click(confirmButton());
+
+          await waitFor(() => expect(mockRefetch).toHaveBeenCalledTimes(1));
+          expect(mockDeleteDocumentReference).toHaveBeenCalledTimes(1);
+          expect(mockDeleteDocumentReference).toHaveBeenCalledWith('doc-image');
+          await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+          expect(deleteButtons()).toHaveLength(3);
+        });
+      });
+    });
+
+    describe('Accessibility', () => {
+      it('has no accessibility violations with the delete buttons shown', async () => {
+        const { container } = renderSection();
+        expect(deleteButtons()).toHaveLength(3);
+
+        expect(await axe(container)).toHaveNoViolations();
+      });
+
+      it('has no accessibility violations when the user cannot delete', async () => {
+        mockHasPrivilege.mockReturnValue(false);
+        const { container } = renderSection();
+        expect(deleteButtons()).toHaveLength(0);
+
+        expect(await axe(container)).toHaveNoViolations();
+      });
+
+      it('has no accessibility violations with the delete modal open', async () => {
+        renderSection();
+        await openDeleteDialog();
+
+        expect(await axeWholePage()).toHaveNoViolations();
+      });
+
+      it('has no accessibility violations while the delete is running', async () => {
+        const finish = await startPendingDelete();
+        expect(confirmButton()).toHaveTextContent('Deleting…');
+
+        expect(await axeWholePage()).toHaveNoViolations();
+
+        await finish();
+      });
+
+      it.each([
+        ['Enter', '{Enter}'],
+        ['Space', ' '],
+      ])(
+        'opens the confirmation from the keyboard with %s',
+        async (_name, key) => {
+          renderSection();
+          const [firstDelete] = deleteButtons();
+          await tabTo(firstDelete);
+
+          await user.keyboard(key);
+
+          expect(isDeleteDialogOpen()).toBe(true);
+        },
       );
-      expect(mockAddNotification).not.toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'success' }),
+
+      it('moves focus into the confirmation when it opens', async () => {
+        renderSection();
+
+        await openDeleteDialog();
+
+        await waitFor(() =>
+          expect(deleteDialog()).toContainElement(
+            document.activeElement as HTMLElement,
+          ),
+        );
+      });
+
+      it.each([
+        ['Cancel', () => user.click(dialogButton('Cancel'))],
+        ['the close button', () => user.click(dialogButton('Close'))],
+        ['Esc', () => user.keyboard('{Escape}')],
+      ])(
+        'returns focus to the delete button after %s',
+        async (_name, dismiss) => {
+          renderSection();
+          const [firstDelete] = deleteButtons();
+          await user.click(firstDelete);
+
+          await dismiss();
+
+          await waitFor(() => expect(firstDelete).toHaveFocus());
+        },
       );
-      expect(mockRefetch).not.toHaveBeenCalled();
-      await waitFor(() => expect(isModalShown()).toBe(false));
-      expect(
-        screen.getByTestId('delete-document-doc-image'),
-      ).toBeInTheDocument();
     });
   });
 });

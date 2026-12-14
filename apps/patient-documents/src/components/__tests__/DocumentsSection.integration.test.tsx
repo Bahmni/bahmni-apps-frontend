@@ -1,3 +1,4 @@
+import { getFormattedError } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
@@ -6,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Encounter } from 'fhir/r4';
 import { DocumentsSection } from '../DocumentsSection';
 
@@ -13,6 +15,7 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getPatientEncounters: jest.fn(),
   getFormattedDocumentReferences: jest.fn(),
+  deleteDocumentReference: jest.fn(),
   getDocumentTypes: jest.fn().mockResolvedValue([{ id: 't1', label: 'Rx' }]),
   uploadDocument: jest.fn(),
   saveDocuments: jest.fn(),
@@ -93,6 +96,7 @@ jest.mock('@bahmni/widgets', () => ({
 const {
   getPatientEncounters,
   getFormattedDocumentReferences,
+  deleteDocumentReference,
   uploadDocument,
   saveDocuments,
 } = jest.requireMock('@bahmni/services');
@@ -260,5 +264,152 @@ describe('DocumentsSection integration with the real useVisitDocuments hook', ()
     expect(
       within(headings[0]).queryByRole('img', { name: 'Visit has documents' }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('deleting a document', () => {
+    const createDocument = (overrides = {}) => ({
+      id: 'doc-a',
+      documentIdentifier: 'Rx-A',
+      documentType: 'Prescription',
+      uploadedOn: '2026-06-01T09:20:00Z',
+      documentUrl: '100/doc-a.png',
+      contentType: 'image/png',
+      attachments: [],
+      encounterId: 'doc-enc-1',
+      ...overrides,
+    });
+    const prescription = createDocument();
+    const labReport = createDocument({
+      id: 'doc-b',
+      documentIdentifier: 'Lab-B',
+      documentType: 'Lab report',
+      documentUrl: '100/doc-b.png',
+    });
+    const showOneVisitWithDocuments = () =>
+      getPatientEncounters.mockResolvedValue([
+        visit('visit-1', '2026-06-29T09:00:00Z'),
+        docEncounter('doc-enc-1', 'visit-1'),
+      ]);
+    const deleteButtons = () =>
+      screen.queryAllByRole('button', { name: 'Delete document' });
+    const deleteDialog = () =>
+      screen.getByRole('dialog', { name: 'Delete document' });
+    const confirmDelete = async (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(
+        within(deleteDialog()).getByRole('button', { name: /Delete$/ }),
+      );
+
+    describe('Happy Paths', () => {
+      it('removes the deleted document from the list after the list is refetched', async () => {
+        showOneVisitWithDocuments();
+        getFormattedDocumentReferences
+          .mockResolvedValueOnce([prescription, labReport])
+          .mockResolvedValue([labReport]);
+        deleteDocumentReference.mockResolvedValue(undefined);
+        const user = userEvent.setup();
+        renderSection();
+        const [deletePrescription] = await screen.findAllByRole('button', {
+          name: 'Delete document',
+        });
+
+        await user.click(deletePrescription);
+        await confirmDelete(user);
+
+        await waitFor(() =>
+          expect(screen.queryByText('Prescription')).not.toBeInTheDocument(),
+        );
+        expect(deleteDocumentReference).toHaveBeenCalledTimes(1);
+        expect(deleteDocumentReference).toHaveBeenCalledWith('doc-a');
+        expect(screen.getByText('Lab report')).toBeInTheDocument();
+        expect(deleteButtons()).toHaveLength(1);
+        expect(getFormattedDocumentReferences).toHaveBeenCalledTimes(2);
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'success' }),
+        );
+      });
+    });
+
+    describe('Sad Paths', () => {
+      it('shows an error and keeps both documents listed when the delete fails', async () => {
+        showOneVisitWithDocuments();
+        getFormattedDocumentReferences.mockResolvedValue([
+          prescription,
+          labReport,
+        ]);
+        deleteDocumentReference.mockRejectedValue(new Error('Server error'));
+        const user = userEvent.setup();
+        renderSection();
+        const [deletePrescription] = await screen.findAllByRole('button', {
+          name: 'Delete document',
+        });
+
+        await user.click(deletePrescription);
+        await confirmDelete(user);
+
+        await waitFor(() =>
+          expect(mockAddNotification).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'error' }),
+          ),
+        );
+        expect(screen.getByText('Prescription')).toBeInTheDocument();
+        expect(screen.getByText('Lab report')).toBeInTheDocument();
+        expect(getFormattedDocumentReferences).toHaveBeenCalledTimes(1);
+      });
+
+      it('reports the delete as done and shows the load error when the list cannot be refreshed afterwards', async () => {
+        const failure = new Error('List unavailable');
+        showOneVisitWithDocuments();
+        getFormattedDocumentReferences
+          .mockResolvedValueOnce([prescription, labReport])
+          .mockRejectedValue(failure);
+        deleteDocumentReference.mockResolvedValue(undefined);
+        const user = userEvent.setup();
+        renderSection();
+        const [deletePrescription] = await screen.findAllByRole('button', {
+          name: 'Delete document',
+        });
+
+        await user.click(deletePrescription);
+        await confirmDelete(user);
+
+        expect(
+          await screen.findByText(getFormattedError(failure).message),
+        ).toBeInTheDocument();
+        expect(deleteDocumentReference).toHaveBeenCalledTimes(1);
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'success' }),
+        );
+        expect(mockAddNotification).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+      });
+    });
+
+    describe('Edge Cases', () => {
+      it('keeps the visit and its upload section when its only document is deleted', async () => {
+        showOneVisitWithDocuments();
+        getFormattedDocumentReferences
+          .mockResolvedValueOnce([prescription])
+          .mockResolvedValue([]);
+        deleteDocumentReference.mockResolvedValue(undefined);
+        const user = userEvent.setup();
+        renderSection();
+        const [deletePrescription] = await screen.findAllByRole('button', {
+          name: 'Delete document',
+        });
+
+        await user.click(deletePrescription);
+        await confirmDelete(user);
+
+        await waitFor(() =>
+          expect(screen.queryByText('Prescription')).not.toBeInTheDocument(),
+        );
+        expect(deleteButtons()).toHaveLength(0);
+        expect(
+          screen.getByRole('button', { name: /^visit/i }),
+        ).toBeInTheDocument();
+        expect(screen.getByTestId('document-upload')).toBeInTheDocument();
+      });
+    });
   });
 });

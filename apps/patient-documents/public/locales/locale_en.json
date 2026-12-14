@@ -25,6 +25,7 @@
   "DOCUMENT_DELETE_CONFIRM": "Delete",
   "DOCUMENT_DELETE_CONFIRM_BODY": "Are you sure you want to delete? This action cannot be undone.",
   "DOCUMENT_DELETE_CONFIRM_TITLE": "Delete document",
+  "DOCUMENT_DELETE_DELETING": "Deleting…",
   "DOCUMENT_DELETE_SUCCESS_MESSAGE": "The document was deleted successfully.",
   "DOCUMENT_DELETE_SUCCESS_TITLE": "Document deleted",
   "DOCUMENT_UPLOAD_ADD_NOTE": "Add note",

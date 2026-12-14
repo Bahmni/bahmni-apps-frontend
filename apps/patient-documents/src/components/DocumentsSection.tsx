@@ -181,6 +181,16 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   const [documentToDelete, setDocumentToDelete] =
     useState<DocumentViewModel | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Carbon keeps the onRequestClose it had when the modal opened for its Esc listener, so the
+  // in-flight check has to read a ref; state would still be false there.
+  const isDeletingRef = useRef(false);
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!documentToDelete && deleteTriggerRef.current?.isConnected) {
+      deleteTriggerRef.current.focus();
+    }
+  }, [documentToDelete]);
 
   const visitKeys = visitGroups.map(
     (group, index) => group.visit.id ?? `visit-${index}`,
@@ -318,6 +328,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     if (!documentToDelete) {
       return;
     }
+    isDeletingRef.current = true;
     setIsDeleting(true);
     try {
       await deleteDocumentReference(documentToDelete.id);
@@ -332,6 +343,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
       const { title, message } = getFormattedError(deleteError);
       addNotification({ title, message, type: 'error' });
     } finally {
+      isDeletingRef.current = false;
       setIsDeleting(false);
       setDocumentToDelete(null);
     }
@@ -510,7 +522,10 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                               label={t('DOCUMENT_DELETE_ACTION')}
                               disabled={isDeleting}
                               testId={`delete-document-${document.id}`}
-                              onClick={() => setDocumentToDelete(document)}
+                              onClick={(event) => {
+                                deleteTriggerRef.current = event.currentTarget;
+                                setDocumentToDelete(document);
+                              }}
                             >
                               <Close />
                             </IconButton>
@@ -575,11 +590,19 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
         testId="delete-document-modal"
         heading={t('DOCUMENT_DELETE_CONFIRM_TITLE')}
         body={t('DOCUMENT_DELETE_CONFIRM_BODY')}
-        confirmLabel={t('DOCUMENT_DELETE_CONFIRM')}
+        confirmLabel={
+          isDeleting
+            ? t('DOCUMENT_DELETE_DELETING')
+            : t('DOCUMENT_DELETE_CONFIRM')
+        }
         cancelLabel={t('DOCUMENT_DELETE_CANCEL')}
         isSubmitting={isDeleting}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDocumentToDelete(null)}
+        onCancel={() => {
+          if (!isDeletingRef.current) {
+            setDocumentToDelete(null);
+          }
+        }}
       />
       <ConfirmationModal
         open={isLeaveConfirmationOpen}

@@ -25,6 +25,7 @@
   "DOCUMENT_DELETE_CONFIRM": "Eliminar",
   "DOCUMENT_DELETE_CONFIRM_BODY": "¿Está seguro de que desea eliminar? Esta acción no se puede deshacer.",
   "DOCUMENT_DELETE_CONFIRM_TITLE": "Eliminar documento",
+  "DOCUMENT_DELETE_DELETING": "Eliminando…",
   "DOCUMENT_DELETE_SUCCESS_MESSAGE": "El documento se eliminó correctamente.",
   "DOCUMENT_DELETE_SUCCESS_TITLE": "Documento eliminado",
   "DOCUMENT_UPLOAD_ADD_NOTE": "Agregar nota",
