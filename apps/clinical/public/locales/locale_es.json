@@ -589,8 +589,6 @@
   "OBSERVATION_FORM_VALIDATION_ERROR_TITLE_MANDATORY": "Faltan campos obligatorios",
   "ORDER_CANCELLATION_NOTE": "Nota de cancelación:",
   "ORDER_CANCELLED_BY": "por",
-  "ORDER_CANCELLED_ON": "Cancelado el",
-  "ORDER_CANCEL_REASON": "Motivo de cancelación",
   "PARTICIPANT": "Partícipe(es)",
   "PATIENT_HEADER_LABEL": "Cabecera del Paciente",
   "PATIENT_HEADER_SECTION": "Sección de Información del Paciente",

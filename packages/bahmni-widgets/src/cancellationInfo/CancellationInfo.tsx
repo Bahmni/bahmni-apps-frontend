@@ -32,10 +32,12 @@ const CancellationInfo: React.FC<CancellationInfoProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  const reasonAndNote = [details.reason, details.note].filter(Boolean);
+  const reasonAndNote = [
+    { id: 'reason', text: details.reason },
+    { id: 'note', text: details.note },
+  ].filter(({ text }) => text);
   if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
 
-  // The order note is the cancellation note when the note was entered at cancellation; show it once.
   const distinctOrderNote = orderNote !== details.note ? orderNote : undefined;
 
   return (
@@ -52,8 +54,8 @@ const CancellationInfo: React.FC<CancellationInfoProps> = ({
             </span>
           )}
           <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-          {reasonAndNote.map((line) => (
-            <span key={line}>{line}</span>
+          {reasonAndNote.map(({ id, text }) => (
+            <span key={id}>{text}</span>
           ))}
           {cancelledOnBy && (
             <span className={styles.cancellationFooter}>{cancelledOnBy}</span>

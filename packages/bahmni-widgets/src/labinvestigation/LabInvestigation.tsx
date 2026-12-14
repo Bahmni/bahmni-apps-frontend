@@ -161,8 +161,6 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     () => labTestsData ?? [],
     [labTestsData],
   );
-  // Details come from the cancellation record in the list; only a cancelled order without one
-  // gets its record fetched.
   const cancellationDetailsByOrderId = useCancellationDetails(labTests);
   const isLoading = isLoadingOrderTypes || isLoadingLabInvestigations;
   const hasError = isOrderTypesError || isLabInvestigationsError;

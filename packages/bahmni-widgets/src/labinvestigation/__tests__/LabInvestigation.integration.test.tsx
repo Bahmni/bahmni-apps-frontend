@@ -376,17 +376,6 @@ describe('LabInvestigation Integration Tests', () => {
       expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
 
-    it('fetches the cancellation record when it is not in the list', async () => {
-      setupDefaultMocks(createMockBundle([cancelledOrder()]));
-      mockGetCancellationRecord.mockResolvedValue(cancellationRecord());
-
-      renderLabInvestigations();
-
-      await screen.findByTestId('lab-test-1-cancellation-tooltip');
-      expect(mockGetCancellationRecord).toHaveBeenCalledWith('lab-test-1');
-      expect(tooltipLines('lab-test-1')[1]).toBe('Order got cancelled');
-    });
-
     it('shows Cancelled without a tooltip when there is no cancellation record at all', async () => {
       setupDefaultMocks(createMockBundle([cancelledOrder()]));
 

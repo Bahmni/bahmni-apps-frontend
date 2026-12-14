@@ -87,6 +87,24 @@ describe('CancellationInfo', () => {
     expect(lines[0]).toBe('ORDER_CANCELLATION_NOTE');
   });
 
+  it('shows both lines without a duplicate key warning when the reason equals the note', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation();
+    render(
+      <CancellationInfo
+        orderId="order-1"
+        details={{ reason: 'Duplicate order', note: 'Duplicate order' }}
+      />,
+    );
+
+    expect(linesOf(await openTooltip())).toEqual([
+      'ORDER_CANCELLATION_NOTE',
+      'Duplicate order',
+      'Duplicate order',
+    ]);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('shows only the reason when the details carry no note, date or user', async () => {
     render(
       <CancellationInfo

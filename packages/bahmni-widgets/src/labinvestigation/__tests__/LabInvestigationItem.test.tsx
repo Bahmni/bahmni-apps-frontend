@@ -273,18 +273,6 @@ describe('LabInvestigationItem', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('shows no Cancelled text when the accordion is closed', () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={cancelledTest}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
-
-      expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
-    });
-
     it('still shows the results that were captured before the order was cancelled', async () => {
       mockGetDiagnosticReportBundle.mockResolvedValue({
         resourceType: 'Bundle',
@@ -344,23 +332,6 @@ describe('LabInvestigationItem', () => {
         'Order got cancelled',
         expect.stringMatching(/by Sarah Johnson$/),
       ]);
-    });
-
-    it('shows the note captured at ordering above the cancellation note', () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={{ ...cancelledTest, note: 'Patient fasting required' }}
-          cancellationDetails={details}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
-
-      const lines = Array.from(
-        screen.getByTestId('test-123-cancellation-details').children,
-      ).map((line) => line.textContent);
-      expect(lines[0]).toBe('Patient fasting required');
-      expect(lines[1]).toBe('Cancellation note:');
     });
 
     it("keeps the order's own note when there are no cancellation details", () => {

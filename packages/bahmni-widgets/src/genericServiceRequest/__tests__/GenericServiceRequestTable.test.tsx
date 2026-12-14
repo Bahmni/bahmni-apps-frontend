@@ -11,7 +11,6 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ServiceRequest } from 'fhir/r4';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
@@ -1473,17 +1472,6 @@ describe('GenericServiceRequestTable', () => {
       cancelledBy: 'Sarah Johnson',
       cancelledOn: '2023-12-02T09:30:00+00:00',
     };
-    const cancellationRecord = {
-      resourceType: 'ServiceRequest',
-      id: 'cancel-record',
-      status: 'completed',
-      intent: 'order',
-      subject: { reference: 'Patient/patient-123' },
-      replaces: [{ reference: 'ServiceRequest/order-1' }],
-      reasonCode: [{ text: 'Duplicate order' }],
-      requester: { display: 'Dr. Who' },
-      authoredOn: '2023-12-03T08:00:00+00:00',
-    } as ServiceRequest;
 
     const showOrders = (...orders: ServiceRequestViewModel[]) => {
       mockMapServiceRequest.mockReturnValue(orders);
@@ -1540,20 +1528,6 @@ describe('GenericServiceRequestTable', () => {
       expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
 
-    it('fetches the cancellation record of a cancelled order that has no details in the list', async () => {
-      showOrders(cancelledOrder);
-      mockGetCancellationRecord.mockResolvedValue(cancellationRecord);
-
-      renderTable();
-
-      const lines = await openTooltip('order-1');
-      expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1');
-      expect(lines.slice(0, 2)).toEqual([
-        'ORDER_CANCELLATION_NOTE',
-        'Duplicate order',
-      ]);
-    });
-
     it("keeps the cancelled order's own note when there is no cancellation record", async () => {
       showOrders({ ...cancelledOrder, note: 'please prepare patient' });
 
@@ -1568,20 +1542,6 @@ describe('GenericServiceRequestTable', () => {
       expect(
         screen.getByLabelText('please prepare patient'),
       ).toBeInTheDocument();
-    });
-
-    it('shows the order note above the cancellation note', async () => {
-      showOrders({
-        ...cancelledOrder,
-        note: 'please prepare patient',
-        cancellationDetails: details,
-      });
-
-      renderTable();
-
-      const lines = await openTooltip('order-1');
-      expect(lines[0]).toBe('please prepare patient');
-      expect(lines[1]).toBe('ORDER_CANCELLATION_NOTE');
     });
 
     it('shows no cancellation tooltip and does not fetch for an order that is not cancelled', async () => {

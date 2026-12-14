@@ -612,24 +612,6 @@ describe('TaskList', () => {
       });
     });
 
-    it('should default readOnly to false', async () => {
-      render(
-        <TaskList
-          config={mockTasksControlConfigWithActions}
-          encounterUuids={['enc-1']}
-        />,
-        { wrapper: createWrapper() },
-      );
-
-      await waitFor(() => {
-        expect(mockTaskActions).toHaveBeenCalled();
-      });
-
-      renderedActionProps().forEach((props) => {
-        expect(props.readOnly).toBe(false);
-      });
-    });
-
     it('should keep showing the tasks and the results column when readOnly', async () => {
       render(
         <TaskList

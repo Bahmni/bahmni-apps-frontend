@@ -1,15 +1,13 @@
 import { getCancellationRecord } from '@bahmni/services';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { ServiceRequestStatus } from '../genericServiceRequest/models';
 import { toCancellationDetails } from '../utils/cancellation';
 import type { CancellationDetails } from '../utils/models';
-
-const REVOKED_STATUS = 'revoked';
 
 export interface OrderWithCancellationDetails {
   readonly id: string;
   readonly status: string;
-  /** Details already read from the cancellation record found in the list bundle. */
   readonly cancellationDetails?: CancellationDetails;
 }
 
@@ -33,7 +31,8 @@ export const useCancellationDetails = (
         orders
           .filter(
             (order) =>
-              order.status === REVOKED_STATUS && !order.cancellationDetails,
+              order.status === ServiceRequestStatus.Revoked &&
+              !order.cancellationDetails,
           )
           .map((order) => order.id),
       ),

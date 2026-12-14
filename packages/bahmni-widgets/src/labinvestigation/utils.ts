@@ -16,9 +16,6 @@ export enum REFERENCE_RANGE_CODE {
   NORMAL = 'normal',
 }
 
-/**
- * Returns every ServiceRequest in the bundle.
- */
 export function getLabServiceRequests(
   labInvestigationBundle: Bundle<ServiceRequest>,
 ): ServiceRequest[] {

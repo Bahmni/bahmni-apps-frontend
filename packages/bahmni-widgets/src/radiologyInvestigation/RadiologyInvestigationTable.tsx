@@ -250,8 +250,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  // Details come from the cancellation record in the list; only a cancelled order without one
-  // gets its record fetched.
   const investigations = useMemo(() => data ?? [], [data]);
   const cancellationDetailsByOrderId = useCancellationDetails(investigations);
 

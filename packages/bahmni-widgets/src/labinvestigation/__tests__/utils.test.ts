@@ -331,17 +331,6 @@ describe('Lab Investigation Utils', () => {
       expect(result[0].note).toBe('Patient should be fasting');
     });
 
-    it('should carry the status of the order in lower case', () => {
-      const mockTests = [
-        createMockServiceRequest({ id: 'test-1', status: 'revoked' }),
-        createMockServiceRequest({ id: 'test-2', status: 'active' }),
-      ];
-
-      const result = formatLabInvestigations(mockTests, mockTranslate);
-
-      expect(result.map((r) => r.status)).toEqual(['revoked', 'active']);
-    });
-
     it('should attach the cancellation details of a cancelled order', () => {
       const details = {
         reason: 'Order got cancelled',

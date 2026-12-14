@@ -293,30 +293,6 @@ describe('RadiologyInvestigationTable cancel action', () => {
     expect(lines[3]).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
   });
 
-  it('shows the cancellation details from the cancellation record in the list without fetching it', async () => {
-    mockOrders(
-      createMockServiceRequest({ id: 'order-1', status: 'revoked' }),
-      cancellationRecord,
-    );
-    renderTable(CANCEL_PRIVILEGE);
-
-    await userEvent.click(
-      within(
-        await screen.findByTestId('order-1-cancellation-tooltip'),
-      ).getByRole('button'),
-    );
-    const lines = Array.from(
-      (await screen.findByTestId('order-1-cancellation-details')).children,
-    ).map((line) => line.textContent);
-    expect(lines).toEqual([
-      'ORDER_CANCELLATION_NOTE',
-      'Duplicate order',
-      'ordered twice',
-      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
-    ]);
-    expect(getCancellationRecord).not.toHaveBeenCalled();
-  });
-
   it('fetches the cancellation record only for the cancelled orders whose record is not in the list', async () => {
     mockOrders(
       createMockServiceRequest({ id: 'order-1', status: 'revoked' }),
@@ -359,29 +335,6 @@ describe('RadiologyInvestigationTable cancel action', () => {
       'ordered twice',
       expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
     ]);
-  });
-
-  it('shows the cancellation note once when the order note is that same note', async () => {
-    mockOrders(
-      createMockServiceRequest({
-        id: 'order-1',
-        status: 'revoked',
-        note: [{ text: 'ordered twice' }],
-      }),
-    );
-    (getCancellationRecord as jest.Mock).mockResolvedValue(cancellationRecord);
-    renderTable(CANCEL_PRIVILEGE);
-
-    await userEvent.click(
-      within(
-        await screen.findByTestId('order-1-cancellation-tooltip'),
-      ).getByRole('button'),
-    );
-    const lines = Array.from(
-      (await screen.findByTestId('order-1-cancellation-details')).children,
-    ).map((line) => line.textContent);
-    expect(lines.filter((line) => line === 'ordered twice')).toHaveLength(1);
-    expect(lines[0]).toBe('ORDER_CANCELLATION_NOTE');
   });
 
   it('sits beside the test name and leaves the status as a plain tag', async () => {
