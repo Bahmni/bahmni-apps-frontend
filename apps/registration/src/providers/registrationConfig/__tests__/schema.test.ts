@@ -79,7 +79,7 @@ describe('registration config schema: printOptions', () => {
   });
 });
 
-describe('registration config schema: registrationForm (flat format)', () => {
+describe('registration config schema: registrationForm', () => {
   const flatForm = (overrides: Record<string, unknown> = {}) => ({
     sections: [
       { id: 'basic', label: 'REGISTRATION_SECTION_BASIC_INFO' },
@@ -124,11 +124,11 @@ describe('registration config schema: registrationForm (flat format)', () => {
     }
   });
 
-  it('accepts the flat format', () => {
+  it('accepts the sections and blocks structure', () => {
     expect(validForm(flatForm())).toBe(true);
   });
 
-  it('still accepts the legacy format', () => {
+  it('rejects the old sections with name and controls', () => {
     expect(
       validForm({
         sections: [
@@ -138,20 +138,27 @@ describe('registration config schema: registrationForm (flat format)', () => {
             controls: [{ type: 'contactInfo' }],
           },
         ],
+        blocks: [],
       }),
+    ).toBe(false);
+  });
+
+  it('rejects a registrationForm without blocks', () => {
+    expect(validForm({ sections: [{ id: 'one', label: 'ONE' }] })).toBe(false);
+  });
+
+  it('accepts a section without blocks', () => {
+    expect(
+      validForm({ sections: [{ id: 'one', label: 'ONE' }], blocks: [] }),
     ).toBe(true);
   });
 
-  it('accepts a flat section without blocks', () => {
-    expect(validForm({ sections: [{ id: 'one', label: 'ONE' }] })).toBe(true);
+  it('rejects a section without an id', () => {
+    expect(validForm({ sections: [{ label: 'ONE' }], blocks: [] })).toBe(false);
   });
 
-  it('rejects a flat section without an id', () => {
-    expect(validForm({ sections: [{ label: 'ONE' }] })).toBe(false);
-  });
-
-  it('rejects a flat section without a label', () => {
-    expect(validForm({ sections: [{ id: 'one' }] })).toBe(false);
+  it('rejects a section without a label', () => {
+    expect(validForm({ sections: [{ id: 'one' }], blocks: [] })).toBe(false);
   });
 
   it('rejects a block with an unknown type', () => {
@@ -330,6 +337,41 @@ describe('registration config schema: registrationForm (flat format)', () => {
           ],
         }),
       ),
+    ).toBe(true);
+  });
+
+  it.each(['dateOfBirthEstimated', 'birthTime', 'patientIdEnteredManually'])(
+    'accepts the profile form option %s',
+    (name) => {
+      expect(
+        validForm(
+          flatForm({
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [{ name, shown: false }],
+              },
+            ],
+          }),
+        ),
+      ).toBe(true);
+    },
+  );
+});
+
+describe('registration config schema: patientInformation', () => {
+  it('accepts the address hierarchy and the patient photo settings', () => {
+    expect(
+      validate({
+        patientInformation: {
+          addressHierarchy: {
+            showAddressFieldsTopDown: false,
+            strictAutocompleteFromLevel: 'postalCode',
+          },
+          patientPhoto: { widthPx: 300, heightPx: 400 },
+        },
+      }),
     ).toBe(true);
   });
 });

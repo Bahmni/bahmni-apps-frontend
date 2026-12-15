@@ -64,16 +64,23 @@ jest.mock('../../../patientPhotoUpload/PatientPhotoUpload', () => ({
 
 const mockUseRegistrationConfig = jest.fn(() => ({
   registrationConfig: {
-    patientInformation: {
-      showMiddleName: true,
-      showLastName: true,
-      isFirstNameMandatory: true,
-      isMiddleNameMandatory: false,
-      isLastNameMandatory: true,
-      showBirthTime: true,
-      showEnterManually: true,
-      isGenderMandatory: true,
-      isDateOfBirthMandatory: true,
+    registrationForm: {
+      sections: [],
+      blocks: [
+        {
+          type: 'profile',
+          section: 'basic',
+          attributes: [
+            { name: 'firstName', required: true, shown: true },
+            { name: 'middleName', required: false, shown: true },
+            { name: 'lastName', required: true, shown: true },
+            { name: 'gender', required: true, shown: true },
+            { name: 'dateOfBirth', required: true, shown: true },
+            { name: 'birthTime', shown: true },
+            { name: 'patientIdEnteredManually', shown: true },
+          ],
+        },
+      ],
     },
     fieldValidation: {
       firstName: {
@@ -572,7 +579,7 @@ describe('Profile', () => {
       expect(screen.getByLabelText(/Last Name/)).toBeInTheDocument();
     });
 
-    it('should mark last name as required when isLastNameMandatory is true', async () => {
+    it('should mark last name as required when last name is required', async () => {
       await act(async () => {
         render(<Profile ref={ref} />);
       });
@@ -582,7 +589,7 @@ describe('Profile', () => {
       expect(lastNameLabel).toBeInTheDocument();
     });
 
-    it('should validate last name when isLastNameMandatory is true', async () => {
+    it('should validate last name when last name is required', async () => {
       await act(async () => {
         render(<Profile ref={ref} />);
       });
@@ -608,19 +615,26 @@ describe('Profile', () => {
     });
 
     // Tests for validation when fields are hidden
-    it('should skip middle name validation when showMiddleName=false even if isMiddleNameMandatory=true', async () => {
+    it('should skip middle name validation when middle name is not shown even if it is required', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            showMiddleName: false,
-            showLastName: true,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: true, // Mandatory but hidden as it is false
-            isLastNameMandatory: false,
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: true, shown: false },
+                  { name: 'lastName', required: false, shown: true },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             firstName: {
@@ -656,19 +670,26 @@ describe('Profile', () => {
       expect(isValid).toBe(true);
     });
 
-    it('should skip last name validation when showLastName=false even if isLastNameMandatory=true', async () => {
+    it('should skip last name validation when last name is not shown even if it is required', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            showMiddleName: true,
-            showLastName: false,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: false,
-            isLastNameMandatory: true, // Mandatory but hidden as it is false
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: false, shown: true },
+                  { name: 'lastName', required: true, shown: false },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           },
           fieldValidation: {},
         } as any,
@@ -698,19 +719,26 @@ describe('Profile', () => {
       expect(isValid).toBe(true);
     });
 
-    it('should hide middle name field when showMiddleName is false', async () => {
+    it('should hide middle name field when middle name is not shown', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            showMiddleName: false,
-            showLastName: true,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: false,
-            isLastNameMandatory: false,
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: false, shown: false },
+                  { name: 'lastName', required: false, shown: true },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           },
           fieldValidation: {},
         } as any,
@@ -729,19 +757,26 @@ describe('Profile', () => {
       expect(screen.queryByLabelText(/Middle Name/)).not.toBeInTheDocument();
     });
 
-    it('should hide last name field when showLastName is false', async () => {
+    it('should hide last name field when last name is not shown', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            showMiddleName: true,
-            showLastName: false,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: false,
-            isLastNameMandatory: false,
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: false, shown: true },
+                  { name: 'lastName', required: false, shown: false },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           },
           fieldValidation: {},
         } as any,
@@ -760,19 +795,26 @@ describe('Profile', () => {
       expect(screen.queryByLabelText(/Last Name/)).not.toBeInTheDocument();
     });
 
-    it('should skip middle name validation when showMiddleName is undefined (missing) even if isMiddleNameMandatory=true', async () => {
+    it('should skip middle name validation when middle name has no entry in the profile block even if it is required', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            // showMiddleName property omitted - testing default behavior
-            showLastName: true,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: true, // Mandatory but field is hidden by default
-            isLastNameMandatory: false,
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: true, shown: false },
+                  { name: 'lastName', required: false, shown: true },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           } as any,
           fieldValidation: {
             firstName: {
@@ -807,19 +849,26 @@ describe('Profile', () => {
       expect(isValid).toBe(true);
     });
 
-    it('should skip last name validation when showLastName is undefined (missing) even if isLastNameMandatory=true', async () => {
+    it('should skip last name validation when last name has no entry in the profile block even if it is required', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            showMiddleName: true,
-            // showLastName property omitted - testing default behavior
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: false,
-            isLastNameMandatory: true, // Mandatory but field is hidden by default
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: false, shown: true },
+                  { name: 'lastName', required: true, shown: false },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           } as any,
           fieldValidation: {
             firstName: {
@@ -862,16 +911,23 @@ describe('Profile', () => {
     it('should NOT validate both fields when both show configs are missing but both mandatory flags are true', async () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            // showMiddleName: false,
-            // showLastName: false,
-            isFirstNameMandatory: true,
-            isMiddleNameMandatory: true,
-            isLastNameMandatory: true,
-            showBirthTime: false,
-            showEnterManually: false,
-            isGenderMandatory: true,
-            isDateOfBirthMandatory: true,
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [
+                  { name: 'firstName', required: true, shown: true },
+                  { name: 'middleName', required: true, shown: false },
+                  { name: 'lastName', required: true, shown: false },
+                  { name: 'gender', required: true, shown: true },
+                  { name: 'dateOfBirth', required: true, shown: true },
+                  { name: 'birthTime', shown: false },
+                  { name: 'patientIdEnteredManually', shown: false },
+                ],
+              },
+            ],
           } as any,
           fieldValidation: {
             firstName: {
@@ -1111,6 +1167,97 @@ describe('Profile', () => {
         /First Name/,
       ) as HTMLInputElement;
       expect(firstNameAfter.value).toBe('Updated');
+    });
+  });
+
+  describe('Profile form options', () => {
+    const configWithProfileBlock = (attributes: object[]) => ({
+      registrationConfig: {
+        registrationForm: {
+          sections: [],
+          blocks: [{ type: 'profile', section: 'basic', attributes }],
+        },
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    it('draws the Estimated checkbox when dateOfBirthEstimated is shown', async () => {
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([{ name: 'dateOfBirthEstimated', shown: true }]),
+      );
+
+      await act(async () => {
+        render(<Profile ref={ref} />);
+      });
+
+      expect(screen.getByTestId('accuracy-checkbox')).toBeInTheDocument();
+    });
+
+    it('hides the Estimated checkbox when dateOfBirthEstimated is not shown', async () => {
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([
+          { name: 'dateOfBirthEstimated', shown: false },
+        ]),
+      );
+
+      await act(async () => {
+        render(<Profile ref={ref} />);
+      });
+
+      expect(screen.queryByTestId('accuracy-checkbox')).not.toBeInTheDocument();
+    });
+
+    it('draws the birth time input only when birthTime is shown', async () => {
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([{ name: 'birthTime', shown: true }]),
+      );
+
+      const { unmount } = render(<Profile ref={ref} />);
+      expect(screen.getByTestId('birth-time-input')).toBeInTheDocument();
+      unmount();
+
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([{ name: 'birthTime', shown: false }]),
+      );
+      render(<Profile ref={ref} />);
+      expect(screen.queryByTestId('birth-time-input')).not.toBeInTheDocument();
+    });
+
+    it('draws the Enter manually checkbox only when patientIdEnteredManually is shown', async () => {
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([
+          { name: 'patientIdEnteredManually', shown: true },
+        ]),
+      );
+
+      const { unmount } = render(<Profile ref={ref} />);
+      expect(screen.getByTestId('entry-type-checkbox')).toBeInTheDocument();
+      unmount();
+
+      mockUseRegistrationConfig.mockReturnValue(
+        configWithProfileBlock([
+          { name: 'patientIdEnteredManually', shown: false },
+        ]),
+      );
+      render(<Profile ref={ref} />);
+      expect(
+        screen.queryByTestId('entry-type-checkbox'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('uses the defaults when the profile block has no attributes', async () => {
+      mockUseRegistrationConfig.mockReturnValue(configWithProfileBlock([]));
+
+      await act(async () => {
+        render(<Profile ref={ref} />);
+      });
+
+      expect(screen.getByLabelText(/First Name/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Middle Name/)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Last Name/)).not.toBeInTheDocument();
+      expect(screen.getByTestId('accuracy-checkbox')).toBeInTheDocument();
+      expect(screen.queryByTestId('birth-time-input')).not.toBeInTheDocument();
     });
   });
 });
