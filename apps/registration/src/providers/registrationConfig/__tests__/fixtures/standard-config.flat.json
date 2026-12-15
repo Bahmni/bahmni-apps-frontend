@@ -48,7 +48,8 @@
         "attributes": [
           {
             "name": "firstName",
-            "required": true
+            "required": true,
+            "shown": true
           },
           {
             "name": "middleName",
@@ -62,11 +63,13 @@
           },
           {
             "name": "gender",
-            "required": true
+            "required": true,
+            "shown": true
           },
           {
             "name": "dateOfBirth",
-            "required": true
+            "required": true,
+            "shown": true
           }
         ]
       },
@@ -82,11 +85,13 @@
           {
             "name": "phoneNumber",
             "label": "REGISTRATION_PHONE_NUMBER",
-            "required": true
+            "required": true,
+            "shown": true
           },
           {
             "name": "alternatePhoneNumber",
-            "label": "REGISTRATION_ALTERNATE_PHONE_NUMBER"
+            "label": "REGISTRATION_ALTERNATE_PHONE_NUMBER",
+            "shown": true
           }
         ]
       },
@@ -97,31 +102,38 @@
         "attributes": [
           {
             "name": "distanceFromCenter",
-            "label": "REGISTRATION_DISTANCE_FROM_CENTER"
+            "label": "REGISTRATION_DISTANCE_FROM_CENTER",
+            "shown": true
           },
           {
             "name": "isUrban",
-            "label": "REGISTRATION_IS_URBAN"
+            "label": "REGISTRATION_IS_URBAN",
+            "shown": true
           },
           {
             "name": "cluster",
-            "label": "REGISTRATION_CLUSTER"
+            "label": "REGISTRATION_CLUSTER",
+            "shown": true
           },
           {
             "name": "RationCard",
-            "label": "REGISTRATION_RATION_CARD"
+            "label": "REGISTRATION_RATION_CARD",
+            "shown": true
           },
           {
             "name": "familyIncome",
-            "label": "REGISTRATION_FAMILY_INCOME"
+            "label": "REGISTRATION_FAMILY_INCOME",
+            "shown": true
           },
           {
             "name": "debt",
-            "label": "REGISTRATION_DEBT"
+            "label": "REGISTRATION_DEBT",
+            "shown": true
           },
           {
             "name": "email",
-            "label": "REGISTRATION_EMAIL"
+            "label": "REGISTRATION_EMAIL",
+            "shown": true
           }
         ]
       },

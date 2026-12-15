@@ -44,12 +44,13 @@ const applyProfileBlock = (
     const flags = PROFILE_ATTRIBUTE_FLAGS[attribute.name];
     if (!flags) return;
 
-    // Only values written in the block override the legacy flags, so an
-    // attribute without `required` / `shown` keeps the legacy value or default.
+    // `shown` is always written in the block (the schema requires it), so it
+    // always wins. `required` is optional: without it the legacy flag or
+    // default stays.
     if (attribute.required !== undefined && flags.required) {
       result[flags.required] = attribute.required;
     }
-    if (attribute.shown !== undefined && flags.shown) {
+    if (flags.shown) {
       result[flags.shown] = attribute.shown;
     }
   });
@@ -59,7 +60,7 @@ const applyProfileBlock = (
 
 const toLegacyAttributes = (attributes: RegistrationFormBlockAttribute[]) =>
   attributes
-    .filter((attribute) => attribute.shown !== false)
+    .filter((attribute) => attribute.shown)
     .map((attribute) => ({
       field: attribute.name,
       translationKey: attribute.label ?? attribute.name,

@@ -90,7 +90,7 @@ describe('registration config schema: registrationForm (flat format)', () => {
         type: 'profile',
         section: 'basic',
         attributes: [
-          { name: 'firstName', required: true },
+          { name: 'firstName', required: true, shown: true },
           { name: 'middleName', required: false, shown: true },
         ],
       },
@@ -103,6 +103,7 @@ describe('registration config schema: registrationForm (flat format)', () => {
             name: 'phoneNumber',
             label: 'REGISTRATION_PHONE_NUMBER',
             required: true,
+            shown: true,
           },
         ],
       },
@@ -189,7 +190,9 @@ describe('registration config schema: registrationForm (flat format)', () => {
             {
               type: 'contactInfo',
               section: 'contact',
-              attributes: [{ name: 'phoneNumber', requierd: true }],
+              attributes: [
+                { name: 'phoneNumber', shown: true, requierd: true },
+              ],
             },
           ],
         }),
@@ -205,7 +208,9 @@ describe('registration config schema: registrationForm (flat format)', () => {
             {
               type: 'contactInfo',
               section: 'contact',
-              attributes: [{ name: 'phoneNumber', required: 'yes' }],
+              attributes: [
+                { name: 'phoneNumber', required: 'yes', shown: true },
+              ],
             },
           ],
         }),
@@ -229,6 +234,73 @@ describe('registration config schema: registrationForm (flat format)', () => {
     ).toBe(false);
   });
 
+  it('rejects an attribute without shown', () => {
+    expect(
+      validForm(
+        flatForm({
+          blocks: [
+            {
+              type: 'contactInfo',
+              section: 'contact',
+              attributes: [{ name: 'phoneNumber', required: true }],
+            },
+          ],
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it.each(['firstName', 'gender', 'dateOfBirth'])(
+    'rejects shown: false on %s, which is always visible',
+    (name) => {
+      expect(
+        validForm(
+          flatForm({
+            blocks: [
+              {
+                type: 'profile',
+                section: 'basic',
+                attributes: [{ name, shown: false }],
+              },
+            ],
+          }),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it.each(['middleName', 'lastName'])('accepts shown: false on %s', (name) => {
+    expect(
+      validForm(
+        flatForm({
+          blocks: [
+            {
+              type: 'profile',
+              section: 'basic',
+              attributes: [{ name, shown: false }],
+            },
+          ],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it('accepts shown: false on a contact info attribute', () => {
+    expect(
+      validForm(
+        flatForm({
+          blocks: [
+            {
+              type: 'contactInfo',
+              section: 'contact',
+              attributes: [{ name: 'alternatePhoneNumber', shown: false }],
+            },
+          ],
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it('rejects a profile attribute that is not a profile field', () => {
     expect(
       validForm(
@@ -237,7 +309,7 @@ describe('registration config schema: registrationForm (flat format)', () => {
             {
               type: 'profile',
               section: 'basic',
-              attributes: [{ name: 'phoneNumber' }],
+              attributes: [{ name: 'phoneNumber', shown: true }],
             },
           ],
         }),
@@ -253,7 +325,7 @@ describe('registration config schema: registrationForm (flat format)', () => {
             {
               type: 'contactInfo',
               section: 'contact',
-              attributes: [{ name: 'someCustomPersonAttribute' }],
+              attributes: [{ name: 'someCustomPersonAttribute', shown: true }],
             },
           ],
         }),

@@ -423,7 +423,8 @@
                 "items": {
                   "type": "object",
                   "required": [
-                    "name"
+                    "name",
+                    "shown"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -441,7 +442,7 @@
                     },
                     "shown": {
                       "type": "boolean",
-                      "description": "Whether the field is shown"
+                      "description": "Whether the field is shown. Always required. First name, gender and date of birth are always visible, so only true is accepted for them."
                     }
                   }
                 }
@@ -467,6 +468,27 @@
                           "gender",
                           "dateOfBirth"
                         ]
+                      }
+                    },
+                    "if": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "firstName",
+                            "gender",
+                            "dateOfBirth"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "shown": {
+                          "const": true
+                        }
                       }
                     }
                   }

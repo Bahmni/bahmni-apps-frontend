@@ -83,12 +83,13 @@ export interface RegistrationFormConfig {
 
 /**
  * Settings of one field of a block, as written in app.json.
+ * `shown` is always written (the schema requires it), so there is no default.
  */
 export interface RegistrationFormBlockAttribute {
   name: string;
   label?: string;
   required?: boolean;
-  shown?: boolean;
+  shown: boolean;
 }
 
 /**

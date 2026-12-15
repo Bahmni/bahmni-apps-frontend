@@ -17,11 +17,11 @@ const flatRegistrationForm = {
       type: 'profile',
       section: 'basic',
       attributes: [
-        { name: 'firstName', required: true },
+        { name: 'firstName', required: true, shown: true },
         { name: 'middleName', required: false, shown: true },
         { name: 'lastName', required: true, shown: true },
-        { name: 'gender', required: true },
-        { name: 'dateOfBirth', required: true },
+        { name: 'gender', required: true, shown: true },
+        { name: 'dateOfBirth', required: true, shown: true },
       ],
     },
     { type: 'address', section: 'address' },
@@ -34,10 +34,12 @@ const flatRegistrationForm = {
           name: 'phoneNumber',
           label: 'REGISTRATION_PHONE_NUMBER',
           required: true,
+          shown: true,
         },
         {
           name: 'alternatePhoneNumber',
           label: 'REGISTRATION_ALTERNATE_PHONE_NUMBER',
+          shown: true,
         },
       ],
     },
@@ -194,7 +196,7 @@ describe('normalizeRegistrationConfig', () => {
       });
     });
 
-    it('keeps the legacy flag when the block does not set that value', () => {
+    it('keeps the legacy mandatory flag when the block does not set required', () => {
       const result = normalizeRegistrationConfig({
         patientInformation: { isFirstNameMandatory: false },
         registrationForm: {
@@ -203,7 +205,7 @@ describe('normalizeRegistrationConfig', () => {
             {
               type: 'profile',
               section: 'basic',
-              attributes: [{ name: 'firstName' }],
+              attributes: [{ name: 'firstName', shown: true }],
             },
           ],
         },
@@ -260,7 +262,7 @@ describe('normalizeRegistrationConfig', () => {
             {
               type: 'additionalInfo',
               section: 'additional',
-              attributes: [{ name: 'email' }],
+              attributes: [{ name: 'email', shown: true }],
             },
           ],
         },
@@ -281,7 +283,7 @@ describe('normalizeRegistrationConfig', () => {
               type: 'contactInfo',
               section: 'contact',
               attributes: [
-                { name: 'phoneNumber' },
+                { name: 'phoneNumber', shown: true },
                 { name: 'alternatePhoneNumber', shown: false },
               ],
             },
@@ -304,7 +306,7 @@ describe('normalizeRegistrationConfig', () => {
             {
               type: 'contactInfo',
               section: 'contact',
-              attributes: [{ name: 'alternatePhoneNumber' }],
+              attributes: [{ name: 'alternatePhoneNumber', shown: true }],
             },
           ],
         },
