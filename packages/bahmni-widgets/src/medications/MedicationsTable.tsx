@@ -48,7 +48,7 @@ import {
 const getMedicationStatusClassName = (status: string): string => {
   switch (status) {
     case 'active':
-      return styles.inProgressStatus;
+      return styles.activeStatus;
     case 'on-hold':
       return styles.scheduledStatus;
     case 'cancelled':
@@ -68,13 +68,13 @@ const getMedicationStatusClassName = (status: string): string => {
 const getMedicationStatusKey = (status: string): string => {
   switch (status) {
     case 'active':
-      return 'IN_PROGRESS_STATUS';
+      return 'MEDICATIONS_STATUS_ACTIVE';
     case 'on-hold':
       return 'MEDICATIONS_STATUS_SCHEDULED';
     case 'cancelled':
       return 'MEDICATIONS_STATUS_CANCELLED';
     case 'completed':
-      return 'COMPLETED_STATUS';
+      return 'MEDICATIONS_STATUS_COMPLETED';
     case 'stopped':
       return 'MEDICATIONS_STATUS_STOPPED';
     case 'entered-in-error':

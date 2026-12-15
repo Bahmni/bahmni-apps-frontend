@@ -179,7 +179,7 @@ describe('MedicationsTable', () => {
     expect(screen.getByText('Paracetamol 500mg')).toBeInTheDocument();
     expect(screen.getByText('30 tablets')).toBeInTheDocument();
     expect(screen.getByText('Dr. Smith')).toBeInTheDocument();
-    expect(screen.getByText('IN_PROGRESS_STATUS')).toBeInTheDocument();
+    expect(screen.getByText('MEDICATIONS_STATUS_ACTIVE')).toBeInTheDocument();
   });
 
   describe('Additional fields from config', () => {
@@ -1052,7 +1052,7 @@ describe('MedicationsTable', () => {
       },
       {
         statusValue: 'completed',
-        expectedLabel: 'COMPLETED_STATUS',
+        expectedLabel: 'MEDICATIONS_STATUS_COMPLETED',
       },
       { statusValue: 'draft', expectedLabel: 'MEDICATIONS_STATUS_UNKNOWN' },
       {
@@ -1120,12 +1120,14 @@ describe('MedicationsTable', () => {
       ] as any);
 
       render(<MedicationsTable />);
-      expect(screen.getByText('IN_PROGRESS_STATUS')).toBeInTheDocument();
+      expect(screen.getByText('MEDICATIONS_STATUS_ACTIVE')).toBeInTheDocument();
 
       await userEvent.click(
         screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' }),
       );
-      expect(screen.getByText('COMPLETED_STATUS')).toBeInTheDocument();
+      expect(
+        screen.getByText('MEDICATIONS_STATUS_COMPLETED'),
+      ).toBeInTheDocument();
     });
 
     it('keeps the given (date) order until a column is sorted', () => {

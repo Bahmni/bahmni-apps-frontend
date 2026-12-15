@@ -45,8 +45,8 @@
   color: $red-50 !important;
 }
 
-.inProgressStatus {
-  color: $yellow-70;
+.activeStatus {
+  color: $green-50;
 }
 
 .scheduledStatus {
@@ -58,7 +58,7 @@
 }
 
 .completedStatus {
-  color: $green-50;
+  color: $red-50;
 }
 
 .stoppedStatus {
