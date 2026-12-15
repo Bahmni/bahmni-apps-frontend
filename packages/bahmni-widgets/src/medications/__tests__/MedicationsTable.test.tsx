@@ -46,10 +46,18 @@ jest.mock('@tanstack/react-query', () => ({
 }));
 
 jest.mock('../utils', () => ({
+  ...jest.requireActual('../utils'),
   formatMedicationRequest: jest.fn(),
   sortMedicationsByStatus: jest.fn(),
   sortMedicationsByPriority: jest.fn(),
   sortMedicationsByDateDistance: jest.fn(),
+}));
+
+jest.mock('../../tasks/TaskList', () => ({
+  __esModule: true,
+  default: ({ orderReference }: { orderReference: string }) => (
+    <div data-testid={`task-list-${orderReference}`} />
+  ),
 }));
 
 jest.mock('react-router', () => ({
@@ -171,7 +179,7 @@ describe('MedicationsTable', () => {
     expect(screen.getByText('Paracetamol 500mg')).toBeInTheDocument();
     expect(screen.getByText('30 tablets')).toBeInTheDocument();
     expect(screen.getByText('Dr. Smith')).toBeInTheDocument();
-    expect(screen.getByText('MEDICATIONS_STATUS_ACTIVE')).toBeInTheDocument();
+    expect(screen.getByText('IN_PROGRESS_STATUS')).toBeInTheDocument();
   });
 
   describe('Additional fields from config', () => {
@@ -347,8 +355,11 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable config={{ additionalFields: ['reason'] }} />);
 
-      expect(screen.getByTestId('table-header-status').tagName).toBe('BUTTON');
-      expect(screen.getByTestId('table-header-reason').tagName).not.toBe(
+      // The sortable header is rendered as a button, the others are not
+      expect(screen.getAllByTestId('table-header-status')[0].tagName).toBe(
+        'BUTTON',
+      );
+      expect(screen.getAllByTestId('table-header-reason')[0].tagName).not.toBe(
         'BUTTON',
       );
     });
@@ -1041,7 +1052,7 @@ describe('MedicationsTable', () => {
       },
       {
         statusValue: 'completed',
-        expectedLabel: 'MEDICATIONS_STATUS_COMPLETED',
+        expectedLabel: 'COMPLETED_STATUS',
       },
       { statusValue: 'draft', expectedLabel: 'MEDICATIONS_STATUS_UNKNOWN' },
       {
@@ -1074,6 +1085,127 @@ describe('MedicationsTable', () => {
         expect(screen.getByText(expectedLabel)).toBeInTheDocument();
       },
     );
+  });
+
+  describe('status column', () => {
+    const mockOrders = (orders: Partial<MedicationRequest>[]) =>
+      mockUseQuery.mockReturnValue({
+        data: orders.map((order) => ({ ...mockMedications[0], ...order })),
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+
+    const getRowIds = () =>
+      screen
+        .getAllByTestId(/^table-row-/)
+        .map((row) => row.getAttribute('data-testid'));
+
+    it('shows active as In progress and completed as Completed', async () => {
+      mockOrders([
+        { id: 'active-order', status: 'active' as MedicationStatus },
+      ]);
+      mockGroupByDate.mockReturnValue([
+        {
+          date: '15/01/2024',
+          items: [
+            formatMedicationRequest({
+              ...mockMedications[0],
+              id: 'completed-order',
+              status: 'completed' as MedicationStatus,
+            }),
+          ],
+        },
+      ] as any);
+
+      render(<MedicationsTable />);
+      expect(screen.getByText('IN_PROGRESS_STATUS')).toBeInTheDocument();
+
+      await userEvent.click(
+        screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' }),
+      );
+      expect(screen.getByText('COMPLETED_STATUS')).toBeInTheDocument();
+    });
+
+    it('keeps the given (date) order until a column is sorted', () => {
+      mockOrders([
+        { id: 'order-1', status: 'on-hold' as MedicationStatus },
+        { id: 'order-2', status: 'active' as MedicationStatus },
+      ]);
+
+      render(<MedicationsTable />);
+
+      // Active orders are listed before scheduled ones by the table itself
+      expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
+    });
+
+    it('sorts by status when the status header is clicked', async () => {
+      mockOrders([
+        { id: 'order-1', status: 'on-hold' as MedicationStatus },
+        { id: 'order-2', status: 'active' as MedicationStatus },
+      ]);
+
+      render(<MedicationsTable />);
+      const statusHeader = screen.getAllByTestId('table-header-status')[0];
+
+      await userEvent.click(statusHeader);
+      expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
+
+      await userEvent.click(statusHeader);
+      expect(getRowIds()).toEqual(['table-row-order-1', 'table-row-order-2']);
+    });
+  });
+
+  describe('tasks', () => {
+    const mockOrdersAndTasks = (orderIdsWithTasks: string[]) =>
+      mockUseQuery.mockImplementation(((options: { queryKey: unknown[] }) =>
+        options.queryKey[0] === 'medicationOrderTasks'
+          ? { data: orderIdsWithTasks }
+          : {
+              data: [
+                { ...mockMedications[0], id: 'order-1' },
+                { ...mockMedications[0], id: 'order-2' },
+              ],
+              isLoading: false,
+              isError: false,
+              error: null,
+              refetch: jest.fn(),
+            }) as any);
+
+    it('expands only the orders that have tasks when showTasks is on', () => {
+      mockOrdersAndTasks(['order-1']);
+
+      render(<MedicationsTable config={{ showTasks: true }} />);
+
+      expect(
+        screen.getAllByRole('button', { name: /current row/i }),
+      ).toHaveLength(1);
+      expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('task-list-order-2')).not.toBeInTheDocument();
+    });
+
+    it('does not expand anything when showTasks is off', () => {
+      mockOrdersAndTasks(['order-1']);
+
+      render(<MedicationsTable />);
+
+      expect(screen.queryByTestId('task-list-order-1')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /current row/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('looks unchanged when showTasks is on but no order has tasks', () => {
+      mockOrdersAndTasks([]);
+
+      render(<MedicationsTable config={{ showTasks: true }} />);
+
+      expect(
+        screen.queryByRole('button', { name: /current row/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId('task-list-order-1')).not.toBeInTheDocument();
+    });
   });
 
   describe('note icon display (TooltipIcon for note/cancellationNote)', () => {

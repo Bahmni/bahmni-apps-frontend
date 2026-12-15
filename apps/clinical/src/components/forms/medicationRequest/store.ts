@@ -44,6 +44,7 @@ export interface MedicationRequestState {
   updateDispenseUnit: (id: string, unit: Concept) => void;
   updateNote: (id: string, note: string) => void;
   updateMedicationReason: (id: string, reason: MedicationReason | null) => void;
+  toggleAction: (id: string, action: string) => void;
   setPendingFhirEdits: (resources: FhirMedicationRequest[]) => void;
   loadMedicationsForEdit: (entries: MedicationInputEntry[]) => void;
   hasEditChanges: () => boolean;
@@ -406,6 +407,7 @@ function createMedicationRequestStore(key: MedicationRequestStoreKey) {
         doseForm,
         note: noteDefault ? String(noteDefault) : '',
         medicationReason: null,
+        actions: [],
       };
       set((state) => ({
         selectedMedicationRequests: [
@@ -553,6 +555,22 @@ function createMedicationRequestStore(key: MedicationRequestStoreKey) {
       set((state) => ({
         selectedMedicationRequests:
           state.selectedMedicationRequests.map(applyUpdate),
+      }));
+    },
+
+    toggleAction: (id: string, action: string) => {
+      set((state) => ({
+        selectedMedicationRequests: state.selectedMedicationRequests.map(
+          (item) => {
+            if (item.id !== id) return item;
+
+            const actions = item.actions.includes(action)
+              ? item.actions.filter((a) => a !== action)
+              : [...item.actions, action];
+
+            return { ...item, actions };
+          }
+        ),
       }));
     },
 

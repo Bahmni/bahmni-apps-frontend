@@ -55,6 +55,7 @@ describe('medicationRequestResourceCreator', () => {
     dispenseQuantity: 14,
     dispenseUnit: mockConcept,
     errors: {},
+    actions: [],
     hasBeenValidated: true,
   };
 
@@ -91,6 +92,33 @@ describe('medicationRequestResourceCreator', () => {
         code,
       }),
     );
+  });
+
+  describe('actions extension', () => {
+    const build = (actions: string[]) =>
+      createMedicationRequestResource(
+        { ...mockMedicationEntry, actions },
+        mockSubjectReference,
+        mockEncounterReference,
+        mockRequesterReference,
+      );
+
+    it('adds no extension when no action is selected', () => {
+      expect(build([]).extension).toBeUndefined();
+    });
+
+    it('adds one extension for one action', () => {
+      expect(build(['dispense']).extension).toEqual([
+        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'dispense' },
+      ]);
+    });
+
+    it('adds one extension per action for two actions', () => {
+      expect(build(['record-administration', 'dispense']).extension).toEqual([
+        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'record-administration' },
+        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'dispense' },
+      ]);
+    });
   });
 
   describe('createMedicationRequestResource', () => {
@@ -578,6 +606,7 @@ describe('medicationRequestResourceCreator', () => {
         dispenseQuantity: 0,
         dispenseUnit: null,
         errors: {},
+        actions: [],
         hasBeenValidated: false,
       };
 

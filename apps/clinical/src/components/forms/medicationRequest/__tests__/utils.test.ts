@@ -10,7 +10,9 @@ import {
   createMedicationRequestEntries,
   getDefaultDosingUnit,
   getDefaultRoute,
+  getConfiguredActions,
   getInvalidProps,
+  getMedicationActionLabelKey,
   getMedicationRequestComboBoxItems,
 } from '../utils';
 import {
@@ -678,5 +680,36 @@ describe('createMedicationRequestEntries', () => {
 
     const medicationRequest = result[0].resource as MedicationRequest;
     expect(medicationRequest.priorPrescription).toBeUndefined();
+  });
+});
+
+describe('getMedicationActionLabelKey', () => {
+  it.each([
+    ['record-administration', 'MEDICATION_ACTION_RECORD_ADMINISTRATION'],
+    ['recordAdministration', 'MEDICATION_ACTION_RECORD_ADMINISTRATION'],
+    ['dispense', 'MEDICATION_ACTION_DISPENSE'],
+  ])('maps %s to %s', (action, expected) => {
+    expect(getMedicationActionLabelKey(action)).toBe(expected);
+  });
+});
+
+describe('getConfiguredActions', () => {
+  it('keeps the non-empty strings in order', () => {
+    expect(
+      getConfiguredActions(['record-administration', '', '  ', 'dispense']),
+    ).toEqual(['record-administration', 'dispense']);
+  });
+
+  it.each([[undefined], [null], ['dispense'], [{}], [42]])(
+    'returns an empty list for %p',
+    (value) => {
+      expect(getConfiguredActions(value)).toEqual([]);
+    },
+  );
+
+  it('drops entries that are not strings', () => {
+    expect(getConfiguredActions(['dispense', 1, null, {}])).toEqual([
+      'dispense',
+    ]);
   });
 });

@@ -45,8 +45,8 @@
   color: $red-50 !important;
 }
 
-.activeStatus {
-  color: $green-50;
+.inProgressStatus {
+  color: $yellow-70;
 }
 
 .scheduledStatus {
@@ -58,7 +58,7 @@
 }
 
 .completedStatus {
-  color: $red-50;
+  color: $green-50;
 }
 
 .stoppedStatus {
@@ -83,10 +83,12 @@
 }
 
 .medicationsTableBody {
-  td {
+  td:not(:first-child) {
     width: 15%;
+    border-block-end: 0 !important;
   }
-  td:nth-child(7) {
+  
+  td[data-testid$="-status"] {
     padding-inline: 0 !important;
   }
 }
@@ -131,3 +133,15 @@
   gap: 0.125rem;
 }
 
+
+.expandableContentSpacer {
+  border: none !important;
+}
+
+.expandedContent {
+  padding: 0 !important;
+
+  th {
+    padding-inline: 0 !important;
+  }
+}

@@ -1,5 +1,5 @@
 import {
-  SortableDataTable,
+  ExpandableDataTable,
   Accordion,
   AccordionItem,
   Tab,
@@ -21,6 +21,7 @@ import {
   useSubscribeConsultationSaved,
   ConsultationSavedEventPayload,
   getPatientMedications,
+  getTasks,
   camelToScreamingSnakeCase,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +30,7 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
+import TaskList from '../tasks/TaskList';
 import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
 import Actions from './components/Actions';
 import { MEDICATION_REQUEST_PRIORITY } from './constants';
@@ -36,6 +38,7 @@ import { FormattedMedicationRequest, MedicationAction } from './models';
 import styles from './styles/MedicationsTable.module.scss';
 import {
   formatMedicationRequest,
+  getOrderIdsWithTasks,
   sortMedicationsByStatus,
   sortMedicationsByPriority,
   sortMedicationsByDateDistance,
@@ -45,7 +48,7 @@ import {
 const getMedicationStatusClassName = (status: string): string => {
   switch (status) {
     case 'active':
-      return styles.activeStatus;
+      return styles.inProgressStatus;
     case 'on-hold':
       return styles.scheduledStatus;
     case 'cancelled':
@@ -65,13 +68,13 @@ const getMedicationStatusClassName = (status: string): string => {
 const getMedicationStatusKey = (status: string): string => {
   switch (status) {
     case 'active':
-      return 'MEDICATIONS_STATUS_ACTIVE';
+      return 'IN_PROGRESS_STATUS';
     case 'on-hold':
       return 'MEDICATIONS_STATUS_SCHEDULED';
     case 'cancelled':
       return 'MEDICATIONS_STATUS_CANCELLED';
     case 'completed':
-      return 'MEDICATIONS_STATUS_COMPLETED';
+      return 'COMPLETED_STATUS';
     case 'stopped':
       return 'MEDICATIONS_STATUS_STOPPED';
     case 'entered-in-error':
@@ -115,6 +118,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const { userPrivileges } = useUserPrivilege();
   const code = (config?.code as string[]) || [];
+  const showTasks = config?.showTasks === true;
+  const tasksControlConfig = config?.tasksControlConfig as
+    | Record<string, unknown>
+    | undefined;
   const actions = (config?.actions as MedicationAction[]) ?? [];
   const permittedActions = useMemo(
     () =>
@@ -163,6 +170,19 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     }
   }, [isError, error, addNotification]);
 
+  const { data: orderIdsWithTasksData, refetch: refetchTasks } = useQuery({
+    queryKey: ['medicationOrderTasks', patientUUID, encounterUuids],
+    enabled: showTasks && !!patientUUID && !emptyEncounterFilter,
+    queryFn: async () =>
+      getOrderIdsWithTasks(
+        await getTasks(patientUUID!, undefined, encounterUuids),
+      ),
+  });
+  const orderIdsWithTasks = useMemo(
+    () => new Set(orderIdsWithTasksData ?? []),
+    [orderIdsWithTasksData],
+  );
+
   useSubscribeConsultationSaved(
     (payload: ConsultationSavedEventPayload) => {
       if (
@@ -171,9 +191,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
           payload.updatedResources.immunizationHistory)
       ) {
         refetch();
+        if (showTasks) refetchTasks();
       }
     },
-    [patientUUID, refetch],
+    [patientUUID, refetch, refetchTasks, showTasks],
   );
 
   const medications = data ?? [];
@@ -243,7 +264,40 @@ const MedicationsTable: React.FC<WidgetProps> = ({
         ? [...BASE_SORTABLE, { key: 'actions', sortable: false }]
         : BASE_SORTABLE,
     };
-  }, [hasActions, additionalFields]);
+  }, [hasActions, additionalFields, t]);
+
+  const getExpandableProps = (
+    rows: FormattedMedicationRequest[],
+    columnCount: number,
+  ) => {
+    const rowsWithTasks = rows.filter((row) => orderIdsWithTasks.has(row.id));
+    if (!showTasks || rowsWithTasks.length === 0) {
+      return { key: 'default', props: {} };
+    }
+
+    const props = {
+      renderExpandedContent: (row: FormattedMedicationRequest) =>
+        orderIdsWithTasks.has(row.id) && (
+          <tr data-testid={`medication-tasks-${row.id}`}>
+            <td className={styles.expandableContentSpacer} />
+            <td colSpan={columnCount} className={styles.expandedContent}>
+              <TaskList
+                config={tasksControlConfig}
+                episodeOfCareUuids={episodeOfCareUuids}
+                encounterUuids={encounterUuids}
+                orderReference={row.id}
+                showEmptyStateMessage={false}
+              />
+            </td>
+          </tr>
+        ),
+      initialExpandedRows: rowsWithTasks.map((row) => row.id),
+    };
+    return {
+      key: `expandable-${rowsWithTasks.map((row) => row.id).join(',')}`,
+      props,
+    };
+  };
 
   const formattedMedications = useMemo(() => {
     if (!medications) return [];
@@ -415,6 +469,11 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     }
   };
 
+  const activeExpandable = getExpandableProps(
+    emptyEncounterFilter ? [] : activeAndScheduledMedications,
+    activeHeaders.length,
+  );
+
   if (error) {
     return (
       <div data-testid="medications-table-error">
@@ -444,12 +503,13 @@ const MedicationsTable: React.FC<WidgetProps> = ({
         </TabList>
         <TabPanels>
           <TabPanel className={styles.medicationTabs}>
-            <SortableDataTable
+            <ExpandableDataTable
+              key={activeExpandable.key}
+              {...activeExpandable.props}
               headers={activeHeaders}
               ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
               rows={emptyEncounterFilter ? [] : activeAndScheduledMedications}
               loading={isLoading}
-              errorStateMessage={error}
               sortable={activeSortable}
               emptyStateMessage={t('NO_ACTIVE_MEDICATIONS')}
               renderCell={renderCell}
@@ -462,12 +522,11 @@ const MedicationsTable: React.FC<WidgetProps> = ({
             !!error ||
             processedAllMedications.length === 0 ||
             emptyEncounterFilter ? (
-              <SortableDataTable
+              <ExpandableDataTable
                 headers={baseHeaders}
                 ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
                 rows={[]}
                 loading={isLoading}
-                errorStateMessage={error}
                 sortable={BASE_SORTABLE}
                 emptyStateMessage={t('NO_MEDICATION_HISTORY')}
                 renderCell={renderCell}
@@ -478,6 +537,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
               <Accordion align="start">
                 {processedAllMedications.map((medicationsByDate) => {
                   const { date, medications } = medicationsByDate;
+                  const expandable = getExpandableProps(
+                    medications,
+                    baseHeaders.length,
+                  );
 
                   return (
                     <AccordionItem
@@ -485,12 +548,13 @@ const MedicationsTable: React.FC<WidgetProps> = ({
                       key={date}
                       className={styles.customAccordianItem}
                     >
-                      <SortableDataTable
+                      <ExpandableDataTable
+                        key={expandable.key}
+                        {...expandable.props}
                         headers={baseHeaders}
                         ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
                         rows={medications}
                         loading={isLoading}
-                        errorStateMessage={error}
                         sortable={BASE_SORTABLE}
                         emptyStateMessage={t('NO_MEDICATION_HISTORY')}
                         renderCell={renderCell}

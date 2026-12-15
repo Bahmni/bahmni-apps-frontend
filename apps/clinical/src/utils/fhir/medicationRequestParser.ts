@@ -113,6 +113,7 @@ export function parseFhirToMedicationInputEntry(
     note,
     medicationReason,
     errors: {},
+    actions: [],
     hasBeenValidated: false,
   };
 }

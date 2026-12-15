@@ -35,6 +35,7 @@ export interface MedicationInputEntry {
   doseForm?: string;
   note?: string;
   medicationReason?: MedicationReason | null;
+  actions: string[];
 
   // Edit support
   fhirResourceId?: string;

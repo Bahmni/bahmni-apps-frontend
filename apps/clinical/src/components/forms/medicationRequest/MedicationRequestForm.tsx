@@ -40,6 +40,7 @@ import { getMedicationRequestStore, useMedicationRequestStore } from './store';
 import styles from './styles/MedicationRequestForm.module.scss';
 import {
   findAttr,
+  getConfiguredActions,
   getMedicationRequestComboBoxItems,
   getVaccinationComboBoxItems,
 } from './utils';
@@ -59,6 +60,11 @@ const MedicationRequestForm: React.FC<{
 
   const medicationReasonConceptSetUuid =
     metadata?.medicationReasonConceptSetUuid as string | undefined;
+
+  const configuredActions = useMemo(
+    () => getConfiguredActions(metadata?.actions),
+    [metadata?.actions],
+  );
 
   const isMedicationRequest =
     inputControlType === MEDICATIONS_INPUT_CONTROL_KEY;
@@ -289,6 +295,7 @@ const MedicationRequestForm: React.FC<{
                     attributes={attributes}
                     cdssRules={cdssRules}
                     medicationReasons={medicationReasons}
+                    actions={configuredActions}
                   />
                 </SelectedItem>
               </div>
