@@ -1,8 +1,12 @@
-import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
+import {
+  useTranslation,
+  getDiagnosticReportBundle,
+  dispatchConsultationStart,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Bundle } from 'fhir/r4';
+import { Bundle, ServiceRequest } from 'fhir/r4';
 
 import LabInvestigationItem from '../LabInvestigationItem';
 import {
@@ -14,6 +18,7 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   useTranslation: jest.fn(),
   getDiagnosticReportBundle: jest.fn(),
+  dispatchConsultationStart: jest.fn(),
 }));
 
 jest.mock('react-router', () => ({
@@ -761,6 +766,80 @@ describe('LabInvestigationItem', () => {
       const link = container.querySelector('.viewAttachmentsLink');
       expect(link).toBeInTheDocument();
       expect(link).toHaveTextContent('View Attachment (2)');
+    });
+  });
+
+  describe('cancel action', () => {
+    const cancelAction = {
+      label: 'CANCEL_ACTION_LABEL',
+      type: 'cancel',
+      encounterType: 'Consultation',
+    };
+    const serviceRequest = {
+      resourceType: 'ServiceRequest',
+      id: 'test-123',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/patient-1' },
+    } as ServiceRequest;
+    const openTest = { ...baseLabTest, serviceRequest };
+
+    const renderItem = (
+      test: FormattedLabInvestigations,
+      hasProcessedReport = false,
+    ) =>
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={test}
+          isOpen={false}
+          hasProcessedReport={hasProcessedReport}
+          actions={[cancelAction]}
+          categoryName="Lab order"
+        />,
+      );
+
+    it('opens the cancel panel for the order when Cancel is chosen on an open order', async () => {
+      renderItem(openTest);
+
+      await userEvent.click(screen.getByTestId('test-123-actions-menu'));
+      await userEvent.click(
+        await screen.findByTestId('test-123-action-cancel'),
+      );
+
+      expect(dispatchConsultationStart).toHaveBeenCalledWith({
+        context: {
+          encounterType: 'Consultation',
+          stoppedOrderReasonConceptSet: undefined,
+        },
+        action: {
+          type: 'delete',
+          resources: [{ ...serviceRequest, category: [{ text: 'Lab order' }] }],
+        },
+      });
+    });
+
+    it('offers no Cancel for a cancelled order', () => {
+      renderItem({ ...openTest, status: 'revoked' });
+
+      expect(
+        screen.queryByTestId('test-123-actions-menu'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers no Cancel for a completed order', () => {
+      renderItem({ ...openTest, status: 'completed' });
+
+      expect(
+        screen.queryByTestId('test-123-actions-menu'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers no Cancel once a result has been reported', () => {
+      renderItem({ ...openTest, reportIds: ['report-1'] }, true);
+
+      expect(
+        screen.queryByTestId('test-123-actions-menu'),
+      ).not.toBeInTheDocument();
     });
   });
 });

@@ -1,3 +1,4 @@
+import type { ServiceRequest } from 'fhir/r4';
 import type { CancellationDetails } from '../utils/models';
 
 export enum LabInvestigationPriority {
@@ -28,6 +29,7 @@ export interface FormattedLabInvestigations {
   readonly attachments?: Attachment[]; // For panel test attachments
   readonly reportedBy?: string;
   readonly reportedDate?: string;
+  readonly serviceRequest?: ServiceRequest;
 }
 
 export interface LabInvestigationsByDate {

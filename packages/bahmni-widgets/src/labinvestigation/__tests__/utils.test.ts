@@ -297,6 +297,7 @@ describe('Lab Investigation Utils', () => {
         testType: 'Single Test',
         note: undefined,
         status: 'completed',
+        serviceRequest: mockTests[0],
       });
     });
 

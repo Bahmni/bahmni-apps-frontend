@@ -19,6 +19,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
+import { useOrderActions } from '../orderActions';
 import { WidgetProps } from '../registry/model';
 import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import {
@@ -71,6 +72,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const categoryName = config?.orderType as string;
   const numberOfVisits = config?.numberOfVisits as number;
+  const { permittedActions } = useOrderActions(config);
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
     new Set([0]),
   );
@@ -263,6 +265,8 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                   hasProcessedReport={
                     !!test.reportIds && test.reportIds.length > 0
                   }
+                  actions={permittedActions}
+                  categoryName={categoryName}
                 />
               ))}
             </AccordionItem>

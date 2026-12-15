@@ -13,6 +13,7 @@ import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
 } from '../genericServiceRequest/models';
+import { Actions, type OrderAction } from '../orderActions';
 import type { CancellationDetails } from '../utils/models';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
@@ -24,12 +25,16 @@ interface LabInvestigationItemProps {
   cancellationDetails?: CancellationDetails;
   isOpen: boolean;
   hasProcessedReport: boolean;
+  actions?: OrderAction[];
+  categoryName?: string;
 }
 const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
   test,
   cancellationDetails,
   isOpen,
   hasProcessedReport,
+  actions = [],
+  categoryName = '',
 }) => {
   const { t } = useTranslation();
   const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
@@ -184,9 +189,23 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
             </Tag>
           )}
         </div>
-        <span className={styles.testDetails}>
-          {t('LAB_TEST_ORDERED_BY')}: {test.orderedBy}
-        </span>
+        <div className={styles.labTestOrderInfo}>
+          <span className={styles.testDetails}>
+            {t('LAB_TEST_ORDERED_BY')}: {test.orderedBy}
+          </span>
+          <Actions
+            actions={actions.filter(
+              (action) =>
+                action.type !== 'cancel' ||
+                (!isCancelled &&
+                  test.status !== ServiceRequestStatus.Completed &&
+                  !hasProcessedReport),
+            )}
+            orderId={test.id}
+            serviceRequest={test.serviceRequest}
+            categoryName={categoryName}
+          />
+        </div>
       </div>
       {renderTestResults()}
 

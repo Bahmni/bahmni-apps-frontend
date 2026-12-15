@@ -36,6 +36,12 @@
   text-transform: capitalize;
 }
 
+.labTestOrderInfo {
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
 .testName {
   @include type-style("body-compact-01");
   text-transform: capitalize;

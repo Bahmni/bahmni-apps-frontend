@@ -23,6 +23,7 @@ import { CancellationInfo } from '../cancellationInfo';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
+import { Actions, useOrderActions } from '../orderActions';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
 import {
@@ -76,6 +77,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   const tasksControlConfig = config?.tasksControlConfig as
     | Record<string, unknown>
     | undefined;
+  const { permittedActions, hasActions } = useOrderActions(config);
 
   const emptyEncounterFilter = shouldEnableEncounterFilter(
     episodeOfCareUuids,
@@ -177,8 +179,11 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
         header: t('SERVICE_REQUEST_ORDERED_STATUS'),
         enableSorting: true,
       },
+      ...(hasActions
+        ? [{ key: 'actions', header: t('ACTIONS'), enableSorting: false }]
+        : []),
     ],
-    [t],
+    [t, hasActions],
   );
 
   const processedServiceRequests = useMemo(() => {
@@ -258,12 +263,26 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
               testId={`${request.id}-status`}
             />
           );
+        case 'actions':
+          return (
+            <Actions
+              actions={permittedActions.filter(
+                (action) =>
+                  action.type !== 'cancel' ||
+                  (request.status !== ServiceRequestStatus.Completed &&
+                    request.status !== ServiceRequestStatus.Revoked),
+              )}
+              orderId={request.id}
+              serviceRequest={request.serviceRequest}
+              categoryName={categoryName}
+            />
+          );
 
         default:
           return null;
       }
     },
-    [t, cancellationDetailsByOrderId],
+    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
   );
 
   return (
