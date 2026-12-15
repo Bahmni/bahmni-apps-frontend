@@ -62,8 +62,8 @@ const MedicationRequestForm: React.FC<{
     metadata?.medicationReasonConceptSetUuid as string | undefined;
 
   const configuredActions = useMemo(
-    () => getConfiguredActions(metadata?.actions),
-    [metadata?.actions],
+    () => getConfiguredActions(metadata?.fulfilmentActions),
+    [metadata?.fulfilmentActions],
   );
 
   const isMedicationRequest =
