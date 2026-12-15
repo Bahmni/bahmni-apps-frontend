@@ -27,7 +27,6 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { CancellationInfo } from '../cancellationInfo';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -422,21 +421,52 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
-  const renderCancellationInfo = (
+  const renderCancellationTooltip = (
     investigation: RadiologyInvestigationViewModel,
   ) => {
-    const cancellationDetails = cancellationDetailsByOrderId.get(
-      investigation.id,
+    const cancellation = cancellationDetailsByOrderId.get(investigation.id);
+    if (investigation.status !== 'revoked' || !cancellation) return null;
+
+    const cancelledOn =
+      cancellation.cancelledOn &&
+      formatDateTime(cancellation.cancelledOn, t).formattedResult;
+    const cancelledOnBy = [
+      cancelledOn,
+      cancellation.cancelledBy &&
+        `${t('ORDER_CANCELLED_BY')} ${cancellation.cancelledBy}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const orderNote =
+      investigation.note !== cancellation.note ? investigation.note : undefined;
+    const reasonAndNote = [cancellation.reason, cancellation.note].filter(
+      Boolean,
     );
-    if (investigation.status !== 'revoked' || !cancellationDetails) {
-      return null;
-    }
+    if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
 
     return (
-      <CancellationInfo
-        orderId={investigation.id}
-        details={cancellationDetails}
-        orderNote={investigation.note}
+      <TooltipIcon
+        iconName="fa-file-lines"
+        content={
+          <span
+            className={styles.cancellationDetails}
+            data-testid={`${investigation.id}-cancellation-details`}
+          >
+            {orderNote && (
+              <span className={styles.cancellationOrderNote}>{orderNote}</span>
+            )}
+            <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+            {reasonAndNote.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+            {cancelledOnBy && (
+              <span className={styles.cancellationFooter}>{cancelledOnBy}</span>
+            )}
+          </span>
+        }
+        ariaLabel={t('ORDER_CANCELLATION_NOTE')}
+        testId={`${investigation.id}-cancellation-tooltip`}
       />
     );
   };
@@ -465,7 +495,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              {renderCancellationInfo(investigation) ??
+              {renderCancellationTooltip(investigation) ??
                 (investigation.note && (
                   <TooltipIcon
                     iconName="fa-file-lines"

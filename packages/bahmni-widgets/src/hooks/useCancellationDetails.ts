@@ -2,7 +2,7 @@ import { getCancellationRecord } from '@bahmni/services';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { ServiceRequestStatus } from '../genericServiceRequest/models';
-import { toCancellationDetails } from '../utils/cancellation';
+import { extractCancellationDetails } from '../utils/cancellation';
 import type { CancellationDetails } from '../utils/models';
 
 export interface OrderWithCancellationDetails {
@@ -60,7 +60,9 @@ export const useCancellationDetails = (
     });
 
     idsToFetch.forEach((orderId, index) => {
-      const fetched = toCancellationDetails(fetchedRecords[index] ?? undefined);
+      const fetched = extractCancellationDetails(
+        fetchedRecords[index] ?? undefined,
+      );
       if (fetched) detailsByOrderId.set(orderId, fetched);
     });
 

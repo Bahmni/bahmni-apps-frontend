@@ -1,7 +1,7 @@
 import type { ServiceRequest } from 'fhir/r4';
 import {
   getCancellationDetailsByReplacedId,
-  toCancellationDetails,
+  extractCancellationDetails,
 } from '../cancellation';
 
 const record = (overrides: Partial<ServiceRequest> = {}): ServiceRequest => ({
@@ -14,9 +14,9 @@ const record = (overrides: Partial<ServiceRequest> = {}): ServiceRequest => ({
 });
 
 describe('cancellation utilities', () => {
-  describe('toCancellationDetails', () => {
+  describe('extractCancellationDetails', () => {
     it('reads the reason, note, who cancelled and when from the cancellation record', () => {
-      const details = toCancellationDetails(
+      const details = extractCancellationDetails(
         record({
           reasonCode: [{ text: 'Order no longer required' }],
           note: [{ text: 'ordered twice' }],
@@ -34,7 +34,7 @@ describe('cancellation utilities', () => {
     });
 
     it('falls back to the coding display when the reason has no text', () => {
-      const details = toCancellationDetails(
+      const details = extractCancellationDetails(
         record({
           reasonCode: [
             { coding: [{ code: 'r-1', display: 'Duplicate order' }] },
@@ -46,7 +46,7 @@ describe('cancellation utilities', () => {
     });
 
     it('leaves out the fields the record does not carry', () => {
-      const details = toCancellationDetails(
+      const details = extractCancellationDetails(
         record({ reasonCode: [{ text: 'Duplicate order' }] }),
       );
 
@@ -55,7 +55,7 @@ describe('cancellation utilities', () => {
 
     it('reads only the note when that is all the record carries', () => {
       expect(
-        toCancellationDetails(record({ note: [{ text: 'just a note' }] })),
+        extractCancellationDetails(record({ note: [{ text: 'just a note' }] })),
       ).toEqual({ note: 'just a note' });
     });
 
@@ -63,7 +63,7 @@ describe('cancellation utilities', () => {
       ['no record', undefined],
       ['a record with no details', record()],
     ])('returns undefined for %s', (_label, input) => {
-      expect(toCancellationDetails(input)).toBeUndefined();
+      expect(extractCancellationDetails(input)).toBeUndefined();
     });
   });
 

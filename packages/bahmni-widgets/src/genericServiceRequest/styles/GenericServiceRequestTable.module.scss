@@ -64,3 +64,17 @@
 .expandedContent {
   padding: 0 !important;
 }
+
+.cancellationDetails {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+}
+
+.cancellationFooter {
+  margin-block-start: $spacing-04;
+}
+
+.cancellationOrderNote {
+  margin-block-end: $spacing-04;
+}

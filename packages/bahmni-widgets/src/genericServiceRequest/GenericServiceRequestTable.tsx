@@ -19,7 +19,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo } from 'react';
 
-import { CancellationInfo } from '../cancellationInfo';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
@@ -208,33 +207,81 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     }));
   }, [serviceRequests, t]);
 
+  const renderCancellationTooltip = useCallback(
+    (request: ServiceRequestViewModel) => {
+      const cancellationDetails =
+        request.status === ServiceRequestStatus.Revoked
+          ? cancellationDetailsByOrderId.get(request.id)
+          : undefined;
+      if (!cancellationDetails) return null;
+
+      const cancelledOn =
+        cancellationDetails.cancelledOn &&
+        formatDateTime(cancellationDetails.cancelledOn, t).formattedResult;
+      const cancelledOnBy = [
+        cancelledOn,
+        cancellationDetails.cancelledBy &&
+          `${t('ORDER_CANCELLED_BY')} ${cancellationDetails.cancelledBy}`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const orderNote =
+        request.note !== cancellationDetails.note ? request.note : undefined;
+      const reasonAndNote = [
+        cancellationDetails.reason,
+        cancellationDetails.note,
+      ].filter(Boolean);
+      if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
+
+      return (
+        <TooltipIcon
+          iconName="fa-file-lines"
+          content={
+            <span
+              className={styles.cancellationDetails}
+              data-testid={`${request.id}-cancellation-details`}
+            >
+              {orderNote && (
+                <span className={styles.cancellationOrderNote}>
+                  {orderNote}
+                </span>
+              )}
+              <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+              {reasonAndNote.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+              {cancelledOnBy && (
+                <span className={styles.cancellationFooter}>
+                  {cancelledOnBy}
+                </span>
+              )}
+            </span>
+          }
+          ariaLabel={t('ORDER_CANCELLATION_NOTE')}
+          testId={`${request.id}-cancellation-tooltip`}
+        />
+      );
+    },
+    [cancellationDetailsByOrderId, t],
+  );
+
   const renderCell = useCallback(
     (request: ServiceRequestViewModel, cellId: string) => {
       switch (cellId) {
         case 'testName': {
-          const cancellationDetails =
-            request.status === ServiceRequestStatus.Revoked
-              ? cancellationDetailsByOrderId.get(request.id)
-              : undefined;
           return (
             <>
               <p className={styles.requestName}>
                 <span>{request.testName}</span>
-                {cancellationDetails ? (
-                  <CancellationInfo
-                    orderId={request.id}
-                    details={cancellationDetails}
-                    orderNote={request.note}
-                  />
-                ) : (
-                  request.note && (
+                {renderCancellationTooltip(request) ??
+                  (request.note && (
                     <TooltipIcon
                       iconName="fa-file-lines"
                       content={request.note}
                       ariaLabel={request.note}
                     />
-                  )
-                )}
+                  ))}
               </p>
               {request.priority === 'stat' && (
                 <Tag type="red">{t('SERVICE_REQUEST_PRIORITY_URGENT')}</Tag>
@@ -263,7 +310,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, cancellationDetailsByOrderId],
+    [t, renderCancellationTooltip],
   );
 
   return (
@@ -324,7 +371,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
                                 encounterUuids={encounterUuids}
                                 orderReference={request.id}
                                 showEmptyStateMessage={false}
-                                readOnly={
+                                disableTaskActions={
                                   request.status ===
                                   ServiceRequestStatus.Revoked
                                 }

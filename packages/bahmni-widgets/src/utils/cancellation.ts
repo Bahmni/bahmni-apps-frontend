@@ -7,7 +7,7 @@ import type { CancellationDetails } from './models';
  * @param record - The cancellation ServiceRequest
  * @returns The details, or undefined when the record carries none
  */
-export const toCancellationDetails = (
+export const extractCancellationDetails = (
   record?: ServiceRequest,
 ): CancellationDetails | undefined => {
   if (!record) return undefined;
@@ -41,7 +41,7 @@ export const getCancellationDetailsByReplacedId = (
   serviceRequests.forEach((record) => {
     if (!record.replaces?.length) return;
 
-    const details = toCancellationDetails(record);
+    const details = extractCancellationDetails(record);
     if (!details) return;
 
     record.replaces.forEach((replaced) => {

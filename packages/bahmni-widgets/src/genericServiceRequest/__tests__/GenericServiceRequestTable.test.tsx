@@ -1528,6 +1528,37 @@ describe('GenericServiceRequestTable', () => {
       expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
 
+    it('shows the note captured at ordering above the cancellation note', async () => {
+      showOrders({
+        ...cancelledOrder,
+        note: 'please prepare patient',
+        cancellationDetails: details,
+      });
+
+      renderTable();
+
+      const lines = await openTooltip('order-1');
+      expect(lines[0]).toBe('please prepare patient');
+      expect(lines[1]).toBe('ORDER_CANCELLATION_NOTE');
+    });
+
+    it('falls back to the order note when the cancellation details are empty', async () => {
+      showOrders({
+        ...cancelledOrder,
+        note: 'please prepare patient',
+        cancellationDetails: {},
+      });
+
+      renderTable();
+
+      expect(
+        await screen.findByLabelText('please prepare patient'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('order-1-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+    });
+
     it("keeps the cancelled order's own note when there is no cancellation record", async () => {
       showOrders({ ...cancelledOrder, note: 'please prepare patient' });
 
@@ -1556,7 +1587,7 @@ describe('GenericServiceRequestTable', () => {
       expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
 
-    it('makes the tasks of a cancelled order read-only and leaves the others editable', async () => {
+    it('disables the task actions of a cancelled order and leaves the others editable', async () => {
       showOrders(
         { ...cancelledOrder, cancellationDetails: details },
         { ...cancelledOrder, id: 'order-2', status: 'active' },
@@ -1566,15 +1597,15 @@ describe('GenericServiceRequestTable', () => {
       renderTable({ showTasks: true });
 
       await waitFor(() => expect(mockTaskList).toHaveBeenCalled());
-      const readOnlyByOrder = new Map(
+      const disableTaskActionsByOrder = new Map(
         mockTaskList.mock.calls.map(([props]) => [
           props.orderReference,
-          props.readOnly,
+          props.disableTaskActions,
         ]),
       );
-      expect(readOnlyByOrder.get('order-1')).toBe(true);
-      expect(readOnlyByOrder.get('order-2')).toBe(false);
-      expect(readOnlyByOrder.get('order-3')).toBe(false);
+      expect(disableTaskActionsByOrder.get('order-1')).toBe(true);
+      expect(disableTaskActionsByOrder.get('order-2')).toBe(false);
+      expect(disableTaskActionsByOrder.get('order-3')).toBe(false);
     });
   });
 

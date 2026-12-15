@@ -5,10 +5,13 @@ import {
   Link,
   Modal,
 } from '@bahmni/design-system';
-import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
+import {
+  useTranslation,
+  getDiagnosticReportBundle,
+  formatDateTime,
+} from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
-import { CancellationInfo } from '../cancellationInfo';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -139,6 +142,54 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     );
   };
 
+  const renderCancellationTooltip = () => {
+    if (!isCancelled || !cancellationDetails) return null;
+
+    const cancelledOn =
+      cancellationDetails.cancelledOn &&
+      formatDateTime(cancellationDetails.cancelledOn, t).formattedResult;
+    const cancelledOnBy = [
+      cancelledOn,
+      cancellationDetails.cancelledBy &&
+        `${t('ORDER_CANCELLED_BY')} ${cancellationDetails.cancelledBy}`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const orderNote =
+      test.note !== cancellationDetails.note ? test.note : undefined;
+    const reasonAndNote = [
+      cancellationDetails.reason,
+      cancellationDetails.note,
+    ].filter(Boolean);
+    if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
+
+    return (
+      <TooltipIcon
+        iconName="fa-file-lines"
+        content={
+          <span
+            className={styles.cancellationDetails}
+            data-testid={`${test.id}-cancellation-details`}
+          >
+            {orderNote && (
+              <span className={styles.cancellationOrderNote}>{orderNote}</span>
+            )}
+            <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+            {reasonAndNote.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+            {cancelledOnBy && (
+              <span className={styles.cancellationFooter}>{cancelledOnBy}</span>
+            )}
+          </span>
+        }
+        ariaLabel={t('ORDER_CANCELLATION_NOTE')}
+        testId={`${test.id}-cancellation-tooltip`}
+      />
+    );
+  };
+
   const hasAttachments = test.attachments && test.attachments.length > 0;
 
   const viewAttachmentText =
@@ -163,21 +214,14 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
               {viewAttachmentText}
             </Link>
           )}
-          {isCancelled && cancellationDetails ? (
-            <CancellationInfo
-              orderId={test.id}
-              details={cancellationDetails}
-              orderNote={test.note}
-            />
-          ) : (
-            test.note && (
+          {renderCancellationTooltip() ??
+            (test.note && (
               <TooltipIcon
                 iconName="fa-file-lines"
                 content={test.note}
                 ariaLabel={test.note}
               />
-            )
-          )}
+            ))}
           {test.priority === LabInvestigationPriority.stat && (
             <Tag type="red" data-testid={`lab-test-priority-${test.priority}`}>
               {t(`LAB_TEST_${test.priority.toUpperCase()}`)}

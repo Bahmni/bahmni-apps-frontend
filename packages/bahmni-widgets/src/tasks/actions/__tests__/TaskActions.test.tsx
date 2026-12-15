@@ -476,12 +476,16 @@ describe('TaskActions', () => {
     });
   });
 
-  describe('readOnly', () => {
+  describe('disableTaskActions', () => {
     const readyTask = { ...mockTaskViewModelWithInput, status: 'ready' };
 
     it('should disable the LAUNCH_FORM button even when the task is ready', async () => {
       render(
-        <TaskActions task={readyTask} taskConfig={mockTaskConfig} readOnly />,
+        <TaskActions
+          task={readyTask}
+          taskConfig={mockTaskConfig}
+          disableTaskActions
+        />,
         { wrapper: createWrapper() },
       );
 
@@ -494,7 +498,7 @@ describe('TaskActions', () => {
         <TaskActions
           task={mockTaskViewModelCompleted}
           taskConfig={mockTaskConfigWithEditForm}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );
@@ -506,7 +510,11 @@ describe('TaskActions', () => {
     it('should not start a consultation when a disabled action is clicked', async () => {
       const user = userEvent.setup();
       render(
-        <TaskActions task={readyTask} taskConfig={mockTaskConfig} readOnly />,
+        <TaskActions
+          task={readyTask}
+          taskConfig={mockTaskConfig}
+          disableTaskActions
+        />,
         { wrapper: createWrapper() },
       );
 
@@ -534,7 +542,7 @@ describe('TaskActions', () => {
         <TaskActions
           task={readyTask}
           taskConfig={configWithMultipleActions}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );
@@ -549,12 +557,12 @@ describe('TaskActions', () => {
       items.forEach((item) => expect(item).toBeDisabled());
     });
 
-    it('should keep the actions enabled when readOnly is false', async () => {
+    it('should keep the actions enabled when disableTaskActions is false', async () => {
       render(
         <TaskActions
           task={readyTask}
           taskConfig={mockTaskConfig}
-          readOnly={false}
+          disableTaskActions={false}
         />,
         { wrapper: createWrapper() },
       );

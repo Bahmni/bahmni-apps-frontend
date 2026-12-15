@@ -1,6 +1,6 @@
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bundle } from 'fhir/r4';
 
@@ -332,6 +332,45 @@ describe('LabInvestigationItem', () => {
         'Order got cancelled',
         expect.stringMatching(/by Sarah Johnson$/),
       ]);
+    });
+
+    it('shows the note captured at ordering above the cancellation note', async () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, note: 'please prepare patient' }}
+          cancellationDetails={details}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      await userEvent.click(
+        within(screen.getByTestId('test-123-cancellation-tooltip')).getByRole(
+          'button',
+        ),
+      );
+
+      const lines = Array.from(
+        (await screen.findByTestId('test-123-cancellation-details')).children,
+      ).map((line) => line.textContent);
+      expect(lines[0]).toBe('please prepare patient');
+      expect(lines[1]).toBe('Cancellation note:');
+    });
+
+    it('falls back to the order note when the cancellation details are empty', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, note: 'Patient fasting required' }}
+          cancellationDetails={{}}
+          isOpen={false}
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(
+        screen.queryByTestId('test-123-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Patient fasting required')).toBeInTheDocument();
     });
 
     it("keeps the order's own note when there are no cancellation details", () => {

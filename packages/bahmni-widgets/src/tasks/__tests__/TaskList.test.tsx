@@ -585,7 +585,7 @@ describe('TaskList', () => {
     });
   });
 
-  describe('readOnly', () => {
+  describe('disableTaskActions', () => {
     beforeEach(() => {
       mockGetTasks.mockResolvedValue(mockTasksBundle);
     });
@@ -593,12 +593,12 @@ describe('TaskList', () => {
     const renderedActionProps = () =>
       mockTaskActions.mock.calls.map(([props]) => props);
 
-    it('should pass readOnly to the actions of every task', async () => {
+    it('should pass disableTaskActions to the actions of every task', async () => {
       render(
         <TaskList
           config={mockTasksControlConfigWithActions}
           encounterUuids={['enc-1']}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );
@@ -608,11 +608,11 @@ describe('TaskList', () => {
       });
 
       renderedActionProps().forEach((props) => {
-        expect(props.readOnly).toBe(true);
+        expect(props.disableTaskActions).toBe(true);
       });
     });
 
-    it('should keep showing the tasks and the results column when readOnly', async () => {
+    it('should keep showing the tasks and the results column when disableTaskActions', async () => {
       render(
         <TaskList
           config={{
@@ -626,7 +626,7 @@ describe('TaskList', () => {
             ],
           }}
           encounterUuids={['enc-1']}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );

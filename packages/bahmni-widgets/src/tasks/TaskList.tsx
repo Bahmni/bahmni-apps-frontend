@@ -20,7 +20,7 @@ import TaskViewResults from './views/TaskViewResults';
 interface TaskListProps extends WidgetProps {
   orderReference?: string;
   showEmptyStateMessage?: boolean;
-  readOnly?: boolean;
+  disableTaskActions?: boolean;
 }
 
 const mapTaskToViewModel = (
@@ -108,7 +108,7 @@ const TaskList: React.FC<TaskListProps> = ({
   encounterUuids,
   orderReference,
   showEmptyStateMessage = true,
-  readOnly = false,
+  disableTaskActions = false,
 }) => {
   const { t } = useTranslation();
   const patientUuid = usePatientUUID();
@@ -236,7 +236,7 @@ const TaskList: React.FC<TaskListProps> = ({
                 task={task}
                 taskConfig={taskListConfig.taskConfig}
                 encounterUuids={orderReference ? undefined : encounterUuids}
-                readOnly={readOnly}
+                disableTaskActions={disableTaskActions}
               />
             )
           );
@@ -244,7 +244,13 @@ const TaskList: React.FC<TaskListProps> = ({
           return null;
       }
     },
-    [t, taskListConfig?.taskConfig, orderReference, encounterUuids, readOnly],
+    [
+      t,
+      taskListConfig?.taskConfig,
+      orderReference,
+      encounterUuids,
+      disableTaskActions,
+    ],
   );
 
   if (emptyEncounterFilter) {
