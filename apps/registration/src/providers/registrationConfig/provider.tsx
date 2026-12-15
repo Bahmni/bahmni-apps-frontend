@@ -2,7 +2,12 @@ import { getConfig } from '@bahmni/services';
 import { createConfigProvider } from '@bahmni/widgets';
 import { REGISTRATION_CONFIG_URL } from './constants';
 import { RegistrationConfigContext } from './context';
-import { RegistrationConfig, RegistrationConfigContextType } from './models';
+import {
+  RawRegistrationConfig,
+  RegistrationConfig,
+  RegistrationConfigContextType,
+} from './models';
+import { normalizeRegistrationConfig } from './normalizeRegistrationConfig';
 import registrationConfigSchema from './schema.json';
 
 export const RegistrationConfigProvider = createConfigProvider<
@@ -11,10 +16,12 @@ export const RegistrationConfigProvider = createConfigProvider<
 >({
   context: RegistrationConfigContext,
   queryKey: ['registrationConfig'],
-  queryFn: () =>
-    getConfig<RegistrationConfig>(
-      REGISTRATION_CONFIG_URL,
-      registrationConfigSchema,
+  queryFn: async () =>
+    normalizeRegistrationConfig(
+      await getConfig<RawRegistrationConfig>(
+        REGISTRATION_CONFIG_URL,
+        registrationConfigSchema,
+      ),
     ),
   valueMapper: (registrationConfig, isLoading, error) => ({
     registrationConfig,

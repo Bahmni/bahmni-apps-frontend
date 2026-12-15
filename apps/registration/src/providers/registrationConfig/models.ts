@@ -31,6 +31,7 @@ export interface PatientInformationConfig {
     attributes?: Array<{
       field: string;
       translationKey: string;
+      required?: boolean;
     }>;
   };
   additionalPatientInformation?: {
@@ -38,6 +39,7 @@ export interface PatientInformationConfig {
     attributes?: Array<{
       field: string;
       translationKey: string;
+      required?: boolean;
     }>;
   };
   hiddenAttributes?: string[];
@@ -79,6 +81,45 @@ export interface RegistrationFormConfig {
   sections: RegistrationFormSection[];
 }
 
+/**
+ * Settings of one field of a block, as written in app.json.
+ */
+export interface RegistrationFormBlockAttribute {
+  name: string;
+  label?: string;
+  required?: boolean;
+  shown?: boolean;
+}
+
+/**
+ * One block of the registration form, as written in app.json
+ * (registrationForm.blocks). The block belongs to a section by section id.
+ */
+export interface RegistrationFormBlock {
+  type: string;
+  section: string;
+  label?: string;
+  attributes?: RegistrationFormBlockAttribute[];
+}
+
+/**
+ * A section as written in app.json: either the legacy shape
+ * (name + controls) or the flat shape (id + label).
+ */
+export interface RawRegistrationFormSection {
+  id?: string;
+  label?: string;
+  name?: string;
+  translationKey?: string;
+  collapsible?: boolean;
+  controls?: RegistrationFormControl[];
+}
+
+export interface RawRegistrationFormConfig {
+  sections: RawRegistrationFormSection[];
+  blocks?: RegistrationFormBlock[];
+}
+
 export interface DuplicateDetectionConfig {
   match: boolean;
   featureURL: string;
@@ -94,6 +135,15 @@ export interface RegistrationConfig {
   printOptions?: PrintOption[];
   extensions?: Extension[];
   duplicateDetection?: DuplicateDetectionConfig;
+}
+
+/**
+ * The registration config exactly as it is written in app.json, before it is
+ * normalized into RegistrationConfig.
+ */
+export interface RawRegistrationConfig
+  extends Omit<RegistrationConfig, 'registrationForm'> {
+  registrationForm?: RawRegistrationFormConfig;
 }
 
 export interface RegistrationConfigContextType {

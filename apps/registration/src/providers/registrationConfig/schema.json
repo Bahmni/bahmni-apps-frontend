@@ -302,57 +302,172 @@
     },
     "registrationForm": {
       "type": "object",
-      "description": "Configuration for registration form sections and controls",
+      "description": "Configuration for registration form sections and blocks",
       "additionalProperties": false,
       "properties": {
         "sections": {
           "type": "array",
-          "description": "Array of form sections to display",
+          "description": "Array of form sections to display. Either the legacy shape (name + controls) or the flat shape (id + label), where the blocks of a section are listed in registrationForm.blocks.",
           "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "controls"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Display name of the section"
+                  },
+                  "translationKey": {
+                    "type": "string",
+                    "description": "Translation key for the section title"
+                  },
+                  "collapsible": {
+                    "type": "boolean",
+                    "description": "Whether the section can be collapsed by the user. Defaults to true (collapsible). Set to false to always show the section expanded without a toggle button."
+                  },
+                  "controls": {
+                    "type": "array",
+                    "description": "Array of form controls in this section",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "address",
+                            "contactInfo",
+                            "additionalInfo",
+                            "additionalIdentifiers",
+                            "relationships"
+                          ],
+                          "description": "Type of form control to render"
+                        },
+                        "titleTranslationKey": {
+                          "type": "string",
+                          "description": "Optional translation key for the control's sub-heading. If absent, no heading is rendered."
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Identifier of the section. Blocks refer to it through their section property."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Translation key for the section title"
+                  },
+                  "collapsible": {
+                    "type": "boolean",
+                    "description": "Whether the section can be collapsed by the user. Defaults to true (collapsible)."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Flat list of form blocks. Each block belongs to a section (by section id), and carries the settings of its fields as attributes. The order of the list is the display order.",
           "items": {
             "type": "object",
             "required": [
-              "name",
-              "controls"
+              "type",
+              "section"
             ],
             "additionalProperties": false,
             "properties": {
-              "name": {
+              "type": {
                 "type": "string",
-                "description": "Display name of the section"
+                "enum": [
+                  "profile",
+                  "address",
+                  "contactInfo",
+                  "additionalInfo",
+                  "additionalIdentifiers",
+                  "relationships"
+                ],
+                "description": "Type of block, which decides the component that is rendered"
               },
-              "translationKey": {
+              "section": {
                 "type": "string",
-                "description": "Translation key for the section title"
+                "description": "Id of the section this block belongs to"
               },
-              "collapsible": {
-                "type": "boolean",
-                "description": "Whether the section can be collapsed by the user. Defaults to true (collapsible). Set to false to always show the section expanded without a toggle button."
+              "label": {
+                "type": "string",
+                "description": "Translation key for the block title"
               },
-              "controls": {
+              "attributes": {
                 "type": "array",
-                "description": "Array of form controls in this section",
+                "description": "Settings of the fields of this block",
                 "items": {
                   "type": "object",
                   "required": [
-                    "type"
+                    "name"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "type": {
+                    "name": {
                       "type": "string",
-                      "enum": [
-                        "address",
-                        "contactInfo",
-                        "additionalInfo",
-                        "additionalIdentifiers",
-                        "relationships"
-                      ],
-                      "description": "Type of form control to render"
+                      "description": "Name of the field"
                     },
-                    "titleTranslationKey": {
+                    "label": {
                       "type": "string",
-                      "description": "Optional translation key for the control's sub-heading. If absent, no heading is rendered."
+                      "description": "Translation key for the field label"
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "Whether the field is mandatory"
+                    },
+                    "shown": {
+                      "type": "boolean",
+                      "description": "Whether the field is shown"
+                    }
+                  }
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "profile"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "attributes": {
+                  "items": {
+                    "properties": {
+                      "name": {
+                        "enum": [
+                          "firstName",
+                          "middleName",
+                          "lastName",
+                          "gender",
+                          "dateOfBirth"
+                        ]
+                      }
                     }
                   }
                 }
