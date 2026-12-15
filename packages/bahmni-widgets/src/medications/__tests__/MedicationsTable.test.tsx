@@ -7,7 +7,7 @@ import {
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
@@ -347,10 +347,12 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable config={{ additionalFields: ['reason'] }} />);
 
-      expect(screen.getByTestId('table-header-status').tagName).toBe('BUTTON');
-      expect(screen.getByTestId('table-header-reason').tagName).not.toBe(
-        'BUTTON',
-      );
+      screen
+        .getAllByTestId('table-header-status')
+        .forEach((header) => expect(header.tagName).toBe('BUTTON'));
+      screen
+        .getAllByTestId('table-header-reason')
+        .forEach((header) => expect(header.tagName).not.toBe('BUTTON'));
     });
 
     it('ignores additionalFields when it is not an array', () => {
@@ -382,6 +384,124 @@ describe('MedicationsTable', () => {
           name: /MEDICATIONS_REASON/,
         }),
       ).toBeInTheDocument();
+    });
+
+    const setupTabs = (
+      config: Record<string, unknown> | undefined,
+      data: unknown[] = mockMedications,
+    ) => {
+      mockUseQuery.mockReturnValue({
+        data,
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+      const addNotification = jest.fn();
+      mockUseNotification.mockReturnValue({ addNotification } as any);
+      render(<MedicationsTable config={config} />);
+      return addNotification;
+    };
+
+    it('renders no tab bar when only one tab is configured', () => {
+      const addNotification = setupTabs({ tabs: ['all'] });
+
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(addNotification).not.toHaveBeenCalled();
+    });
+
+    it('keeps supported tabs and notifies about unsupported ones', () => {
+      const addNotification = setupTabs({ tabs: ['all', 'bogus'] });
+
+      expect(addNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    });
+
+    it.each([[['bogus']], [[]]])(
+      'falls back to both tabs and notifies for tabs=%j',
+      (tabs) => {
+        const addNotification = setupTabs({ tabs });
+
+        expect(addNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+        expect(screen.getAllByRole('tab')).toHaveLength(2);
+      },
+    );
+
+    const med = (id: string, name: string, reason?: string) => ({
+      id,
+      name,
+      dosage: '1 mg',
+      dosageUnit: 'mg',
+      quantity: '1 tablet',
+      instruction: '',
+      startDate: '2024-01-15T10:00:00Z',
+      orderDate: '2024-01-15T09:00:00Z',
+      orderedBy: 'Dr. X',
+      status: 'active',
+      priority: 'routine',
+      asNeeded: false,
+      isImmediate: false,
+      reason,
+    });
+
+    const setupGroupBy = (config: Record<string, unknown>) => {
+      const meds = [
+        med('1', 'Paracetamol', 'Fever'),
+        med('2', 'Aspirin', 'Headache'),
+        med('3', 'Ibuprofen', 'Pain'),
+      ];
+      mockFormatMedicationRequest.mockImplementation(
+        (m: any) => meds.find((x) => x.id === m.id) as any,
+      );
+      mockGroupByDate.mockReturnValue([
+        { date: '2024-01-15', items: meds.slice(0, 2) },
+        { date: '2024-01-10', items: meds.slice(2) },
+      ] as any);
+      mockUseQuery.mockReturnValue({
+        data: meds.map((m) => ({ id: m.id })),
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+      const addNotification = jest.fn();
+      mockUseNotification.mockReturnValue({ addNotification } as any);
+      render(<MedicationsTable config={{ tabs: ['all'], ...config }} />);
+      return addNotification;
+    };
+
+    const accordionTitles = () =>
+      screen
+        .getAllByRole('button', { expanded: false })
+        .map((b) => b.textContent);
+
+    it('groups by date when groupBy is not configured', () => {
+      const addNotification = setupGroupBy({});
+
+      expect(mockGroupByDate).toHaveBeenCalled();
+      expect(accordionTitles()).toEqual(['2024-01-15', '2024-01-10']);
+      expect(addNotification).not.toHaveBeenCalled();
+    });
+
+    it('groups by reason in accordions', () => {
+      const addNotification = setupGroupBy({ groupBy: 'reason' });
+
+      expect(mockGroupByDate).not.toHaveBeenCalled();
+      expect(accordionTitles()).toEqual(['Fever', 'Headache', 'Pain']);
+      expect(addNotification).not.toHaveBeenCalled();
+    });
+
+    it('falls back to date grouping and notifies for unsupported groupBy', () => {
+      const addNotification = setupGroupBy({ groupBy: 'status' });
+
+      expect(addNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
+      expect(accordionTitles()).toEqual(['2024-01-15', '2024-01-10']);
     });
   });
 
@@ -445,52 +565,6 @@ describe('MedicationsTable', () => {
     expect(dateElements).toHaveLength(2);
   });
 
-  it('switches between tabs correctly', async () => {
-    mockUseQuery.mockReturnValue({
-      data: mockMedications,
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: jest.fn(),
-    } as any);
-
-    render(<MedicationsTable />);
-
-    const activeTab = screen.getByRole('tab', {
-      name: 'MEDICATIONS_TAB_ACTIVE_SCHEDULED',
-    });
-    const allTab = screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' });
-
-    expect(activeTab).toHaveAttribute('aria-selected', 'true');
-    expect(allTab).toHaveAttribute('aria-selected', 'false');
-
-    await userEvent.click(allTab);
-
-    expect(activeTab).toHaveAttribute('aria-selected', 'false');
-    expect(allTab).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('shows different empty messages per tab', async () => {
-    mockUseQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: jest.fn(),
-    } as any);
-
-    render(<MedicationsTable />);
-
-    expect(screen.getByText('NO_ACTIVE_MEDICATIONS')).toBeInTheDocument();
-
-    const allTab = screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' });
-    await userEvent.click(allTab);
-
-    await waitFor(() => {
-      expect(screen.getByText('NO_MEDICATION_HISTORY')).toBeInTheDocument();
-    });
-  });
-
   it('has no accessibility violations', async () => {
     mockUseQuery.mockReturnValue({
       data: mockMedications,
@@ -502,47 +576,6 @@ describe('MedicationsTable', () => {
 
     const { container } = render(<MedicationsTable />);
     expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('processes and groups medications by date correctly', async () => {
-    const formattedMeds = mockMedications.map((med) => ({
-      id: med.id,
-      name: med.name,
-      dosage: `${med.dose?.value} ${med.dose?.unit}`,
-      dosageUnit: med.dose?.unit ?? '',
-      quantity: `${med.quantity.value} ${med.quantity.unit}`,
-      instruction: med.instructions,
-      startDate: med.startDate,
-      orderDate: med.orderDate,
-      orderedBy: med.orderedBy,
-      status: med.status,
-      asNeeded: med.asNeeded,
-      isImmediate: med.isImmediate,
-    }));
-
-    const medicationsByDate = [
-      { date: '2024-01-15', items: [formattedMeds[0], formattedMeds[1]] },
-      { date: '2024-01-10', items: [formattedMeds[2]] },
-    ];
-
-    mockGroupByDate.mockReturnValue(medicationsByDate);
-
-    mockUseQuery.mockReturnValue({
-      data: mockMedications,
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: jest.fn(),
-    } as any);
-
-    render(<MedicationsTable />);
-
-    const allTab = screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' });
-    await userEvent.click(allTab);
-
-    expect(mockGroupByDate).toHaveBeenCalled();
-    expect(mockSortMedicationsByPriority).toHaveBeenCalled();
-    expect(mockSortMedicationsByStatus).toHaveBeenCalled();
   });
 
   it('calls API with updated query key when code changes', () => {
@@ -1141,55 +1174,6 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable />);
       expect(screen.getByText('Metformin 500mg')).toBeInTheDocument();
-    });
-  });
-
-  describe('All tab accordion grouping', () => {
-    it('renders accordion with date-grouped medications in All tab', async () => {
-      const formattedMed = {
-        id: 'grouped-med',
-        name: 'Grouped Medication',
-        dosage: '200 mg',
-        dosageUnit: 'mg',
-        quantity: '14 tablets',
-        instruction: '',
-        startDate: '2024-01-15T10:00:00Z',
-        orderDate: '2024-01-15T09:00:00Z',
-        orderedBy: 'Dr. Group',
-        status: 'active',
-        priority: 'routine',
-        asNeeded: false,
-        isImmediate: false,
-      };
-
-      mockFormatMedicationRequest.mockReturnValue(formattedMed);
-      mockSortMedicationsByStatus.mockReturnValue([formattedMed]);
-
-      // processGroupedMedications calls groupByDate — return a non-empty group
-      mockGroupByDate.mockReturnValue([
-        {
-          date: '15/01/2024',
-          items: [formattedMed],
-        },
-      ]);
-
-      mockUseQuery.mockReturnValue({
-        data: [mockMedications[0]],
-        isLoading: false,
-        isError: false,
-        error: null,
-        refetch: jest.fn(),
-      } as any);
-
-      render(<MedicationsTable />);
-
-      const allTab = screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' });
-      await userEvent.click(allTab);
-
-      // The accordion section should be rendered (grouped medication appears in All tab)
-      expect(screen.getAllByText('Grouped Medication').length).toBeGreaterThan(
-        0,
-      );
     });
   });
 
