@@ -13,7 +13,7 @@ import {
   useTranslation,
   type UserLocation,
 } from '@bahmni/services';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useActivePractitioner } from '../activePractitioner';
 import type { CategoryPicker, PrintOption } from './categoryPickers/types';
 import { CategorySelectionModal } from './CategorySelectionModal';
@@ -91,6 +91,32 @@ export const DocumentPrintButton = ({
       data,
     );
   };
+
+  useEffect(() => {
+    if (disabled || isPrinting || activePicker || items.length === 0) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const active = document.activeElement;
+      const isTyping =
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLSelectElement ||
+        (active as HTMLElement)?.isContentEditable;
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+      const match = items.find((o) => o.shortcutKey?.toLowerCase() === key);
+      if (match) {
+        e.preventDefault();
+        handleTrigger(match);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [items, disabled, isPrinting, activePicker]);
 
   if (items.length === 0) return null;
 
