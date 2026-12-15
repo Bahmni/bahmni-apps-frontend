@@ -3,7 +3,7 @@ import { SESSION_REQUEST_TIMEOUT_MS } from '../authService/constants';
 import { SESSION_URL } from '../constants/app';
 import { getErrorKind } from '../errorHandling';
 import { DEFAULT_LOCALE } from '../i18n/constants';
-import { toLocaleCode } from '../i18n/localeCode';
+import { isLocaleCode, toLocaleCode } from '../i18n/localeCode';
 import type { SessionResponse } from '../privilegeService';
 import { isRecord } from '../utils';
 import { DEFAULT_LOCALE_NAME, LOCALE_LANGUAGES_URL } from './constants';
@@ -13,11 +13,6 @@ const REQUEST_OPTIONS = {
   skipAuthRedirect: true,
   timeout: SESSION_REQUEST_TIMEOUT_MS,
 };
-
-// A code ends up in translation file URLs and localStorage, so anything that
-// is not shaped like a locale (en, pt_BR, zh_Hans_CN) is dropped.
-const LOCALE_CODE_PATTERN = /^[A-Za-z]{2,3}(_[A-Za-z0-9]{2,8})*$/;
-const isLocaleCode = (code: string): boolean => LOCALE_CODE_PATTERN.test(code);
 
 const getDefaultLocales = (): LocaleInfo[] => [
   { code: DEFAULT_LOCALE, nativeName: DEFAULT_LOCALE_NAME },
@@ -55,6 +50,8 @@ const fetchAllowedCodes = async (): Promise<string[]> => {
   }
 };
 
+// Keyed by lowercase code, so a casing difference between the server's allowed
+// list and the names file still finds the name.
 const fetchNativeNames = async (): Promise<Map<string, string>> => {
   const names = new Map<string, string>();
   try {
@@ -70,8 +67,9 @@ const fetchNativeNames = async (): Promise<Map<string, string>> => {
       ) {
         const code = toLocaleCode(entry.code);
         const nativeName = entry.nativeName.trim();
-        if (isLocaleCode(code) && nativeName !== '' && !names.has(code)) {
-          names.set(code, nativeName);
+        const key = code.toLowerCase();
+        if (isLocaleCode(code) && nativeName !== '' && !names.has(key)) {
+          names.set(key, nativeName);
         }
       }
     }
@@ -103,24 +101,31 @@ export const getAvailableLocales = async (): Promise<LocaleInfo[]> => {
 
   return codes.map((code) => ({
     code,
-    nativeName: names.get(code) ?? code,
+    nativeName: names.get(code.toLowerCase()) ?? code,
   }));
 };
 
 /**
  * The offered locale the app is currently in. The active language can be a
- * regional variant of an offered one (en-US for en), or use a dash where the
- * offered code uses an underscore. Null when the active language is not
+ * regional variant of an offered one (en-US for en, zh_Hans_CN for zh_Hans), or
+ * use a dash where the offered code uses an underscore. The longest offered
+ * prefix wins, and casing is ignored. Null when the active language is not
  * offered.
  */
 export const findOfferedLocale = (
   locales: LocaleInfo[],
   language: string | undefined,
 ): LocaleInfo | null => {
-  const code = toLocaleCode(language ?? '');
-  return (
-    locales.find((locale) => locale.code === code) ??
-    locales.find((locale) => locale.code === code.split('_')[0]) ??
-    null
-  );
+  const segments = toLocaleCode(language ?? '')
+    .toLowerCase()
+    .split('_');
+  while (segments.length > 0) {
+    const code = segments.join('_');
+    const match = locales.find((locale) => locale.code.toLowerCase() === code);
+    if (match) {
+      return match;
+    }
+    segments.pop();
+  }
+  return null;
 };

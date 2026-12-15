@@ -6,7 +6,8 @@ import {
   useTranslation,
 } from '@bahmni/services';
 import { Language } from '@carbon/icons-react';
-import React, { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import React from 'react';
 import styles from './styles/LanguageSelector.module.scss';
 
 export interface LanguageSelectorProps {
@@ -18,7 +19,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   locales = [],
 }) => {
   const { t, i18n } = useTranslation();
-  const [isSwitching, setIsSwitching] = useState(false);
+  const { mutate: switchLanguage, isPending: isSwitching } = useMutation({
+    mutationFn: changeAppLanguage,
+    // The page stays in the language it was in.
+    onError: (error) => {
+      // eslint-disable-next-line no-console
+      console.warn('Failed to switch the language:', error);
+    },
+  });
 
   if (locales.length === 0) {
     return null;
@@ -26,7 +34,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   const label = t('HOME_LOGIN_LANGUAGE_LABEL');
 
-  const handleChange = async ({
+  const handleChange = ({
     selectedItem,
   }: {
     selectedItem: LocaleInfo | null | undefined;
@@ -34,14 +42,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     if (isSwitching || !selectedItem || selectedItem.code === i18n.language) {
       return;
     }
-    setIsSwitching(true);
-    try {
-      await changeAppLanguage(selectedItem.code);
-    } catch {
-      // the page stays in the language it was in
-    } finally {
-      setIsSwitching(false);
-    }
+    switchLanguage(selectedItem.code);
   };
 
   return (

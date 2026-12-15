@@ -1,6 +1,13 @@
 import { changeAppLanguage } from '@bahmni/services';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent,
+  render as renderInDom,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { queryClientConfig } from '../../../config/tanstackQuery';
 import { LoginHeader } from '../LoginHeader';
 
 jest.mock('@bahmni/services', () => ({
@@ -12,6 +19,15 @@ const LOCALES = [
   { code: 'en', nativeName: 'English' },
   { code: 'fr', nativeName: 'Français' },
 ];
+
+const render = (ui: React.ReactElement) => {
+  const queryClient = new QueryClient(queryClientConfig);
+  return renderInDom(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+};
 
 describe('LoginHeader', () => {
   it('shows the given logo with alt text', () => {

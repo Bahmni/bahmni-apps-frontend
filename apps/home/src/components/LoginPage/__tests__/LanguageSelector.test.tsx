@@ -1,8 +1,15 @@
 import { changeAppLanguage } from '@bahmni/services';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  render as renderInDom,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { queryClientConfig } from '../../../config/tanstackQuery';
 import { LanguageSelector } from '../LanguageSelector';
 
 expect.extend(toHaveNoViolations);
@@ -17,6 +24,13 @@ const LOCALES = [
   { code: 'fr', nativeName: 'Français' },
   { code: 'pt_BR', nativeName: 'Português (Brasil)' },
 ];
+
+const render = (ui: React.ReactElement) =>
+  renderInDom(
+    <QueryClientProvider client={new QueryClient(queryClientConfig)}>
+      {ui}
+    </QueryClientProvider>,
+  );
 
 const dropdown = () => screen.getByRole('combobox', { name: 'Language' });
 
@@ -204,6 +218,26 @@ describe('LanguageSelector', () => {
 
     expect(changeAppLanguage).toHaveBeenCalledTimes(2);
     expect(changeAppLanguage).toHaveBeenLastCalledWith('pt_BR');
+  });
+
+  it('logs a failed switch and keeps the page in its language', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = new Error('boom');
+    (changeAppLanguage as jest.Mock).mockRejectedValueOnce(error);
+    const user = userEvent.setup();
+    render(<LanguageSelector locales={LOCALES} />);
+
+    await user.click(dropdown());
+    await user.click(screen.getByRole('option', { name: 'Français' }));
+
+    await waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        'Failed to switch the language:',
+        error,
+      ),
+    );
+    expect(i18n.language).toBe('en');
+    warn.mockRestore();
   });
 
   it('works with the English-only fallback', () => {

@@ -110,16 +110,19 @@ export const getAvailableLocations = async (): Promise<UserLocation[]> => {
   return response.results ?? [];
 };
 
-// OpenMRS may replace the whole userProperties map on update, so merge first
+// OpenMRS may replace the whole userProperties map on update, so merge first.
+// A caller that has just read the user passes its properties to skip the fetch.
 const saveUserProperties = async (
   userUuid: string,
   properties: Record<string, string>,
+  currentProperties?: Record<string, string>,
 ): Promise<void> => {
-  const current = await get<Pick<User, 'userProperties'>>(
-    USER_PROPERTIES_URL(userUuid),
-  );
+  const current =
+    currentProperties ??
+    (await get<Pick<User, 'userProperties'>>(USER_PROPERTIES_URL(userUuid)))
+      ?.userProperties;
   await post(SAVE_USER_LOCATION_URL(userUuid), {
-    userProperties: { ...current?.userProperties, ...properties },
+    userProperties: { ...current, ...properties },
   });
 };
 
@@ -149,7 +152,11 @@ export const saveUserDefaultLocale = async (locale: string): Promise<void> => {
   if (!user || user.userProperties?.[DEFAULT_LOCALE_PROPERTY] === locale) {
     return;
   }
-  await saveUserProperties(user.uuid, { [DEFAULT_LOCALE_PROPERTY]: locale });
+  await saveUserProperties(
+    user.uuid,
+    { [DEFAULT_LOCALE_PROPERTY]: locale },
+    user.userProperties,
+  );
 };
 
 /**

@@ -408,6 +408,28 @@ describe('LoginPage', () => {
         expect(backgroundImage()).toHaveAttribute('src', OTHER),
       );
     });
+
+    it('does not retry an image URL that failed to load when branding is refetched', async () => {
+      (getLoginBranding as jest.Mock).mockResolvedValue({
+        ...DEFAULT_BRANDING,
+        backgroundImage: BACKGROUND,
+      });
+      const queryClient = new QueryClient(queryClientConfig);
+      await renderPage(queryClient);
+      await waitForForm();
+      await waitFor(() => expect(backgroundImage()).toBeInTheDocument());
+      fireEvent.error(backgroundImage());
+      expect(screen.queryByTestId('login-background-image')).toBeNull();
+
+      await act(async () => {
+        await queryClient.invalidateQueries({
+          queryKey: ['login', 'branding'],
+        });
+      });
+
+      expect(getLoginBranding).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId('login-background-image')).toBeNull();
+    });
   });
 
   describe('language selector', () => {

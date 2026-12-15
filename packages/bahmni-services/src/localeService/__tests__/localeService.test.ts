@@ -98,6 +98,15 @@ describe('localeService', () => {
     ]);
   });
 
+  it('should find the native name when the casing differs from the names file', async () => {
+    mockResponses({ allowedLocales: ['PT_BR', 'FR'] }, NAMES);
+
+    await expect(getAvailableLocales()).resolves.toEqual([
+      { code: 'PT_BR', nativeName: 'Português (Brasil)' },
+      { code: 'FR', nativeName: 'Français' },
+    ]);
+  });
+
   it('should trim, drop empty and non-string codes, and de-duplicate', async () => {
     mockResponses(
       {
@@ -320,6 +329,21 @@ describe('findOfferedLocale', () => {
 
   it('should not match a base language to an offered regional variant', () => {
     expect(findOfferedLocale(OFFERED, 'pt')).toBeNull();
+  });
+
+  it('should match a language with a script and region to the offered script locale', () => {
+    const offered = [
+      { code: 'zh', nativeName: '中文' },
+      { code: 'zh_Hans', nativeName: '简体中文' },
+    ];
+
+    expect(findOfferedLocale(offered, 'zh_Hans_CN')).toEqual(offered[1]);
+    expect(findOfferedLocale(offered, 'zh-Hant-TW')).toEqual(offered[0]);
+  });
+
+  it('should ignore casing and return the offered code as written', () => {
+    expect(findOfferedLocale(OFFERED, 'PT_br')).toEqual(OFFERED[2]);
+    expect(findOfferedLocale(OFFERED, 'EN')).toEqual(OFFERED[0]);
   });
 
   it('should return null when the language is not offered', () => {

@@ -454,6 +454,15 @@ describe('saveUserDefaultLocale', () => {
     });
   });
 
+  it('should read the user once and not fetch its properties again', async () => {
+    mockUser({ defaultLocale: 'fr' });
+
+    await saveUserDefaultLocale('pt_BR');
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith(USER_RESOURCE_URL('superman'));
+  });
+
   it('should not write when the locale is already saved', async () => {
     mockUser({ defaultLocale: 'es' });
 
