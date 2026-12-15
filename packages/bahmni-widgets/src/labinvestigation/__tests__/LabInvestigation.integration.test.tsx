@@ -5,7 +5,8 @@ import {
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Bundle, ServiceRequest } from 'fhir/r4';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
@@ -132,6 +133,11 @@ const setupDefaultMocks = (
   mockGetLabTestBundle.mockResolvedValue(bundle);
 };
 
+const expandButton = (orderId: string) =>
+  within(screen.getByTestId(`table-row-${orderId}`)).getByRole('button', {
+    name: 'Expand current row',
+  });
+
 describe('LabInvestigation Integration Tests', () => {
   const mockAddNotification = jest.fn();
 
@@ -153,20 +159,16 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
-      expect(screen.getByText(/24\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
+      expect(screen.getByText('24/03/2025')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Complete Blood Count')).toBeInTheDocument();
     expect(screen.getByText('Lipid Panel')).toBeInTheDocument();
     expect(screen.getByText('Glucose Test')).toBeInTheDocument();
 
-    expect(
-      screen.getAllByText('LAB_TEST_ORDERED_BY: Dr. John Doe'),
-    ).toHaveLength(2);
-    expect(
-      screen.getByText('LAB_TEST_ORDERED_BY: Dr. Jane Smith'),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText('Dr. John Doe')).toHaveLength(2);
+    expect(screen.getByText('Dr. Jane Smith')).toBeInTheDocument();
   });
 
   it('shows loading state during API call', async () => {
@@ -205,7 +207,7 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
 
     const firstAccordionButton = screen.getByRole('button', {
@@ -224,7 +226,7 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
 
     // Check for STAT priority (urgent) test
@@ -240,7 +242,7 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
 
     // The component should render urgent tests before routine tests within each date group
@@ -250,18 +252,25 @@ describe('LabInvestigation Integration Tests', () => {
     expect(testElements).toHaveLength(2);
   });
 
-  it('displays pending results message for tests without results', async () => {
+  it('displays pending results message for an expanded test without results', async () => {
+    const user = userEvent.setup();
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
+    expect(
+      screen.queryByText('LAB_TEST_RESULTS_PENDING ....'),
+    ).not.toBeInTheDocument();
 
-    // Only tests in the open accordion should show pending results
-    const pendingMessages = screen.getAllByText(
-      'LAB_TEST_RESULTS_PENDING ....',
+    await user.click(expandButton('lab-test-1'));
+
+    expect(
+      await screen.findByText('LAB_TEST_RESULTS_PENDING ....'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('LAB_TEST_RESULTS_PENDING ....')).toHaveLength(
+      1,
     );
-    expect(pendingMessages).toHaveLength(2); // Two tests in first accordion
   });
 
   it('handles API errors gracefully', async () => {
@@ -291,7 +300,7 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
 
     // Both duplicate investigations should be rendered
@@ -303,7 +312,7 @@ describe('LabInvestigation Integration Tests', () => {
     renderLabInvestigations();
 
     await waitFor(() => {
-      expect(screen.getByText(/25\/03\/2025/i)).toBeInTheDocument();
+      expect(screen.getByText('25/03/2025')).toBeInTheDocument();
     });
 
     mockGetLabTestBundle.mockResolvedValue(createMockBundle([]));
@@ -342,6 +351,7 @@ describe('LabInvestigation Integration Tests', () => {
       ).map((line) => line.textContent);
 
     it('keeps the cancelled order, drops its cancellation record and shows Cancelled instead of results pending', async () => {
+      const user = userEvent.setup();
       setupDefaultMocks(
         createMockBundle([cancelledOrder(), cancellationRecord()]),
       );
@@ -352,7 +362,11 @@ describe('LabInvestigation Integration Tests', () => {
         await screen.findByText('Complete Blood Count'),
       ).toBeInTheDocument();
       expect(screen.queryByText('Cancellation record')).not.toBeInTheDocument();
-      expect(screen.getByText('REVOKED_STATUS')).toBeInTheDocument();
+      expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(1);
+
+      await user.click(expandButton('lab-test-1'));
+
+      expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(2);
       expect(
         screen.queryByText('LAB_TEST_RESULTS_PENDING ....'),
       ).not.toBeInTheDocument();
@@ -402,6 +416,7 @@ describe('LabInvestigation Integration Tests', () => {
     });
 
     it('only marks the cancelled test and still shows results pending for the others', async () => {
+      const user = userEvent.setup();
       setupDefaultMocks(
         createMockBundle([
           cancelledOrder(),
@@ -417,9 +432,13 @@ describe('LabInvestigation Integration Tests', () => {
 
       expect(await screen.findByText('Lipid Panel')).toBeInTheDocument();
       expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(1);
-      expect(screen.getAllByText('LAB_TEST_RESULTS_PENDING ....')).toHaveLength(
-        1,
-      );
+
+      await user.click(expandButton('lab-test-2'));
+
+      expect(
+        await screen.findByText('LAB_TEST_RESULTS_PENDING ....'),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(1);
       expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
   });
