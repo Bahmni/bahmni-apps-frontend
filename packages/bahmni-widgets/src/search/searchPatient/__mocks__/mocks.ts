@@ -37,7 +37,7 @@ export const mockExtensionParams = {
 
 export const mockSearchPatientConfig: SearchPatientConfig = {
   patientDetailUrl: '#/patient/{{patientUuid}}/dashboard',
-  customAttributes: [
+  searchFields: [
     {
       translationKey: 'REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER',
       fields: ['phoneNumber', 'alternatePhoneNumber'],
@@ -74,5 +74,4 @@ export const mockSearchPatientConfig: SearchPatientConfig = {
       type: 'program' as const,
     },
   ],
-  appointment: [],
 };
