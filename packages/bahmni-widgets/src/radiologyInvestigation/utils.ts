@@ -7,7 +7,7 @@ import {
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
+import { getCancellationDetailsByReplacedId } from '../utils/cancelOrder';
 import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
 
 /**

@@ -1,5 +1,5 @@
 import type { ServiceRequest } from 'fhir/r4';
-import type { CancellationDetails } from '../utils/models';
+import type { CancellationDetails } from '../utils/cancelOrder';
 
 export interface ImagingStudy {
   id: string;

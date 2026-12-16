@@ -3,7 +3,7 @@ import {
   getCancellationDetailsByReplacedId,
   extractCancellationDetails,
   hasCancellationDetails,
-} from '../cancellation';
+} from '../cancelOrder';
 
 const record = (overrides: Partial<ServiceRequest> = {}): ServiceRequest => ({
   resourceType: 'ServiceRequest',

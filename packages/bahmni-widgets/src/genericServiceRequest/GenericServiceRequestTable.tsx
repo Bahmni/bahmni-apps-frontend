@@ -25,7 +25,7 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
-import { hasCancellationDetails } from '../utils/cancellation';
+import { hasCancellationDetails } from '../utils/cancelOrder';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,

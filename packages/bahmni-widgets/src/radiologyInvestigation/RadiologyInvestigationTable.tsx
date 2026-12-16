@@ -39,7 +39,7 @@ import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
-import { hasCancellationDetails } from '../utils/cancellation';
+import { hasCancellationDetails } from '../utils/cancelOrder';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,

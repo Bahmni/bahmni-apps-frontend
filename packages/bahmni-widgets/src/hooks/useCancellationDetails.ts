@@ -2,8 +2,10 @@ import { getCancellationRecord } from '@bahmni/services';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { ServiceRequestStatus } from '../genericServiceRequest/models';
-import { extractCancellationDetails } from '../utils/cancellation';
-import type { CancellationDetails } from '../utils/models';
+import {
+  type CancellationDetails,
+  extractCancellationDetails,
+} from '../utils/cancelOrder';
 
 export interface OrderWithCancellationDetails {
   readonly id: string;

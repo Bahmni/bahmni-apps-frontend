@@ -5,9 +5,11 @@ import {
   getServiceRequestsFromBundle,
 } from '@bahmni/services';
 import { Bundle, ServiceRequest, DiagnosticReport, Observation } from 'fhir/r4';
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
+import {
+  type CancellationDetails,
+  getCancellationDetailsByReplacedId,
+} from '../utils/cancelOrder';
 import { extractAttachmentsFromDiagnosticReport } from '../utils/Investigations';
-import type { CancellationDetails } from '../utils/models';
 import {
   FormattedLabInvestigations,
   LabInvestigationPriority,

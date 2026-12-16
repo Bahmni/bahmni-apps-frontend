@@ -415,7 +415,9 @@ describe('TaskActions', () => {
     });
   });
 
-  describe('Task action disabled State based on task status', () => {
+  describe('Task action disabled state', () => {
+    const readyTask = { ...mockTaskViewModelWithInput, status: 'ready' };
+
     it('should hide LAUNCH_FORM button when task status is "completed"', async () => {
       const taskCompleted = {
         ...mockTaskViewModelWithInput,
@@ -456,12 +458,7 @@ describe('TaskActions', () => {
     });
 
     it('should enable LAUNCH_FORM button when task status is "ready"', async () => {
-      const taskReady = {
-        ...mockTaskViewModelWithInput,
-        status: 'ready',
-      };
-
-      render(<TaskActions task={taskReady} taskConfig={mockTaskConfig} />, {
+      render(<TaskActions task={readyTask} taskConfig={mockTaskConfig} />, {
         wrapper: createWrapper(),
       });
 
@@ -474,10 +471,6 @@ describe('TaskActions', () => {
       const button = screen.getByRole('button', { name: 'Fill Form' });
       expect(button).not.toBeDisabled();
     });
-  });
-
-  describe('disableTaskActions', () => {
-    const readyTask = { ...mockTaskViewModelWithInput, status: 'ready' };
 
     it('should disable the LAUNCH_FORM button even when the task is ready', async () => {
       render(
@@ -555,20 +548,6 @@ describe('TaskActions', () => {
       const items = await screen.findAllByRole('menuitem', { hidden: true });
       expect(items).toHaveLength(2);
       items.forEach((item) => expect(item).toBeDisabled());
-    });
-
-    it('should keep the actions enabled when disableTaskActions is false', async () => {
-      render(
-        <TaskActions
-          task={readyTask}
-          taskConfig={mockTaskConfig}
-          disableTaskActions={false}
-        />,
-        { wrapper: createWrapper() },
-      );
-
-      const button = await screen.findByRole('button', { name: 'Fill Form' });
-      expect(button).not.toBeDisabled();
     });
   });
 

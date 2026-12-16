@@ -16,8 +16,10 @@ import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
 } from '../genericServiceRequest/models';
-import { hasCancellationDetails } from '../utils/cancellation';
-import type { CancellationDetails } from '../utils/models';
+import {
+  type CancellationDetails,
+  hasCancellationDetails,
+} from '../utils/cancelOrder';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';
@@ -147,7 +149,8 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
       isCancelled && hasCancellationDetails(cancellationDetails)
         ? cancellationDetails
         : undefined;
-    const orderNote = test.note !== cancellationData?.note ? test.note : undefined;
+    const orderNote =
+      test.note !== cancellationData?.note ? test.note : undefined;
     if (!orderNote && !cancellationData) return null;
 
     const cancelledOn =
