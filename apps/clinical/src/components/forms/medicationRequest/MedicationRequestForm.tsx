@@ -282,9 +282,7 @@ const MedicationRequestForm: React.FC<{
                     <CDSCardAlert card={card} className={styles.cdsCard} />
                   </div>
                 ))}
-                <SelectedItem
-                  onClose={() => removeItem(item.id)}
-                >
+                <SelectedItem onClose={() => removeItem(item.id)}>
                   <SelectedMedicationRequestItem
                     entry={item}
                     medicationConfig={medicationConfig}
