@@ -4,12 +4,7 @@ import {
   getEncountersAndVisitsForEOC,
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
-import {
-  fetchProgramDetailsForFields,
-  programsQueryKeys,
-  type ProgramField,
-} from '@bahmni/widgets';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import React, { ReactNode, useMemo } from 'react';
 import {
   ClinicalAppContext,
@@ -21,16 +16,12 @@ interface ClinicalAppDataProviderProps {
   children: ReactNode;
   episodeUuids: string[];
   patientId: string | null;
-  programUuid?: string | null;
-  programFields?: ProgramField[];
 }
 
 export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
   children,
   episodeUuids,
   patientId,
-  programUuid,
-  programFields,
 }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -49,12 +40,6 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
       isLoading: results.some((result) => result.isLoading),
       error: results.find((result) => result.error)?.error ?? null,
     }),
-  });
-
-  const { data: program, isLoading: isProgramLoading } = useQuery({
-    queryKey: programsQueryKeys(programUuid!),
-    queryFn: () => fetchProgramDetailsForFields(programUuid!, programFields),
-    enabled: !!programUuid,
   });
 
   const { activeVisit } = usePatientVisit(patientId);
@@ -83,18 +68,8 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
       patientId,
       activeVisitId,
       activeEpisodeId,
-      program: program ?? null,
-      isProgramLoading: !!programUuid && isProgramLoading,
     };
-  }, [
-    episodeOfCareQueries,
-    episodeUuids,
-    patientId,
-    activeVisit?.id,
-    program,
-    programUuid,
-    isProgramLoading,
-  ]);
+  }, [episodeOfCareQueries, episodeUuids, patientId, activeVisit?.id]);
 
   if (clinicalContext.isLoading && episodeUuids.length > 0) {
     return <Loading description={t('LOADING_CLINICAL_DATA')} role="status" />;

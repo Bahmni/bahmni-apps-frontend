@@ -1,5 +1,4 @@
 import * as services from '@bahmni/services';
-import { fetchProgramDetailsForFields } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import React, { useContext } from 'react';
@@ -24,11 +23,6 @@ jest.mock('@bahmni/services', () => ({
 }));
 
 jest.mock('../../hooks/usePatientVisit');
-jest.mock('@bahmni/widgets', () => ({
-  fetchProgramDetailsForFields: jest.fn(),
-  programsQueryKeys: (uuid: string) => ['programs', uuid],
-}));
-const mockFetchProgramDetails = fetchProgramDetailsForFields as jest.Mock;
 
 const mockGetEncountersAndVisitsForEOC =
   services.getEncountersAndVisitsForEOC as jest.MockedFunction<
@@ -64,7 +58,6 @@ describe('ClinicalAppProvider', () => {
       },
     });
     mockUseSubscribeConsultationSaved.mockImplementation(() => {});
-    mockFetchProgramDetails.mockResolvedValue(undefined);
     mockUsePatientVisit.mockReturnValue({
       activeVisit: { id: 'active-visit-1' } as any,
       lastVisit: null,
@@ -76,60 +69,6 @@ describe('ClinicalAppProvider', () => {
 
   afterEach(() => {
     queryClient.clear();
-  });
-
-  describe('Program details', () => {
-    const ProgramDump: React.FC = () => {
-      const context = useContext(ClinicalAppContext);
-      return (
-        <div data-testid="program-dump">
-          {JSON.stringify({
-            program: context?.program,
-            loading: context?.isProgramLoading,
-          })}
-        </div>
-      );
-    };
-
-    const renderProvider = (programUuid?: string) =>
-      render(
-        <QueryClientProvider client={queryClient}>
-          <ClinicalAppProvider
-            episodeUuids={[]}
-            patientId="patient-1"
-            programUuid={programUuid}
-            programFields={[{ name: 'PROGRAM_COUNTRY' }]}
-          >
-            <ProgramDump />
-          </ClinicalAppProvider>
-        </QueryClientProvider>,
-      );
-
-    it('should expose the program loaded for the programUuid through the context', async () => {
-      mockFetchProgramDetails.mockResolvedValue({
-        uuid: 'prog-1',
-        attributes: { PROGRAM_COUNTRY: 'UK' },
-      });
-
-      renderProvider('prog-1');
-
-      await waitFor(() =>
-        expect(screen.getByTestId('program-dump')).toHaveTextContent(
-          '"PROGRAM_COUNTRY":"UK"',
-        ),
-      );
-      expect(mockFetchProgramDetails).toHaveBeenCalledWith('prog-1', [
-        { name: 'PROGRAM_COUNTRY' },
-      ]);
-    });
-
-    it('should expose a null program and not report loading without a programUuid', () => {
-      renderProvider(undefined);
-
-      expect(screen.getByTestId('program-dump')).toHaveTextContent(
-        '{"program":null,"loading":false}',
-      );
-    });
   });
 
   describe('Rendering', () => {

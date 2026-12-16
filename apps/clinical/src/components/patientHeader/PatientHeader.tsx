@@ -1,4 +1,3 @@
-import { SkeletonPlaceholder } from '@bahmni/design-system';
 import {
   useTranslation,
   useSubscribeConsultationSaved,
@@ -7,27 +6,24 @@ import {
   resetEncounterSession,
 } from '@bahmni/services';
 import {
-  DocumentPrintButton,
   PatientDetails,
   useActivePractitioner,
   usePatientUUID,
-  useUserPrivilege,
   type PrintOption,
 } from '@bahmni/widgets';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useEncounterConcepts } from '../../hooks/useEncounterConcepts';
 import { useEncounterSession } from '../../hooks/useEncounterSession';
 import { usePatientVisit } from '../../hooks/usePatientVisit';
-import { usePrintOptions } from '../../hooks/usePrintOptions';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import ConsultationActionButton from './ConsultationActionButton';
 import DispositionActionButton from './DispositionActionButton';
+import PrintActionButton from './PrintActionButton';
 import styles from './styles/PatientHeader.module.scss';
 
 interface PatientHeaderProps {
   isActionAreaVisible: boolean;
   printOptions?: PrintOption[];
-  patient?: unknown;
 }
 
 /**
@@ -39,8 +35,7 @@ interface PatientHeaderProps {
  */
 const PatientHeader: React.FC<PatientHeaderProps> = ({
   isActionAreaVisible,
-  printOptions: configuredPrintOptions,
-  patient,
+  printOptions,
 }) => {
   const { t } = useTranslation();
   const { practitioner } = useActivePractitioner();
@@ -48,13 +43,6 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
   const { encounterConcepts } = useEncounterConcepts();
 
   const patientUUID = usePatientUUID();
-  const { userPrivileges } = useUserPrivilege();
-  const { printOptions, isLoading: isPrintOptionsLoading } = usePrintOptions({
-    printOptions: configuredPrintOptions,
-    userPrivileges,
-    patient,
-    patientUUID,
-  });
 
   const defaultEncounterTypeName =
     clinicalConfig?.consultationPad?.inputControls?.find(
@@ -167,20 +155,11 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
           isActionAreaVisible={isActionAreaVisible}
           isLoading={isLoading}
         />
-        {isPrintOptionsLoading ? (
-          <SkeletonPlaceholder
-            className={styles.printButtonSkeleton}
-            testId="print-options-skeleton"
-          />
-        ) : (
-          <DocumentPrintButton
-            printOptions={printOptions}
-            renderContext={renderContext}
-            disabled={visitLoading}
-            data-testid="print-clinical-card"
-            size="md"
-          />
-        )}
+        <PrintActionButton
+          printOptions={printOptions}
+          renderContext={renderContext}
+          disabled={visitLoading}
+        />
         <ConsultationActionButton
           isActionAreaVisible={isActionAreaVisible}
           editActiveEncounter={editActiveEncounter}

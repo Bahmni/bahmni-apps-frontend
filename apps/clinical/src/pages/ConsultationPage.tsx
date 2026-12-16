@@ -333,12 +333,7 @@ const ConsultationPage: React.FC = () => {
   };
 
   return (
-    <ClinicalAppProvider
-      episodeUuids={episodeUuids}
-      patientId={patientUUID}
-      programUuid={searchParams.get(PROGRAM_UUID_SEARCH_PARAMS_KEY)}
-      programFields={clinicalConfig?.contextInformation?.program?.fields}
-    >
+    <ClinicalAppProvider episodeUuids={episodeUuids} patientId={patientUUID}>
       {/* Rendered outside ActionAreaLayout: uses position:fixed to overlay the header area.
           Placed here (inside ClinicalAppProvider) so it has access to clinical context. */}
       <PatientSearch isOpen={isSearchOpen} onClose={handleSearchClose} />
@@ -395,7 +390,6 @@ const ConsultationPage: React.FC = () => {
                   <PatientHeader
                     isActionAreaVisible={isActionAreaVisible}
                     printOptions={currentDashboard?.printOptions}
-                    patient={patient}
                   />
                   {renderContextInformation()}
                   {pinnedSection && (
