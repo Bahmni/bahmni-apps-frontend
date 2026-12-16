@@ -7,6 +7,7 @@ export {
   deleteCookie,
   setCookie,
   isStringEmpty,
+  isRecord,
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,

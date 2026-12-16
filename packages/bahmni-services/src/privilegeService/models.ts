@@ -18,6 +18,8 @@ export interface SessionResponse {
     privileges: UserPrivilege[];
     username?: string;
   } | null;
+  /** The server's `locale.allowed.list`; present for anonymous sessions too. */
+  allowedLocales?: string[];
 }
 
 /**

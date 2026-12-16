@@ -475,6 +475,13 @@ export const formatCountry = (
   }
 };
 
+/**
+ * Whether a value is a plain object, so its keys can be read safely. Arrays and
+ * null are not.
+ */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const encodeValue = (value: string): string =>
   btoa(
     encodeURIComponent(value).replace(/%([0-9A-F]{2})/g, (_, hex) =>

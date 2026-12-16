@@ -8,6 +8,7 @@ jest.mock('../../api', () => ({
 
 const DEFAULTS = {
   logo: undefined,
+  backgroundImage: undefined,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 };
@@ -34,6 +35,7 @@ describe('brandingService', () => {
     (get as jest.Mock).mockResolvedValue({
       loginPage: {
         logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
+        backgroundImage: '/bahmni_config/openmrs/apps/home/v2/background.jpg',
       },
       helpLink: { url: 'https://help.example.org' },
       adminLink: { url: 'mailto:admin@example.org' },
@@ -41,6 +43,7 @@ describe('brandingService', () => {
 
     await expect(getLoginBranding()).resolves.toEqual({
       logo: '/bahmni_config/openmrs/apps/home/v2/logo.png',
+      backgroundImage: '/bahmni_config/openmrs/apps/home/v2/background.jpg',
       helpLinkUrl: 'https://help.example.org',
       adminLinkUrl: 'mailto:admin@example.org',
     });
@@ -77,6 +80,53 @@ describe('brandingService', () => {
     });
 
     await expect(getLoginBranding()).resolves.toEqual(DEFAULTS);
+  });
+
+  describe('background image', () => {
+    it('should be absent when the config does not set one', async () => {
+      (get as jest.Mock).mockResolvedValue({ loginPage: { logo: '/l.png' } });
+
+      const result = await getLoginBranding();
+
+      expect(result.backgroundImage).toBeUndefined();
+    });
+
+    it.each([[''], ['   '], [42], [null]])(
+      'should treat %j as absent',
+      async (value) => {
+        (get as jest.Mock).mockResolvedValue({
+          loginPage: { backgroundImage: value },
+        });
+
+        const result = await getLoginBranding();
+
+        expect(result.backgroundImage).toBeUndefined();
+      },
+    );
+
+    it.each([
+      'javascript:alert(1)',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'file:///etc/passwd',
+    ])('should drop the unsafe URL %j', async (url) => {
+      (get as jest.Mock).mockResolvedValue({
+        loginPage: { backgroundImage: url },
+      });
+
+      const result = await getLoginBranding();
+
+      expect(result.backgroundImage).toBeUndefined();
+    });
+
+    it('should keep an http(s) URL', async () => {
+      (get as jest.Mock).mockResolvedValue({
+        loginPage: { backgroundImage: 'https://cdn.example.org/bg.jpg' },
+      });
+
+      const result = await getLoginBranding();
+
+      expect(result.backgroundImage).toBe('https://cdn.example.org/bg.jpg');
+    });
   });
 
   describe('URL safety', () => {

@@ -1,6 +1,10 @@
 import {
+  findOfferedLocale,
   login,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  saveUserDefaultLocale,
+  useTranslation,
+  type LocaleInfo,
   type LoginCredentials,
 } from '@bahmni/services';
 import { useMutation } from '@tanstack/react-query';
@@ -11,15 +15,28 @@ export type LoginError = 'invalidCredentials' | 'generic';
 
 /**
  * Logs in and goes to the home dashboard on success. Invalid credentials are
- * told apart from every other failure so the form can react to each.
+ * told apart from every other failure so the form can react to each. The
+ * offered `locales` decide which language is saved as the user's default: the
+ * one the page is in, if it is among them.
  */
-export const useLogin = () => {
+export const useLogin = (locales: LocaleInfo[] = []) => {
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
   const [failedAttempts, setFailedAttempts] = useState(0);
   const mutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
-    // Replace, so Back from the dashboard does not return to the login page.
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => {
+      const locale = findOfferedLocale(locales, i18n.language);
+      if (locale) {
+        // In the background: a slow or failed save must not hold up the login.
+        saveUserDefaultLocale(locale.code).catch((err) => {
+          // eslint-disable-next-line no-console
+          console.warn('Failed to save the default locale:', err);
+        });
+      }
+      // Replace, so Back from the dashboard does not return to the login page.
+      navigate('/', { replace: true });
+    },
     onError: () => setFailedAttempts((count) => count + 1),
   });
 

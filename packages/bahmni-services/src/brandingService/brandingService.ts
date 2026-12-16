@@ -1,4 +1,5 @@
 import { get } from '../api';
+import { isRecord } from '../utils';
 import { WHITE_LABEL_URL } from './constants';
 import { LoginBranding } from './models';
 
@@ -6,12 +7,10 @@ import { LoginBranding } from './models';
 // call returns.
 const getDefaultBranding = (): LoginBranding => ({
   logo: undefined,
+  backgroundImage: undefined,
   helpLinkUrl: undefined,
   adminLinkUrl: undefined,
 });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toNonEmptyString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;
@@ -48,11 +47,11 @@ const toSafeUrl = (
 
 /**
  * Reads the login page branding from the v2 whiteLabel.json, which keeps the
- * legacy `loginPage.logo` and `helpLink.url` (the Help Guide) keys and adds
- * `adminLink.url`. The legacy `bottomLogos`, `showHeaderText` and
- * `showTitleText` are not read until the login page has a slot to render them.
- * The logo is only used when it is a relative or http(s) URL; the two links may
- * also be mailto: or tel:.
+ * legacy `loginPage.logo`, `loginPage.backgroundImage` and `helpLink.url` (the
+ * Help Guide) keys and adds `adminLink.url`. The legacy `bottomLogos`,
+ * `showHeaderText` and `showTitleText` are not read until the login page has a
+ * slot to render them. The logo and background image are only used when they
+ * are a relative or http(s) URL; the two links may also be mailto: or tel:.
  *
  * Branding is cosmetic, so this never rejects: a missing file (404), a network
  * error, a body that is not a JSON object (a proxy may answer a missing file
@@ -77,6 +76,7 @@ export const getLoginBranding = async (): Promise<LoginBranding> => {
 
   return {
     logo: toSafeUrl(loginPage.logo),
+    backgroundImage: toSafeUrl(loginPage.backgroundImage),
     helpLinkUrl: toSafeUrl(helpLink.url, HELP_LINK_PROTOCOLS),
     adminLinkUrl: toSafeUrl(adminLink.url, HELP_LINK_PROTOCOLS),
   };

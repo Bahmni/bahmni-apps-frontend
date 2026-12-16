@@ -1,13 +1,19 @@
-import { useTranslation } from '@bahmni/services';
+import { type LocaleInfo, useTranslation } from '@bahmni/services';
 import React, { useState } from 'react';
+import { LanguageSelector } from './LanguageSelector';
 import styles from './styles/LoginHeader.module.scss';
 
 export interface LoginHeaderProps {
   /** From the branding config; without one the header shows only the tagline. */
   logoUrl?: string;
+  /** From the locale lookup; without any the language selector is left out. */
+  locales?: LocaleInfo[];
 }
 
-export const LoginHeader: React.FC<LoginHeaderProps> = ({ logoUrl }) => {
+export const LoginHeader: React.FC<LoginHeaderProps> = ({
+  logoUrl,
+  locales,
+}) => {
   const { t } = useTranslation();
   // A configured logo that cannot be loaded would otherwise show a
   // broken-image icon. Remembering the failing URL, rather than a flag, lets a new logoUrl
@@ -30,6 +36,7 @@ export const LoginHeader: React.FC<LoginHeaderProps> = ({ logoUrl }) => {
         )}
         <span className={styles.tagline}>{t('HOME_LOGIN_HEADER_TEXT')}</span>
       </div>
+      <LanguageSelector locales={locales} />
     </header>
   );
 };

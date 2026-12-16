@@ -17,6 +17,7 @@
   "HOME_LOGIN_HELP_GUIDE": "Need help logging in? View our {{helpGuide}}.",
   "HOME_LOGIN_HELP_GUIDE_LINK": "Help Guide",
   "HOME_LOGIN_HIDE_PASSWORD": "Hide password",
+  "HOME_LOGIN_LANGUAGE_LABEL": "Language",
   "HOME_LOGIN_LOADING": "Loading",
   "HOME_LOGIN_LOGO_ALT": "Bahmni EMR logo",
   "HOME_LOGIN_PASSWORD_LABEL": "Password",

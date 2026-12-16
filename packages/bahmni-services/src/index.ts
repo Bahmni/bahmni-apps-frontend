@@ -2,6 +2,7 @@ export { get, post, put, patch, del } from './api';
 export { LEGACY_LOGIN_REDIRECT_PATH } from './api/constants';
 export {
   initAppI18n,
+  changeAppLanguage,
   useTranslation,
   normalizeTranslationKey,
   getUserPreferredLocale,
@@ -270,6 +271,7 @@ export {
   getDefaultDateFormat,
   getAllowedDomains,
   saveUserLocation,
+  saveUserDefaultLocale,
   updateSessionLocation,
   encodeSearchCriteria,
   decodeSearchCriteria,
@@ -291,6 +293,11 @@ export {
   type LoginSessionResponse,
 } from './authService';
 export { getLoginBranding, type LoginBranding } from './brandingService';
+export {
+  getAvailableLocales,
+  findOfferedLocale,
+  type LocaleInfo,
+} from './localeService';
 export {
   getServerTimeZoneMismatch,
   type ServerTimeZoneMismatch,
