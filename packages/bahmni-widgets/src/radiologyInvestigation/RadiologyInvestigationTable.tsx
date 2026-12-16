@@ -13,6 +13,7 @@ import {
   AUDIT_LOG_EVENT_DETAILS,
   AuditEventType,
   dispatchAuditEvent,
+  filterReplacementEntries,
   formatDateTime,
   getCategoryUuidFromOrderTypes,
   getDiagnosticReports,
@@ -53,7 +54,6 @@ import { QualityAssessment } from './QualityAssessment';
 import styles from './styles/RadiologyInvestigationTable.module.scss';
 import {
   createRadiologyInvestigationViewModels,
-  filterRadiologyInvestionsReplacementEntries,
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
   sortRadiologyInvestigationsByPriority,
@@ -220,8 +220,9 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   }, [hasError, errorMessage, addNotification, t]);
 
   const processedInvestigations = useMemo(() => {
-    const filteredInvestigations = filterRadiologyInvestionsReplacementEntries(
+    const filteredInvestigations = filterReplacementEntries(
       data ?? [],
+      (investigation) => investigation.replaces,
     );
 
     const investigationsToGroup = groupLinkedOrders

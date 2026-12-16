@@ -13,7 +13,6 @@ import {
   PRIORITY_ORDER,
   getRadiologyPriority,
   sortRadiologyInvestigationsByPriority,
-  filterRadiologyInvestionsReplacementEntries,
   createRadiologyInvestigationViewModels,
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
@@ -73,47 +72,6 @@ describe('radiologyInvestigation utilities', () => {
       sortRadiologyInvestigationsByPriority(investigations);
 
       expect(investigations).toEqual(originalOrder);
-    });
-  });
-
-  describe('filterRadiologyInvestionsReplacementEntries', () => {
-    it('should drop the cancellation record and keep the cancelled order', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries(
-        mockRadiologyInvestigationsForFiltering,
-      );
-
-      expect(filtered.map((investigation) => investigation.id)).toEqual([
-        '271f2b4f-a239-418b-ba9e-f23014093df3',
-        '9c847638-295b-4e3e-933d-47d5cad34faf',
-      ]);
-    });
-
-    it('should handle investigations without any replacements', () => {
-      const investigations = [
-        createMockRadiologyInvestigation('1', 'X-Ray', 'routine'),
-        createMockRadiologyInvestigation('2', 'CT Scan', 'stat'),
-      ];
-
-      const filtered =
-        filterRadiologyInvestionsReplacementEntries(investigations);
-
-      expect(filtered).toEqual(investigations);
-    });
-
-    it('should handle empty array', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries([]);
-      expect(filtered).toEqual([]);
-    });
-
-    it('should drop every entry that replaces another in a chain', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries(
-        mockRadiologyChainReplacement,
-      );
-
-      expect(filtered.map((investigation) => investigation.id)).toEqual([
-        'chain-1',
-        'standalone',
-      ]);
     });
   });
 

@@ -1,8 +1,11 @@
 import {
   FHIR_LAB_ORDER_CONCEPT_TYPE_EXTENSION_URL,
+  filterReplacementEntries,
   formatDateTime,
+  getServiceRequestsFromBundle,
 } from '@bahmni/services';
 import { Bundle, ServiceRequest, DiagnosticReport, Observation } from 'fhir/r4';
+import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import { extractAttachmentsFromDiagnosticReport } from '../utils/Investigations';
 import type { CancellationDetails } from '../utils/models';
 import {
@@ -16,22 +19,21 @@ export enum REFERENCE_RANGE_CODE {
   NORMAL = 'normal',
 }
 
-export function getLabServiceRequests(
+export function getLabInvestigationServiceRequests(
   labInvestigationBundle: Bundle<ServiceRequest>,
-): ServiceRequest[] {
-  return (
-    labInvestigationBundle.entry
-      ?.map((entry) => entry.resource)
-      .filter((resource): resource is ServiceRequest => !!resource) ?? []
-  );
-}
-
-export function filterLabInvestigationEntries(
-  labInvestigationBundle: Bundle<ServiceRequest>,
-): ServiceRequest[] {
-  return getLabServiceRequests(labInvestigationBundle).filter(
-    (serviceRequest) => !serviceRequest.replaces?.length,
-  );
+): {
+  orders: ServiceRequest[];
+  cancellationDetailsByOrderId: Map<string, CancellationDetails>;
+} {
+  const serviceRequests = getServiceRequestsFromBundle(labInvestigationBundle);
+  return {
+    orders: filterReplacementEntries(
+      serviceRequests,
+      (serviceRequest) => serviceRequest.replaces,
+    ),
+    cancellationDetailsByOrderId:
+      getCancellationDetailsByReplacedId(serviceRequests),
+  };
 }
 
 /**

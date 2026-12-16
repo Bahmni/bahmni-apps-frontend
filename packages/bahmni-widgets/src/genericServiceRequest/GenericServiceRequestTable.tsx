@@ -7,6 +7,7 @@ import {
   StatusTag,
 } from '@bahmni/design-system';
 import {
+  filterReplacementEntries,
   getFormattedError,
   getCategoryUuidFromOrderTypes,
   getServiceRequests,
@@ -32,7 +33,6 @@ import {
 } from './models';
 import styles from './styles/GenericServiceRequestTable.module.scss';
 import {
-  filterServiceRequestReplacementEntries,
   getStatusDotClassName,
   mapServiceRequest,
   sortServiceRequestsByPriority,
@@ -182,8 +182,10 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   );
 
   const processedServiceRequests = useMemo(() => {
-    const filteredRequests =
-      filterServiceRequestReplacementEntries(serviceRequests);
+    const filteredRequests = filterReplacementEntries(
+      serviceRequests,
+      (request) => request.replaces,
+    );
 
     const grouped = groupByDate(
       filteredRequests,

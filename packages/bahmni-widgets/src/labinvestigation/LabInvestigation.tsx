@@ -20,7 +20,6 @@ import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
@@ -29,9 +28,8 @@ import LabInvestigationItem from './LabInvestigationItem';
 import { FormattedLabInvestigations, LabInvestigationsByDate } from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import {
-  filterLabInvestigationEntries,
   formatLabInvestigations,
-  getLabServiceRequests,
+  getLabInvestigationServiceRequests,
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
@@ -50,15 +48,9 @@ const fetchLabInvestigations = async (
     numberOfVisits,
   );
 
-  const cancellationDetailsByOrderId = getCancellationDetailsByReplacedId(
-    getLabServiceRequests(bundle),
-  );
-  const filteredEntries = filterLabInvestigationEntries(bundle);
-  return formatLabInvestigations(
-    filteredEntries,
-    t,
-    cancellationDetailsByOrderId,
-  );
+  const { orders, cancellationDetailsByOrderId } =
+    getLabInvestigationServiceRequests(bundle);
+  return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
 };
 
 const LabInvestigation: React.FC<WidgetProps> = ({

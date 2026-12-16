@@ -135,6 +135,7 @@ export {
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,
+  getServiceRequestsFromBundle,
   refreshQueries,
   parseQueryParams,
   formatUrl,

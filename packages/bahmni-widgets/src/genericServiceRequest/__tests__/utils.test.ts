@@ -1,10 +1,6 @@
 import type { Bundle, ServiceRequest } from 'fhir/r4';
 import { ServiceRequestStatus, ServiceRequestViewModel } from '../models';
-import {
-  filterServiceRequestReplacementEntries,
-  getStatusDotClassName,
-  mapServiceRequest,
-} from '../utils';
+import { getStatusDotClassName, mapServiceRequest } from '../utils';
 
 const mockStyles: Record<string, string> = {
   inProgressStatus: 'inProgressStatus',
@@ -48,51 +44,6 @@ describe('getStatusDotClassName', () => {
     expect(getStatusDotClassName('unknown', mockStyles)).toBe(
       mockStyles.unknownStatus,
     );
-  });
-});
-
-describe('filterServiceRequestReplacementEntries', () => {
-  it('keeps the cancelled order and drops the cancellation record that replaces it', () => {
-    const cancelledOrder = viewModel({ id: 'order-1', status: 'revoked' });
-    const cancellationRecord = viewModel({
-      id: 'cancel-record',
-      status: 'completed',
-      replaces: ['order-1'],
-    });
-
-    const result = filterServiceRequestReplacementEntries([
-      cancelledOrder,
-      cancellationRecord,
-    ]);
-
-    expect(result).toEqual([cancelledOrder]);
-  });
-
-  it('keeps orders that neither replace nor are replaced', () => {
-    const orders = [viewModel({ id: 'a' }), viewModel({ id: 'b' })];
-
-    expect(filterServiceRequestReplacementEntries(orders)).toEqual(orders);
-  });
-
-  it('drops every entry that replaces another', () => {
-    const result = filterServiceRequestReplacementEntries([
-      viewModel({ id: 'order-1', status: 'revoked' }),
-      viewModel({ id: 'cancel-1', replaces: ['order-1'] }),
-      viewModel({ id: 'order-2', status: 'revoked' }),
-      viewModel({ id: 'cancel-2', replaces: ['order-2'] }),
-    ]);
-
-    expect(result.map((request) => request.id)).toEqual(['order-1', 'order-2']);
-  });
-
-  it('keeps an entry whose replaces list is empty', () => {
-    const order = viewModel({ replaces: [] });
-
-    expect(filterServiceRequestReplacementEntries([order])).toEqual([order]);
-  });
-
-  it('returns an empty list for an empty list', () => {
-    expect(filterServiceRequestReplacementEntries([])).toEqual([]);
   });
 });
 

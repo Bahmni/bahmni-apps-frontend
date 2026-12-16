@@ -1,4 +1,5 @@
 import {
+  filterReplacementEntries,
   groupByDate,
   getFormattedError,
   getCategoryUuidFromOrderTypes,
@@ -22,11 +23,7 @@ import TaskList from '../../tasks/TaskList';
 import type { CancellationDetails } from '../../utils/models';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
-import {
-  filterServiceRequestReplacementEntries,
-  mapServiceRequest,
-  sortServiceRequestsByPriority,
-} from '../utils';
+import { mapServiceRequest, sortServiceRequestsByPriority } from '../utils';
 import {
   mockServiceRequestBundle,
   mockServiceRequests,
@@ -37,6 +34,7 @@ expect.extend(toHaveNoViolations);
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   groupByDate: jest.fn(),
+  filterReplacementEntries: jest.fn(),
   formatDateTime: jest.fn(() => ({
     formattedResult: '01/12/2023',
     isValid: true,
@@ -55,7 +53,6 @@ jest.mock('../../tasks/TaskList', () => {
 });
 
 jest.mock('../utils', () => ({
-  filterServiceRequestReplacementEntries: jest.fn(),
   getStatusDotClassName: jest.fn().mockReturnValue(''),
   mapServiceRequest: jest.fn(),
   sortServiceRequestsByPriority: jest.fn(),
@@ -88,9 +85,9 @@ const mockGetCancellationRecord = getCancellationRecord as jest.MockedFunction<
   typeof getCancellationRecord
 >;
 const mockTaskList = TaskList as unknown as jest.Mock;
-const mockFilterServiceRequestReplacementEntries =
-  filterServiceRequestReplacementEntries as jest.MockedFunction<
-    typeof filterServiceRequestReplacementEntries
+const mockFilterReplacementEntries =
+  filterReplacementEntries as jest.MockedFunction<
+    typeof filterReplacementEntries
   >;
 const mockMapServiceRequest = mapServiceRequest as jest.MockedFunction<
   typeof mapServiceRequest
@@ -146,9 +143,7 @@ describe('GenericServiceRequestTable', () => {
       message: 'Network error',
       title: '',
     });
-    mockFilterServiceRequestReplacementEntries.mockImplementation(
-      (data) => data,
-    );
+    mockFilterReplacementEntries.mockImplementation((data) => data);
     mockSortServiceRequestsByPriority.mockImplementation((data) => data);
     mockGroupByDate.mockReturnValue([]);
     mockGetCategoryUuidFromOrderTypes.mockResolvedValue('lab-uuid');
@@ -325,9 +320,7 @@ describe('GenericServiceRequestTable', () => {
 
     it('filters replacement entries before grouping', async () => {
       const filteredRequests = [mockServiceRequests[0], mockServiceRequests[2]];
-      mockFilterServiceRequestReplacementEntries.mockReturnValue(
-        filteredRequests,
-      );
+      mockFilterReplacementEntries.mockReturnValue(filteredRequests);
 
       render(
         <GenericServiceRequestTable config={{ orderType: 'Lab Order' }} />,
@@ -337,8 +330,9 @@ describe('GenericServiceRequestTable', () => {
       );
 
       await waitFor(() => {
-        expect(mockFilterServiceRequestReplacementEntries).toHaveBeenCalledWith(
+        expect(mockFilterReplacementEntries).toHaveBeenCalledWith(
           mockServiceRequests,
+          expect.any(Function),
         );
         expect(mockGroupByDate).toHaveBeenCalledWith(
           filteredRequests,
