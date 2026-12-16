@@ -4,8 +4,12 @@ import {
   getEncountersAndVisitsForEOC,
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
-import { useProgramDetails, type ProgramField } from '@bahmni/widgets';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import {
+  fetchProgramDetailsForFields,
+  programsQueryKeys,
+  type ProgramField,
+} from '@bahmni/widgets';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { ReactNode, useMemo } from 'react';
 import {
   ClinicalAppContext,
@@ -47,10 +51,11 @@ export const ClinicalAppProvider: React.FC<ClinicalAppDataProviderProps> = ({
     }),
   });
 
-  const { program, isLoading: isProgramLoading } = useProgramDetails(
-    programUuid,
-    programFields,
-  );
+  const { data: program, isLoading: isProgramLoading } = useQuery({
+    queryKey: programsQueryKeys(programUuid!),
+    queryFn: () => fetchProgramDetailsForFields(programUuid!, programFields),
+    enabled: !!programUuid,
+  });
 
   const { activeVisit } = usePatientVisit(patientId);
 

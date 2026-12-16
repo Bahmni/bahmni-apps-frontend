@@ -52,7 +52,8 @@ export { PatientProgramsTable } from './patientPrograms';
 export { ImmunizationHistory } from './immunizationHistory';
 export {
   ProgramDetails,
-  useProgramDetails,
+  programsQueryKeys,
+  fetchProgramDetailsForFields,
   type ProgramAction,
   type ProgramDetailsViewModel,
   type ProgramField,

@@ -1,5 +1,8 @@
-export { default as ProgramDetails } from './ProgramDetails';
-export { useProgramDetails } from './useProgramDetails';
+export {
+  default as ProgramDetails,
+  programsQueryKeys,
+  fetchProgramDetailsForFields,
+} from './ProgramDetails';
 export type {
   ProgramAction,
   ProgramDetailsViewModel,

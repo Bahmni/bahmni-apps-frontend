@@ -12,21 +12,66 @@ import {
 } from '@bahmni/design-system';
 import {
   useTranslation,
+  getProgramByUUID,
   updateProgramState,
   formatDateTime,
   camelToScreamingSnakeCase,
   hasPrivilege,
+  getEpisodeOfCare,
 } from '@bahmni/services';
+import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNotification } from '../notification';
 import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
 import CancelEpisodeOfCareModal from './CancelEpisodeOfCareModal';
-import { EDIT_PATIENT_PROGRAMS_PRIVILEGE, KNOWN_FIELDS } from './constants';
-import { AllowedState, ProgramAction, ProgramField } from './model';
+import {
+  EDIT_PATIENT_PROGRAMS_PRIVILEGE,
+  EPISODE_OF_CARE_FIELDS,
+  KNOWN_FIELDS,
+} from './constants';
+import {
+  AllowedState,
+  ProgramAction,
+  ProgramDetailsViewModel,
+  ProgramField,
+} from './model';
 import ReopenEpisodeOfCareModal from './ReopenEpisodeOfCareModal';
 import styles from './styles/ProgramDetails.module.scss';
-import { useProgramDetails } from './useProgramDetails';
+import {
+  createProgramDetailsViewModel,
+  extractProgramAttributeNames,
+} from './utils';
+
+export const programsQueryKeys = (programUUID: string) =>
+  ['programs', programUUID] as const;
+
+const fetchProgramDetails = async (
+  programUUID: string,
+  programAttributes: string[],
+  hasEpisodeOfCareField: boolean,
+): Promise<ProgramDetailsViewModel> => {
+  const response = await getProgramByUUID(programUUID!);
+  if (hasEpisodeOfCareField && response.episodeUuid) {
+    const episodeOfCare = await getEpisodeOfCare(response.episodeUuid);
+    return createProgramDetailsViewModel(
+      response,
+      programAttributes,
+      episodeOfCare,
+    );
+  }
+  return createProgramDetailsViewModel(response, programAttributes);
+};
+
+export const fetchProgramDetailsForFields = (
+  programUUID: string,
+  fields: ProgramField[] | undefined,
+): Promise<ProgramDetailsViewModel> =>
+  fetchProgramDetails(
+    programUUID,
+    extractProgramAttributeNames(fields),
+    (fields ?? []).some((field) => EPISODE_OF_CARE_FIELDS.includes(field.name)),
+  );
 
 interface ProgramDetailsProps {
   programUUID: string;
@@ -54,12 +99,29 @@ const ProgramDetails: React.FC<ProgramDetailsProps> = ({
     EDIT_PATIENT_PROGRAMS_PRIVILEGE,
   );
 
-  const {
-    program: data,
-    isLoading,
-    isError,
-    refetch,
-  } = useProgramDetails(programUUID, config?.fields);
+  const programAttributes = useMemo(
+    () => extractProgramAttributeNames(config?.fields),
+    [config?.fields],
+  );
+
+  const hasEpisodeOfCareField = useMemo(
+    () =>
+      (config?.fields ?? []).some((field) =>
+        EPISODE_OF_CARE_FIELDS.includes(field.name),
+      ),
+    [config?.fields],
+  );
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: programsQueryKeys(programUUID!),
+    queryFn: () =>
+      fetchProgramDetails(
+        programUUID!,
+        programAttributes,
+        hasEpisodeOfCareField,
+      ),
+    enabled: !!programUUID,
+  });
 
   const handleButtonClick = (stateUuid: string) => {
     setIsUpdatingState(true);
