@@ -106,15 +106,6 @@ describe('LabTestResults', () => {
     expect(mockGetDiagnosticReportBundle).not.toHaveBeenCalled();
   });
 
-  it('shows Cancelled instead of results pending for a cancelled order without a report', () => {
-    renderWithQueryClient(
-      <LabTestResults test={{ ...baseLabTest, status: 'revoked' }} />,
-    );
-
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
-    expect(screen.queryByText('Results Pending ....')).not.toBeInTheDocument();
-  });
-
   it('shows loading skeleton then results when data is fetched', async () => {
     mockGetDiagnosticReportBundle.mockResolvedValue(
       buildBundle('report-1', 'obs-1', 'Hemoglobin', 14.5, 'g/dL'),

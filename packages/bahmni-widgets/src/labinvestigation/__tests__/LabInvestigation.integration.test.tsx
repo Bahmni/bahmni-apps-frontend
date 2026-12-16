@@ -350,8 +350,7 @@ describe('LabInvestigation Integration Tests', () => {
         screen.getByTestId(`${orderId}-cancellation-details`).children,
       ).map((line) => line.textContent);
 
-    it('keeps the cancelled order, drops its cancellation record and shows Cancelled instead of results pending', async () => {
-      const user = userEvent.setup();
+    it('keeps the cancelled order, drops its cancellation record and does not let the row expand', async () => {
       setupDefaultMocks(
         createMockBundle([cancelledOrder(), cancellationRecord()]),
       );
@@ -363,12 +362,8 @@ describe('LabInvestigation Integration Tests', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText('Cancellation record')).not.toBeInTheDocument();
       expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(1);
-
-      await user.click(expandButton('lab-test-1'));
-
-      expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(2);
       expect(
-        screen.queryByText('LAB_TEST_RESULTS_PENDING ....'),
+        screen.queryByRole('button', { name: 'Expand current row' }),
       ).not.toBeInTheDocument();
     });
 

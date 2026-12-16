@@ -2,10 +2,6 @@ import { SortableDataTable } from '@bahmni/design-system';
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo } from 'react';
-import {
-  ServiceRequestStatus,
-  STATUS_TRANSLATION_MAP,
-} from '../genericServiceRequest/models';
 import { FormattedLabInvestigations } from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import { mapDiagnosticReportBundleToTestResults } from './utils';
@@ -17,7 +13,6 @@ interface LabTestResultsProps {
 const LabTestResults: React.FC<LabTestResultsProps> = ({ test }) => {
   const { t } = useTranslation();
 
-  const isCancelled = test.status === ServiceRequestStatus.Revoked;
   const reportIds = test.reportIds ?? [];
   const hasProcessedReport = reportIds.length > 0;
 
@@ -87,9 +82,7 @@ const LabTestResults: React.FC<LabTestResultsProps> = ({ test }) => {
   if (!hasProcessedReport) {
     return (
       <div className={styles.testResultsPending}>
-        {isCancelled
-          ? t(STATUS_TRANSLATION_MAP[ServiceRequestStatus.Revoked])
-          : t('LAB_TEST_RESULTS_PENDING') + ' ....'}
+        {t('LAB_TEST_RESULTS_PENDING') + ' ....'}
       </div>
     );
   }

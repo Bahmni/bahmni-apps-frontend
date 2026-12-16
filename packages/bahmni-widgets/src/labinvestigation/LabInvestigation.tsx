@@ -388,6 +388,10 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                 dataTestId={`lab-investigation-table-${group.date}`}
                 emptyStateMessage={t('LAB_TEST_UNAVAILABLE')}
                 renderCell={renderCell}
+                shouldRowBeExpandable={(test) =>
+                  test.status !== ServiceRequestStatus.Revoked ||
+                  !!test.reportIds?.length
+                }
                 renderExpandedContent={(test) => (
                   <tr>
                     <td className={styles.expandableContentSpacer} />
