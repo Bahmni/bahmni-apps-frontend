@@ -801,6 +801,41 @@ describe('ConsultationPad', () => {
       },
     );
 
+    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
+      'closes the consultation pad when the submit fails with %s',
+      async (key) => {
+        const onClose = jest.fn();
+        jest.mocked(submitConsultation).mockRejectedValue(new Error(key));
+        enableSubmit();
+
+        renderComponent({ onClose });
+        await userEvent.click(screen.getByTestId('primary-button'));
+
+        await waitFor(() => {
+          expect(mockAddNotification).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'error' }),
+          );
+          expect(onClose).toHaveBeenCalled();
+        });
+      },
+    );
+
+    it('keeps the consultation pad open when the submit fails for any other reason', async () => {
+      const onClose = jest.fn();
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('Server error'));
+      enableSubmit();
+
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalled();
+      });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it.each([
       [
         'episodeOfCare uuids',

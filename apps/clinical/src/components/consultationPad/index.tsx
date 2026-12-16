@@ -9,6 +9,8 @@ import {
   getConfig,
   getEncounterByUuid,
   invokeCDSSRule,
+  ORDER_CANCELLED_ERROR_KEY,
+  ORDER_COMPLETED_ERROR_KEY,
   type CDSSCheckEventDetail,
   type CDSSServerConfig,
   useCDSSCheckListener,
@@ -561,6 +563,13 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
         type: 'error',
         timeout: 5000,
       });
+      if (
+        errorMessage === ORDER_CANCELLED_ERROR_KEY ||
+        errorMessage === ORDER_COMPLETED_ERROR_KEY
+      ) {
+        activeEntries.forEach((entry) => entry.reset());
+        onClose();
+      }
     } finally {
       setIsSubmitting(false);
     }

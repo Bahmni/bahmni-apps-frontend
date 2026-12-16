@@ -44,6 +44,52 @@ describe('getFormattedError', () => {
       });
     });
 
+    it('maps a bundle entry failure carrying ORDER_CANCELLED to its translation key', () => {
+      const fhirError = {
+        response: {
+          status: 400,
+          data: {
+            resourceType: 'OperationOutcome',
+            issue: [
+              {
+                severity: 'error',
+                code: 'processing',
+                diagnostics:
+                  'Error occurred while processing bundle entry [urn:uuid:1]. ORDER_CANCELLED: The order has been cancelled. No further updates are allowed.',
+              },
+            ],
+          },
+        },
+      } as AxiosError;
+
+      expect(getFormattedError(fhirError)).toEqual({
+        title: 'Bad Request',
+        message: 'ERROR_ORDER_CANCELLED',
+      });
+    });
+
+    it.each([
+      'CANCEL_ALL_TASKS_COMPLETED: All tasks of order o-1 are already completed and the order cannot be cancelled',
+      'CANCEL_REPORT_SUBMITTED: The report for order o-1 is already submitted and the order cannot be cancelled',
+    ])(
+      'maps a bundle entry failure "%s" to the order completed key',
+      (diagnostics) => {
+        const fhirError = {
+          response: {
+            status: 400,
+            data: {
+              resourceType: 'OperationOutcome',
+              issue: [{ severity: 'error', code: 'processing', diagnostics }],
+            },
+          },
+        } as AxiosError;
+
+        expect(getFormattedError(fhirError).message).toBe(
+          'ERROR_ORDER_COMPLETED',
+        );
+      },
+    );
+
     it('maps the duplicate Admit order message to its translation key', () => {
       const fhirError = {
         response: {
