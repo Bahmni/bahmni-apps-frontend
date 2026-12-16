@@ -24,6 +24,7 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
+import { hasCancellationDetails } from '../utils/cancellation';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -207,59 +208,63 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     }));
   }, [serviceRequests, t]);
 
-  const renderCancellationTooltip = useCallback(
+  const renderOrderTooltip = useCallback(
     (request: ServiceRequestViewModel) => {
-      const cancellationDetails =
-        request.status === ServiceRequestStatus.Revoked
-          ? cancellationDetailsByOrderId.get(request.id)
+      const details = cancellationDetailsByOrderId.get(request.id);
+      const cancellationData =
+        request.status === ServiceRequestStatus.Revoked &&
+        hasCancellationDetails(details)
+          ? details
           : undefined;
-      if (!cancellationDetails) return null;
+      const orderNote =
+        request.note !== cancellationData?.note ? request.note : undefined;
+      if (!orderNote && !cancellationData) return null;
 
       const cancelledOn =
-        cancellationDetails.cancelledOn &&
-        formatDateTime(cancellationDetails.cancelledOn, t).formattedResult;
+        cancellationData?.cancelledOn &&
+        formatDateTime(cancellationData.cancelledOn, t).formattedResult;
       const cancelledOnBy = [
         cancelledOn,
-        cancellationDetails.cancelledBy &&
-          `${t('ORDER_CANCELLED_BY')} ${cancellationDetails.cancelledBy}`,
+        cancellationData?.cancelledBy &&
+          `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
       ]
         .filter(Boolean)
         .join(' ');
-
-      const orderNote =
-        request.note !== cancellationDetails.note ? request.note : undefined;
       const reasonAndNote = [
-        cancellationDetails.reason,
-        cancellationDetails.note,
-      ].filter(Boolean);
-      if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
+        { id: 'reason', text: cancellationData?.reason },
+        { id: 'note', text: cancellationData?.note },
+      ].filter(({ text }) => text);
 
       return (
         <TooltipIcon
           iconName="fa-file-lines"
           content={
             <span
-              className={styles.cancellationDetails}
-              data-testid={`${request.id}-cancellation-details`}
+              className={styles.tooltipContent}
+              data-testid={`${request.id}-note-tooltip-content`}
             >
               {orderNote && (
                 <span className={styles.cancellationOrderNote}>
                   {orderNote}
                 </span>
               )}
-              <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-              {reasonAndNote.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-              {cancelledOnBy && (
-                <span className={styles.cancellationFooter}>
-                  {cancelledOnBy}
-                </span>
+              {cancellationData && (
+                <>
+                  <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                  {reasonAndNote.map(({ id, text }) => (
+                    <span key={id}>{text}</span>
+                  ))}
+                  {cancelledOnBy && (
+                    <span className={styles.cancellationFooter}>
+                      {cancelledOnBy}
+                    </span>
+                  )}
+                </>
               )}
             </span>
           }
-          ariaLabel={t('ORDER_CANCELLATION_NOTE')}
-          testId={`${request.id}-cancellation-tooltip`}
+          ariaLabel={t('ORDER_NOTE')}
+          testId={`${request.id}-note-tooltip`}
         />
       );
     },
@@ -274,14 +279,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
             <>
               <p className={styles.requestName}>
                 <span>{request.testName}</span>
-                {renderCancellationTooltip(request) ??
-                  (request.note && (
-                    <TooltipIcon
-                      iconName="fa-file-lines"
-                      content={request.note}
-                      ariaLabel={request.note}
-                    />
-                  ))}
+                {renderOrderTooltip(request)}
               </p>
               {request.priority === 'stat' && (
                 <Tag type="red">{t('SERVICE_REQUEST_PRIORITY_URGENT')}</Tag>
@@ -310,7 +308,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, renderCancellationTooltip],
+    [t, renderOrderTooltip],
   );
 
   return (

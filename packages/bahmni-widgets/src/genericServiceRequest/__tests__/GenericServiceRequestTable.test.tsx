@@ -19,6 +19,7 @@ import {
   emptyTasksBundle,
 } from '../../tasks/__tests__/__mocks__/taskListMocks';
 import TaskList from '../../tasks/TaskList';
+import type { CancellationDetails } from '../../utils/models';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
 import {
@@ -48,7 +49,6 @@ jest.mock('@bahmni/services', () => ({
   useSubscribeConsultationSaved: jest.fn(),
 }));
 
-// Wraps the real TaskList so the props it receives can be checked; it still renders as usual.
 jest.mock('../../tasks/TaskList', () => {
   const actual = jest.requireActual('../../tasks/TaskList');
   return { __esModule: true, default: jest.fn(actual.default) };
@@ -619,10 +619,7 @@ describe('GenericServiceRequestTable', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Test Service Request')).toBeInTheDocument();
-        const tooltipIcon = screen.getByLabelText(
-          'This is a test note for the service request',
-        );
-        expect(tooltipIcon).toBeInTheDocument();
+        expect(screen.getByLabelText('ORDER_NOTE')).toBeInTheDocument();
       });
     });
 
@@ -1490,12 +1487,12 @@ describe('GenericServiceRequestTable', () => {
 
     const openTooltip = async (orderId: string) => {
       await userEvent.click(
-        within(
-          await screen.findByTestId(`${orderId}-cancellation-tooltip`),
-        ).getByRole('button'),
+        within(await screen.findByTestId(`${orderId}-note-tooltip`)).getByRole(
+          'button',
+        ),
       );
       return Array.from(
-        (await screen.findByTestId(`${orderId}-cancellation-details`)).children,
+        (await screen.findByTestId(`${orderId}-note-tooltip-content`)).children,
       ).map((line) => line.textContent);
     };
 
@@ -1510,81 +1507,130 @@ describe('GenericServiceRequestTable', () => {
       );
     });
 
-    it('shows the details read from the list in a tooltip beside the test name, without fetching the record', async () => {
-      showOrders({ ...cancelledOrder, cancellationDetails: details });
-
-      renderTable();
-
-      const lines = await openTooltip('order-1');
-      expect(lines).toEqual([
+    describe('order tooltip', () => {
+      const cancellationBlock = [
         'ORDER_CANCELLATION_NOTE',
         'Order got cancelled',
         expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
-      ]);
-      expect(
-        screen.getByTestId('order-1-cancellation-tooltip').closest('p')
-          ?.textContent,
-      ).toContain('Chest Examination');
-      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
-    });
+      ];
+      const orderNote = 'please prepare patient';
 
-    it('shows the note captured at ordering above the cancellation note', async () => {
-      showOrders({
-        ...cancelledOrder,
-        note: 'please prepare patient',
-        cancellationDetails: details,
+      const shownScenarios = [
+        {
+          name: 'the cancellation details of a cancelled order',
+          status: 'revoked',
+          details,
+          expected: cancellationBlock,
+        },
+        {
+          name: 'the order note above the cancellation details of a cancelled order',
+          status: 'revoked',
+          note: orderNote,
+          details,
+          expected: [orderNote, ...cancellationBlock],
+        },
+        {
+          name: 'the note once when the order note is the cancellation note',
+          status: 'revoked',
+          note: 'patient moved away',
+          details: { ...details, note: 'patient moved away' },
+          expected: [
+            'ORDER_CANCELLATION_NOTE',
+            'Order got cancelled',
+            'patient moved away',
+            expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+          ],
+        },
+        {
+          name: 'only the order note when the cancellation details are empty',
+          status: 'revoked',
+          note: orderNote,
+          details: {},
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note when a cancelled order has no cancellation record',
+          status: 'revoked',
+          note: orderNote,
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note for an order that is not cancelled',
+          status: 'active',
+          note: orderNote,
+          details,
+          expected: [orderNote],
+        },
+      ];
+
+      const hiddenScenarios = [
+        {
+          name: 'no tooltip for a cancelled order without a note or cancellation details',
+          status: 'revoked',
+          details: {},
+        },
+        {
+          name: 'no tooltip for an order that is not cancelled and has no note',
+          status: 'active',
+          details,
+        },
+      ];
+
+      const showScenario = (scenario: {
+        status: string;
+        note?: string;
+        details?: CancellationDetails;
+      }) =>
+        showOrders({
+          ...cancelledOrder,
+          status: scenario.status,
+          note: scenario.note,
+          cancellationDetails: scenario.details,
+        });
+
+      it.each(shownScenarios)('shows $name', async (scenario) => {
+        showScenario(scenario);
+
+        renderTable();
+
+        expect(await openTooltip('order-1')).toEqual(scenario.expected);
+        expect(
+          screen.getByTestId('order-1-note-tooltip').closest('p')?.textContent,
+        ).toContain('Chest Examination');
+        expect(screen.getByLabelText('ORDER_NOTE')).toBeInTheDocument();
       });
 
-      renderTable();
+      it.each(hiddenScenarios)('shows $name', async (scenario) => {
+        showScenario(scenario);
 
-      const lines = await openTooltip('order-1');
-      expect(lines[0]).toBe('please prepare patient');
-      expect(lines[1]).toBe('ORDER_CANCELLATION_NOTE');
-    });
+        renderTable();
 
-    it('falls back to the order note when the cancellation details are empty', async () => {
-      showOrders({
-        ...cancelledOrder,
-        note: 'please prepare patient',
-        cancellationDetails: {},
+        expect(
+          await screen.findByText('Chest Examination'),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByTestId('order-1-note-tooltip'),
+        ).not.toBeInTheDocument();
       });
 
-      renderTable();
+      it('fetches the cancellation record only for a cancelled order that has no details', async () => {
+        showOrders(
+          cancelledOrder,
+          {
+            ...cancelledOrder,
+            id: 'order-2',
+            cancellationDetails: details,
+          },
+          { ...cancelledOrder, id: 'order-3', status: 'active' },
+        );
 
-      expect(
-        await screen.findByLabelText('please prepare patient'),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByTestId('order-1-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-    });
+        renderTable();
 
-    it("keeps the cancelled order's own note when there is no cancellation record", async () => {
-      showOrders({ ...cancelledOrder, note: 'please prepare patient' });
-
-      renderTable();
-
-      await waitFor(() =>
-        expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1'),
-      );
-      expect(
-        screen.queryByTestId('order-1-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByLabelText('please prepare patient'),
-      ).toBeInTheDocument();
-    });
-
-    it('shows no cancellation tooltip and does not fetch for an order that is not cancelled', async () => {
-      showOrders({ ...cancelledOrder, status: 'active', note: 'a note' });
-
-      renderTable();
-
-      expect(await screen.findByText('Chest Examination')).toBeInTheDocument();
-      expect(
-        screen.queryByTestId('order-1-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
+        await waitFor(() =>
+          expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1'),
+        );
+        expect(mockGetCancellationRecord).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('disables the task actions of a cancelled order and leaves the others editable', async () => {

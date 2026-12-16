@@ -263,34 +263,112 @@ describe('RadiologyInvestigationTable cancel action', () => {
     expect(screen.queryByText('Cancellation record')).not.toBeInTheDocument();
   });
 
-  it('shows cancellation details from the cancellation record in a tooltip', async () => {
-    mockOrders(createMockServiceRequest({ id: 'order-1', status: 'revoked' }));
-    (getCancellationRecord as jest.Mock).mockResolvedValue(cancellationRecord);
-    renderTable(CANCEL_PRIVILEGE);
-
-    expect(
-      await screen.findByTestId('order-1-cancellation-tooltip'),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      within(screen.getByTestId('order-1-cancellation-tooltip')).getByRole(
-        'button',
-      ),
+  describe('order tooltip', () => {
+    const footer = expect.stringMatching(
+      /^\d{2}\/\d{2}\/\d{4}.*ORDER_CANCELLED_BY Sarah Johnson$/,
     );
-    await waitFor(() =>
-      expect(
-        screen.getByTestId('order-1-cancellation-details'),
-      ).toHaveTextContent('Duplicate order'),
-    );
-    const lines = Array.from(
-      screen.getByTestId('order-1-cancellation-details').children,
-    ).map((line) => line.textContent);
-    expect(lines).toEqual([
+    const cancellationBlock = [
       'ORDER_CANCELLATION_NOTE',
       'Duplicate order',
       'ordered twice',
-      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
-    ]);
-    expect(lines[3]).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
+      footer,
+    ];
+    const orderNote = 'please prepare patient';
+
+    const shownScenarios = [
+      {
+        name: 'the cancellation details of a cancelled order',
+        status: 'revoked',
+        record: cancellationRecord,
+        expected: cancellationBlock,
+      },
+      {
+        name: 'the order note above the cancellation details of a cancelled order',
+        status: 'revoked',
+        note: orderNote,
+        record: cancellationRecord,
+        expected: [orderNote, ...cancellationBlock],
+      },
+      {
+        name: 'only the reason when the cancellation record has no note',
+        status: 'revoked',
+        record: { ...cancellationRecord, note: undefined },
+        expected: ['ORDER_CANCELLATION_NOTE', 'Duplicate order', footer],
+      },
+      {
+        name: 'the note once when the order note is the cancellation note',
+        status: 'revoked',
+        note: 'ordered twice',
+        record: cancellationRecord,
+        expected: cancellationBlock,
+      },
+      {
+        name: 'only the order note when a cancelled order has no cancellation record',
+        status: 'revoked',
+        note: orderNote,
+        expected: [orderNote],
+      },
+      {
+        name: 'only the order note for an order that is not cancelled',
+        status: 'active',
+        note: orderNote,
+        expected: [orderNote],
+      },
+    ];
+
+    const hiddenScenarios = [
+      {
+        name: 'no tooltip for a cancelled order without a note or cancellation record',
+        status: 'revoked',
+      },
+      {
+        name: 'no tooltip for an order that is not cancelled and has no note',
+        status: 'active',
+      },
+    ];
+
+    const renderScenario = async (scenario: {
+      status: string;
+      note?: string;
+      record?: ServiceRequest;
+    }) => {
+      mockOrders(
+        createMockServiceRequest({
+          id: 'order-1',
+          status: scenario.status as ServiceRequest['status'],
+          ...(scenario.note && { note: [{ text: scenario.note }] }),
+        }),
+      );
+      (getCancellationRecord as jest.Mock).mockResolvedValue(scenario.record);
+      renderTable(CANCEL_PRIVILEGE);
+
+      await screen.findByTestId('order-1-status');
+      if (scenario.status === 'revoked') {
+        await waitFor(() =>
+          expect(getCancellationRecord).toHaveBeenCalledWith('order-1'),
+        );
+      }
+    };
+
+    it.each(shownScenarios)('shows $name', async (scenario) => {
+      await renderScenario(scenario);
+
+      const tooltip = await screen.findByTestId('order-1-note-tooltip');
+      expect(within(tooltip).getByLabelText('ORDER_NOTE')).toBeInTheDocument();
+      await userEvent.click(within(tooltip).getByRole('button'));
+      const lines = Array.from(
+        (await screen.findByTestId('order-1-note-tooltip-content')).children,
+      ).map((line) => line.textContent);
+      expect(lines).toEqual(scenario.expected);
+    });
+
+    it.each(hiddenScenarios)('shows $name', async (scenario) => {
+      await renderScenario(scenario);
+
+      expect(
+        screen.queryByTestId('order-1-note-tooltip'),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('fetches the cancellation record only for the cancelled orders whose record is not in the list', async () => {
@@ -301,7 +379,7 @@ describe('RadiologyInvestigationTable cancel action', () => {
     );
     renderTable(CANCEL_PRIVILEGE);
 
-    await screen.findByTestId('order-1-cancellation-tooltip');
+    await screen.findByTestId('order-1-note-tooltip');
     await waitFor(() =>
       expect(getCancellationRecord).toHaveBeenCalledWith('order-2'),
     );
@@ -309,100 +387,17 @@ describe('RadiologyInvestigationTable cancel action', () => {
     expect(getCancellationRecord).not.toHaveBeenCalledWith('order-1');
   });
 
-  it('shows the note captured at ordering in the cancellation tooltip before the cancellation note', async () => {
-    mockOrders(
-      createMockServiceRequest({
-        id: 'order-1',
-        status: 'revoked',
-        note: [{ text: 'please prepare patient' }],
-      }),
-    );
-    (getCancellationRecord as jest.Mock).mockResolvedValue(cancellationRecord);
-    renderTable(CANCEL_PRIVILEGE);
-
-    await userEvent.click(
-      within(
-        await screen.findByTestId('order-1-cancellation-tooltip'),
-      ).getByRole('button'),
-    );
-    const lines = Array.from(
-      (await screen.findByTestId('order-1-cancellation-details')).children,
-    ).map((line) => line.textContent);
-    expect(lines).toEqual([
-      'please prepare patient',
-      'ORDER_CANCELLATION_NOTE',
-      'Duplicate order',
-      'ordered twice',
-      expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
-    ]);
-  });
-
   it('sits beside the test name and leaves the status as a plain tag', async () => {
     mockOrders(createMockServiceRequest({ id: 'order-1', status: 'revoked' }));
     (getCancellationRecord as jest.Mock).mockResolvedValue(cancellationRecord);
     renderTable(CANCEL_PRIVILEGE);
 
-    const tooltip = await screen.findByTestId('order-1-cancellation-tooltip');
+    const tooltip = await screen.findByTestId('order-1-note-tooltip');
+    expect(within(tooltip).getByLabelText('ORDER_NOTE')).toBeInTheDocument();
     expect(
       screen.getByTestId('order-1-test-name-test-id').contains(tooltip),
     ).toBe(true);
     expect(screen.getByTestId('order-1-status').contains(tooltip)).toBe(false);
-  });
-
-  it('shows only the reason when the cancellation record has no note', async () => {
-    mockOrders(createMockServiceRequest({ id: 'order-1', status: 'revoked' }));
-    (getCancellationRecord as jest.Mock).mockResolvedValue({
-      ...cancellationRecord,
-      note: undefined,
-    });
-    renderTable(CANCEL_PRIVILEGE);
-
-    await userEvent.click(
-      within(
-        await screen.findByTestId('order-1-cancellation-tooltip'),
-      ).getByRole('button'),
-    );
-    const lines = Array.from(
-      (await screen.findByTestId('order-1-cancellation-details')).children,
-    ).map((line) => line.textContent);
-    expect(lines.slice(0, 2)).toEqual([
-      'ORDER_CANCELLATION_NOTE',
-      'Duplicate order',
-    ]);
-    expect(lines).not.toContain('ordered twice');
-  });
-
-  it("keeps a cancelled order's own note when there is no cancellation record", async () => {
-    mockOrders(
-      createMockServiceRequest({
-        id: 'order-1',
-        status: 'revoked',
-        note: [{ text: 'please prepare patient' }],
-      }),
-    );
-    renderTable(CANCEL_PRIVILEGE);
-
-    await screen.findByTestId('order-1-status');
-    await waitFor(() => expect(getCancellationRecord).toHaveBeenCalled());
-    expect(
-      screen.queryByTestId('order-1-cancellation-tooltip'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId('order-1-test-name-test-id').querySelector('svg, i'),
-    ).not.toBeNull();
-  });
-
-  it('shows no tooltip when a cancelled order has no cancellation record', async () => {
-    mockOrders(createMockServiceRequest({ id: 'order-1', status: 'revoked' }));
-    renderTable(CANCEL_PRIVILEGE);
-
-    await screen.findByTestId('order-1-status');
-    await waitFor(() =>
-      expect(getCancellationRecord).toHaveBeenCalledWith('order-1'),
-    );
-    expect(
-      screen.queryByTestId('order-1-cancellation-tooltip'),
-    ).not.toBeInTheDocument();
   });
 
   it('looks up the cancellation record only for cancelled orders', async () => {

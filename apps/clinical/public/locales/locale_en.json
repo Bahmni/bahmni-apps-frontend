@@ -585,6 +585,7 @@
   "OBSERVATION_FORM_VALIDATION_ERROR_TITLE_MANDATORY": "Some required fields are missing.",
   "ORDER_CANCELLATION_NOTE": "Cancellation note:",
   "ORDER_CANCELLED_BY": "by",
+  "ORDER_NOTE": "Order note",
   "PARTICIPANT": "Participant(s)",
   "PATIENT_HEADER_LABEL": "Patient Header",
   "PATIENT_HEADER_SECTION": "Patient Information Section",

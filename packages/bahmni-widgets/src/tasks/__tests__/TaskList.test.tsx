@@ -40,7 +40,6 @@ jest.mock('../../notification', () => ({
   useNotification: jest.fn(() => ({ addNotification: jest.fn() })),
 }));
 
-// Wraps the real TaskActions so its props can be checked; it still renders as usual.
 jest.mock('../actions/TaskActions', () => {
   const actual = jest.requireActual('../actions/TaskActions');
   return { __esModule: true, default: jest.fn(actual.default) };

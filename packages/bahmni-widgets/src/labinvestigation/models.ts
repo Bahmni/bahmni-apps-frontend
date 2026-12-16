@@ -21,7 +21,7 @@ export interface FormattedLabInvestigations {
   readonly result?: string | LabTestResult[];
   readonly testType: string; // "Panel" or not
   readonly note?: string;
-  readonly status: string; // FHIR ServiceRequest status, lower-cased (e.g. "active", "revoked")
+  readonly status: string;
   readonly cancellationDetails?: CancellationDetails;
   readonly reportIds?: string[]; // Array of DiagnosticReport IDs if reports exist
   readonly attachments?: Attachment[]; // For panel test attachments

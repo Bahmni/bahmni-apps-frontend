@@ -16,6 +16,7 @@ import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
 } from '../genericServiceRequest/models';
+import { hasCancellationDetails } from '../utils/cancellation';
 import type { CancellationDetails } from '../utils/models';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
@@ -118,7 +119,6 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     if (!isOpen) return null;
 
     if (!hasProcessedReport) {
-      // A cancelled order will not get results, so say so instead of "Results Pending".
       return (
         <div className={styles.testResultsPending}>
           {isCancelled
@@ -142,50 +142,57 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     );
   };
 
-  const renderCancellationTooltip = () => {
-    if (!isCancelled || !cancellationDetails) return null;
+  const renderOrderTooltip = () => {
+    const cancellationData =
+      isCancelled && hasCancellationDetails(cancellationDetails)
+        ? cancellationDetails
+        : undefined;
+    const orderNote = test.note !== cancellationData?.note ? test.note : undefined;
+    if (!orderNote && !cancellationData) return null;
 
     const cancelledOn =
-      cancellationDetails.cancelledOn &&
-      formatDateTime(cancellationDetails.cancelledOn, t).formattedResult;
+      cancellationData?.cancelledOn &&
+      formatDateTime(cancellationData.cancelledOn, t).formattedResult;
     const cancelledOnBy = [
       cancelledOn,
-      cancellationDetails.cancelledBy &&
-        `${t('ORDER_CANCELLED_BY')} ${cancellationDetails.cancelledBy}`,
+      cancellationData?.cancelledBy &&
+        `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
     ]
       .filter(Boolean)
       .join(' ');
-
-    const orderNote =
-      test.note !== cancellationDetails.note ? test.note : undefined;
     const reasonAndNote = [
-      cancellationDetails.reason,
-      cancellationDetails.note,
-    ].filter(Boolean);
-    if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
+      { id: 'reason', text: cancellationData?.reason },
+      { id: 'note', text: cancellationData?.note },
+    ].filter(({ text }) => text);
 
     return (
       <TooltipIcon
         iconName="fa-file-lines"
         content={
           <span
-            className={styles.cancellationDetails}
-            data-testid={`${test.id}-cancellation-details`}
+            className={styles.tooltipContent}
+            data-testid={`${test.id}-note-tooltip-content`}
           >
             {orderNote && (
               <span className={styles.cancellationOrderNote}>{orderNote}</span>
             )}
-            <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-            {reasonAndNote.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {cancelledOnBy && (
-              <span className={styles.cancellationFooter}>{cancelledOnBy}</span>
+            {cancellationData && (
+              <>
+                <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                {reasonAndNote.map(({ id, text }) => (
+                  <span key={id}>{text}</span>
+                ))}
+                {cancelledOnBy && (
+                  <span className={styles.cancellationFooter}>
+                    {cancelledOnBy}
+                  </span>
+                )}
+              </>
             )}
           </span>
         }
-        ariaLabel={t('ORDER_CANCELLATION_NOTE')}
-        testId={`${test.id}-cancellation-tooltip`}
+        ariaLabel={t('ORDER_NOTE')}
+        testId={`${test.id}-note-tooltip`}
       />
     );
   };
@@ -214,14 +221,7 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
               {viewAttachmentText}
             </Link>
           )}
-          {renderCancellationTooltip() ??
-            (test.note && (
-              <TooltipIcon
-                iconName="fa-file-lines"
-                content={test.note}
-                ariaLabel={test.note}
-              />
-            ))}
+          {renderOrderTooltip()}
           {test.priority === LabInvestigationPriority.stat && (
             <Tag type="red" data-testid={`lab-test-priority-${test.priority}`}>
               {t(`LAB_TEST_${test.priority.toUpperCase()}`)}

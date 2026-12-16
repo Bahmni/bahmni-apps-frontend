@@ -38,6 +38,7 @@ import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
+import { hasCancellationDetails } from '../utils/cancellation';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
@@ -421,52 +422,63 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
-  const renderCancellationTooltip = (
+  const renderOrderTooltip = (
     investigation: RadiologyInvestigationViewModel,
   ) => {
-    const cancellation = cancellationDetailsByOrderId.get(investigation.id);
-    if (investigation.status !== 'revoked' || !cancellation) return null;
+    const details = cancellationDetailsByOrderId.get(investigation.id);
+    const cancellationData =
+      investigation.status === 'revoked' && hasCancellationDetails(details)
+        ? details
+        : undefined;
+    const orderNote =
+      investigation.note !== cancellationData?.note
+        ? investigation.note
+        : undefined;
+    if (!orderNote && !cancellationData) return null;
 
     const cancelledOn =
-      cancellation.cancelledOn &&
-      formatDateTime(cancellation.cancelledOn, t).formattedResult;
+      cancellationData?.cancelledOn &&
+      formatDateTime(cancellationData.cancelledOn, t).formattedResult;
     const cancelledOnBy = [
       cancelledOn,
-      cancellation.cancelledBy &&
-        `${t('ORDER_CANCELLED_BY')} ${cancellation.cancelledBy}`,
+      cancellationData?.cancelledBy &&
+        `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
     ]
       .filter(Boolean)
       .join(' ');
-
-    const orderNote =
-      investigation.note !== cancellation.note ? investigation.note : undefined;
-    const reasonAndNote = [cancellation.reason, cancellation.note].filter(
-      Boolean,
-    );
-    if (reasonAndNote.length === 0 && !cancelledOnBy) return null;
+    const reasonAndNote = [
+      { id: 'reason', text: cancellationData?.reason },
+      { id: 'note', text: cancellationData?.note },
+    ].filter(({ text }) => text);
 
     return (
       <TooltipIcon
         iconName="fa-file-lines"
         content={
           <span
-            className={styles.cancellationDetails}
-            data-testid={`${investigation.id}-cancellation-details`}
+            className={styles.tooltipContent}
+            data-testid={`${investigation.id}-note-tooltip-content`}
           >
             {orderNote && (
               <span className={styles.cancellationOrderNote}>{orderNote}</span>
             )}
-            <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-            {reasonAndNote.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {cancelledOnBy && (
-              <span className={styles.cancellationFooter}>{cancelledOnBy}</span>
+            {cancellationData && (
+              <>
+                <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                {reasonAndNote.map(({ id, text }) => (
+                  <span key={id}>{text}</span>
+                ))}
+                {cancelledOnBy && (
+                  <span className={styles.cancellationFooter}>
+                    {cancelledOnBy}
+                  </span>
+                )}
+              </>
             )}
           </span>
         }
-        ariaLabel={t('ORDER_CANCELLATION_NOTE')}
-        testId={`${investigation.id}-cancellation-tooltip`}
+        ariaLabel={t('ORDER_NOTE')}
+        testId={`${investigation.id}-note-tooltip`}
       />
     );
   };
@@ -495,14 +507,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              {renderCancellationTooltip(investigation) ??
-                (investigation.note && (
-                  <TooltipIcon
-                    iconName="fa-file-lines"
-                    content={investigation.note}
-                    ariaLabel={investigation.note}
-                  />
-                ))}
+              {renderOrderTooltip(investigation)}
             </p>
             {investigation.priority === 'stat' && (
               <Tag

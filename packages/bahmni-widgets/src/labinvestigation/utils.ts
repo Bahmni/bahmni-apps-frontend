@@ -26,11 +26,6 @@ export function getLabServiceRequests(
   );
 }
 
-/**
- * Removes the cancellation records from the bundle, keeping the cancelled orders.
- * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
- * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
- */
 export function filterLabInvestigationEntries(
   labInvestigationBundle: Bundle<ServiceRequest>,
 ): ServiceRequest[] {

@@ -2,6 +2,7 @@ import type { ServiceRequest } from 'fhir/r4';
 import {
   getCancellationDetailsByReplacedId,
   extractCancellationDetails,
+  hasCancellationDetails,
 } from '../cancellation';
 
 const record = (overrides: Partial<ServiceRequest> = {}): ServiceRequest => ({
@@ -14,6 +15,25 @@ const record = (overrides: Partial<ServiceRequest> = {}): ServiceRequest => ({
 });
 
 describe('cancellation utilities', () => {
+  describe('hasCancellationDetails', () => {
+    it.each([
+      ['undefined', undefined],
+      ['an empty object', {}],
+      ['an object whose fields are empty', { reason: '', note: undefined }],
+    ])('is false for %s', (_, details) => {
+      expect(hasCancellationDetails(details)).toBe(false);
+    });
+
+    it.each([
+      ['a reason', { reason: 'Duplicate order' }],
+      ['a note', { note: 'patient moved away' }],
+      ['who cancelled', { cancelledBy: 'Sarah Johnson' }],
+      ['when it was cancelled', { cancelledOn: '2026-11-27T12:10:48+00:00' }],
+    ])('is true when the details carry %s', (_, details) => {
+      expect(hasCancellationDetails(details)).toBe(true);
+    });
+  });
+
   describe('extractCancellationDetails', () => {
     it('reads the reason, note, who cancelled and when from the cancellation record', () => {
       const details = extractCancellationDetails(

@@ -13,6 +13,18 @@ const mockStyles: Record<string, string> = {
   unknownStatus: 'unknownStatus',
 };
 
+const viewModel = (
+  overrides: Partial<ServiceRequestViewModel> = {},
+): ServiceRequestViewModel => ({
+  id: 'order-1',
+  testName: 'Chest Examination',
+  priority: 'routine',
+  orderedBy: 'Dr. Smith',
+  orderedDate: '2026-12-01T10:00:00.000Z',
+  status: 'active',
+  ...overrides,
+});
+
 describe('getStatusDotClassName', () => {
   it('returns inProgressStatus for Active status', () => {
     expect(getStatusDotClassName(ServiceRequestStatus.Active, mockStyles)).toBe(
@@ -37,18 +49,6 @@ describe('getStatusDotClassName', () => {
       mockStyles.unknownStatus,
     );
   });
-});
-
-const viewModel = (
-  overrides: Partial<ServiceRequestViewModel> = {},
-): ServiceRequestViewModel => ({
-  id: 'order-1',
-  testName: 'Chest Examination',
-  priority: 'routine',
-  orderedBy: 'Dr. Smith',
-  orderedDate: '2026-12-01T10:00:00.000Z',
-  status: 'active',
-  ...overrides,
 });
 
 describe('filterServiceRequestReplacementEntries', () => {

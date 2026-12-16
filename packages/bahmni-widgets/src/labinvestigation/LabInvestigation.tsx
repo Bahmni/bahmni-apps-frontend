@@ -49,7 +49,7 @@ const fetchLabInvestigations = async (
     encounterUuids,
     numberOfVisits,
   );
-  // The cancellation records are dropped from the list, so read their details first.
+
   const cancellationDetailsByOrderId = getCancellationDetailsByReplacedId(
     getLabServiceRequests(bundle),
   );

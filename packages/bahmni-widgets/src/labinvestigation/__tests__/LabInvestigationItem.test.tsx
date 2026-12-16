@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bundle } from 'fhir/r4';
 
+import type { CancellationDetails } from '../../utils/models';
 import LabInvestigationItem from '../LabInvestigationItem';
 import {
   FormattedLabInvestigations,
@@ -80,6 +81,7 @@ describe('LabInvestigationItem', () => {
           REVOKED_STATUS: 'Cancelled',
           ORDER_CANCELLATION_NOTE: 'Cancellation note:',
           ORDER_CANCELLED_BY: 'by',
+          ORDER_NOTE: 'Order note',
         };
         return translations[key] || key;
       }) as any,
@@ -247,6 +249,15 @@ describe('LabInvestigationItem', () => {
     expect(screen.getByText('Results Pending ....')).toBeInTheDocument();
   });
 
+  const openTooltipLines = async (testId = 'test-123') => {
+    await userEvent.click(
+      within(screen.getByTestId(`${testId}-note-tooltip`)).getByRole('button'),
+    );
+    return Array.from(
+      (await screen.findByTestId(`${testId}-note-tooltip-content`)).children,
+    ).map((line) => line.textContent);
+  };
+
   describe('cancelled order', () => {
     const cancelledTest: FormattedLabInvestigations = {
       ...baseLabTest,
@@ -310,97 +321,112 @@ describe('LabInvestigationItem', () => {
       expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
     });
 
-    it('shows the cancellation details in a tooltip beside the test name', () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={cancelledTest}
-          cancellationDetails={details}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
-
-      const tooltip = screen.getByTestId('test-123-cancellation-tooltip');
-      expect(
-        screen.getByText('Complete Blood Count').parentElement,
-      ).toContainElement(tooltip);
-      const lines = Array.from(
-        screen.getByTestId('test-123-cancellation-details').children,
-      ).map((line) => line.textContent);
-      expect(lines).toEqual([
+    describe('order tooltip', () => {
+      const cancellationBlock = [
         'Cancellation note:',
         'Order got cancelled',
         expect.stringMatching(/by Sarah Johnson$/),
-      ]);
-    });
+      ];
+      const orderNote = 'please prepare patient';
 
-    it('shows the note captured at ordering above the cancellation note', async () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={{ ...cancelledTest, note: 'please prepare patient' }}
-          cancellationDetails={details}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
+      const shownScenarios = [
+        {
+          name: 'the cancellation details of a cancelled order',
+          cancelled: true,
+          details,
+          expected: cancellationBlock,
+        },
+        {
+          name: 'the order note above the cancellation details of a cancelled order',
+          cancelled: true,
+          note: orderNote,
+          details,
+          expected: [orderNote, ...cancellationBlock],
+        },
+        {
+          name: 'the note once when the order note is the cancellation note',
+          cancelled: true,
+          note: 'patient moved away',
+          details: { ...details, note: 'patient moved away' },
+          expected: [
+            'Cancellation note:',
+            'Order got cancelled',
+            'patient moved away',
+            expect.stringMatching(/by Sarah Johnson$/),
+          ],
+        },
+        {
+          name: 'only the order note when the cancellation details are empty',
+          cancelled: true,
+          note: orderNote,
+          details: {},
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note when a cancelled order has no cancellation details',
+          cancelled: true,
+          note: orderNote,
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note for an order that is not cancelled',
+          cancelled: false,
+          note: orderNote,
+          details,
+          expected: [orderNote],
+        },
+      ];
 
-      await userEvent.click(
-        within(screen.getByTestId('test-123-cancellation-tooltip')).getByRole(
-          'button',
-        ),
-      );
+      const hiddenScenarios = [
+        {
+          name: 'no tooltip for a cancelled order without a note or cancellation details',
+          cancelled: true,
+          details: {},
+        },
+        {
+          name: 'no tooltip for an order that is not cancelled and has no note',
+          cancelled: false,
+          details,
+        },
+      ];
 
-      const lines = Array.from(
-        (await screen.findByTestId('test-123-cancellation-details')).children,
-      ).map((line) => line.textContent);
-      expect(lines[0]).toBe('please prepare patient');
-      expect(lines[1]).toBe('Cancellation note:');
-    });
+      const renderScenario = (scenario: {
+        cancelled: boolean;
+        note?: string;
+        details?: CancellationDetails;
+      }) =>
+        renderWithQueryClient(
+          <LabInvestigationItem
+            test={{
+              ...(scenario.cancelled ? cancelledTest : baseLabTest),
+              note: scenario.note,
+            }}
+            cancellationDetails={scenario.details}
+            isOpen={false}
+            hasProcessedReport={false}
+          />,
+        );
 
-    it('falls back to the order note when the cancellation details are empty', () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={{ ...cancelledTest, note: 'Patient fasting required' }}
-          cancellationDetails={{}}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
+      it.each(shownScenarios)('shows $name', async (scenario) => {
+        renderScenario(scenario);
 
-      expect(
-        screen.queryByTestId('test-123-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-      expect(screen.getByText('Patient fasting required')).toBeInTheDocument();
-    });
+        const tooltip = screen.getByTestId('test-123-note-tooltip');
+        expect(
+          screen.getByText('Complete Blood Count').parentElement,
+        ).toContainElement(tooltip);
+        expect(
+          within(tooltip).getByLabelText('Order note'),
+        ).toBeInTheDocument();
+        expect(await openTooltipLines()).toEqual(scenario.expected);
+      });
 
-    it("keeps the order's own note when there are no cancellation details", () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={{ ...cancelledTest, note: 'Patient fasting required' }}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
+      it.each(hiddenScenarios)('shows $name', (scenario) => {
+        renderScenario(scenario);
 
-      expect(
-        screen.queryByTestId('test-123-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-      expect(screen.getByText('Patient fasting required')).toBeInTheDocument();
-    });
-
-    it('does not show the cancellation tooltip for an order that is not cancelled', () => {
-      renderWithQueryClient(
-        <LabInvestigationItem
-          test={baseLabTest}
-          cancellationDetails={details}
-          isOpen={false}
-          hasProcessedReport={false}
-        />,
-      );
-
-      expect(
-        screen.queryByTestId('test-123-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByTestId('test-123-note-tooltip'),
+        ).not.toBeInTheDocument();
+      });
     });
   });
 
