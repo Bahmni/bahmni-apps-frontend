@@ -10,11 +10,28 @@ import {
 } from '@bahmni/design-system';
 import { useTranslation, type SearchExtension } from '@bahmni/services';
 import { getSearchWidget } from '@bahmni/widgets';
-import { Suspense } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import styles from './styles/index.module.scss';
 
 const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
   const { t } = useTranslation();
+  const [counts, setCounts] = useState<Record<string, number | null>>({});
+
+  const countHandlers = useMemo(
+    () =>
+      Object.fromEntries(
+        extensions.map((ext) => [
+          ext.id,
+          (count: number | null) =>
+            setCounts((previous) =>
+              previous[ext.id] === count
+                ? previous
+                : { ...previous, [ext.id]: count },
+            ),
+        ]),
+      ),
+    [extensions],
+  );
 
   if (extensions.length === 0) return null;
 
@@ -45,7 +62,9 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
                 : undefined
             }
           >
-            {t(ext.translationKey!)}
+            {counts[ext.id] == null
+              ? t(ext.translationKey!)
+              : `${t(ext.translationKey!)} (${counts[ext.id]})`}
           </Tab>
         ))}
       </TabList>
@@ -72,7 +91,10 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
                     />
                   }
                 >
-                  <Widget extensionParams={ext.extensionParams} />
+                  <Widget
+                    extensionParams={ext.extensionParams}
+                    onCountChange={countHandlers[ext.id]}
+                  />
                 </Suspense>
               ) : (
                 <p

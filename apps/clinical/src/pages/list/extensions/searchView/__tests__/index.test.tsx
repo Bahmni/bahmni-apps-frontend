@@ -1,9 +1,11 @@
 import {
   clearSearchWidgetRegistry,
   registerSearchWidget,
+  type SearchWidgetProps,
 } from '@bahmni/widgets';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { useEffect } from 'react';
 import Search from '..';
 import {
   mockExtensionWithIcon,
@@ -17,9 +19,25 @@ expect.extend(toHaveNoViolations);
 const MockWidget = () => <div data-testid="mock-widget-test-id" />;
 MockWidget.displayName = 'MockWidget';
 
+let mockReportedCount: (count: number | null) => void = () => undefined;
+const CountingWidget = ({ onCountChange }: SearchWidgetProps) => {
+  useEffect(() => {
+    mockReportedCount = (count) => onCountChange?.(count);
+    onCountChange?.(7);
+  }, [onCountChange]);
+  return <div data-testid="counting-widget-test-id" />;
+};
+
+const countingExtension = {
+  ...mockExtensionWithRegisteredType,
+  id: 'ext-counting',
+  extensionParams: { searchHandler: 'countingWidget' },
+};
+
 describe('Search', () => {
   beforeEach(() => {
     registerSearchWidget({ key: 'testWidget', component: MockWidget });
+    registerSearchWidget({ key: 'countingWidget', component: CountingWidget });
   });
 
   afterEach(() => {
@@ -101,6 +119,46 @@ describe('Search', () => {
         <Search extensions={[mockExtensionWithRegisteredType]} />,
       );
       expect(container.firstChild).toMatchSnapshot();
+    });
+  });
+
+  describe('Patient count beside the tab label', () => {
+    const tabText = (id: string) =>
+      screen.getByRole('tab', { name: `Search Tab ${id}` }).textContent;
+
+    it('shows the count the widget reports in brackets', () => {
+      render(<Search extensions={[countingExtension]} />);
+      expect(tabText('ext-counting')).toBe('ACTIVE_PATIENTS_SEARCH_LABEL (7)');
+    });
+
+    it('updates the count when the widget reports a new one', () => {
+      render(<Search extensions={[countingExtension]} />);
+      act(() => mockReportedCount(2));
+      expect(tabText('ext-counting')).toBe('ACTIVE_PATIENTS_SEARCH_LABEL (2)');
+    });
+
+    it('shows a zero count', () => {
+      render(<Search extensions={[countingExtension]} />);
+      act(() => mockReportedCount(0));
+      expect(tabText('ext-counting')).toBe('ACTIVE_PATIENTS_SEARCH_LABEL (0)');
+    });
+
+    it('drops the count when the widget reports it as unknown', () => {
+      render(<Search extensions={[countingExtension]} />);
+      act(() => mockReportedCount(null));
+      expect(tabText('ext-counting')).toBe('ACTIVE_PATIENTS_SEARCH_LABEL');
+    });
+
+    it('shows no count for a tab whose widget never reports one', () => {
+      render(
+        <Search
+          extensions={[countingExtension, mockExtensionWithRegisteredType]}
+        />,
+      );
+      expect(tabText('ext-counting')).toBe('ACTIVE_PATIENTS_SEARCH_LABEL (7)');
+      expect(tabText(mockExtensionWithRegisteredType.id)).toBe(
+        'ACTIVE_PATIENTS_SEARCH_LABEL',
+      );
     });
   });
 });

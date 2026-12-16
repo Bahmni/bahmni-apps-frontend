@@ -1,0 +1,22 @@
+@use "@carbon/react/scss/spacing" as *;
+
+.fullWidth {
+  max-inline-size: 100% !important;
+}
+
+// Columns size to their content and long values wrap inside their own cell.
+// The shared table forces equal fixed columns; the extra class in these
+// selectors lets this list override that without touching the shared styles.
+.results {
+  margin-block-start: $spacing-08;
+
+  :global(.cds--data-table-container) table {
+    table-layout: auto;
+  }
+
+  :global(.cds--data-table-container) td {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+    align-content: center;
+  }
+}

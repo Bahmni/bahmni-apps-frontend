@@ -105,6 +105,22 @@
   }
 }
 
+.photo,
+.photoPlaceholder {
+  display: block;
+  inline-size: $spacing-09;
+  block-size: $spacing-09;
+  border-radius: $spacing-02;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  background-color: $layer-accent-01;
+}
+
 .searchSummary {
   display: flex;
   flex-direction: column;
