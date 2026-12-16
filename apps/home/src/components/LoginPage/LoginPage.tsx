@@ -18,7 +18,8 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   // The lookups are independent, so they run side by side. None of them
   // can reject: branding and the clock check fall back to "nothing to show",
-  // and a failed session check counts as "not logged in".
+  // a failed session check counts as "not logged in", and a failed locales
+  // lookup leaves the language picker on English only.
   const { data: isAuthenticated, isPending: isSessionPending } =
     useSessionCheck();
   const { data: branding } = useLoginBranding();
