@@ -284,7 +284,6 @@ const MedicationRequestForm: React.FC<{
                 ))}
                 <SelectedItem
                   onClose={() => removeItem(item.id)}
-                  className={styles.selectedItem}
                 >
                   <SelectedMedicationRequestItem
                     entry={item}
