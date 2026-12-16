@@ -569,7 +569,7 @@ function createMedicationRequestStore(key: MedicationRequestStoreKey) {
               : [...item.actions, action];
 
             return { ...item, actions };
-          }
+          },
         ),
       }));
     },

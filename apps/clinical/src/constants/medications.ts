@@ -16,6 +16,8 @@ export const DURATION_UNIT_OPTIONS: DurationUnitOption[] = [
 ];
 
 export const MEDICATION_REQUEST_ACTIONS_EXTENSION_URL =
-  'http://fhir.bahmni.org/ext/medication-request/actions';
+  'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions';
+
+export const FULFILMENT_ACTION_DISPENSE = 'dispense';
 
 export { MEDICATIONS_INPUT_CONTROL_KEY } from '@bahmni/services';

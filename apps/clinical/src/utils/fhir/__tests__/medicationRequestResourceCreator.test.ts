@@ -109,14 +109,23 @@ describe('medicationRequestResourceCreator', () => {
 
     it('adds one extension for one action', () => {
       expect(build(['dispense']).extension).toEqual([
-        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'dispense' },
+        {
+          url: 'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions',
+          valueCode: 'dispense',
+        },
       ]);
     });
 
     it('adds one extension per action for two actions', () => {
       expect(build(['record-administration', 'dispense']).extension).toEqual([
-        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'record-administration' },
-        { url: 'http://fhir.bahmni.org/ext/medication-request/actions', valueCode: 'dispense' },
+        {
+          url: 'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions',
+          valueCode: 'record-administration',
+        },
+        {
+          url: 'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions',
+          valueCode: 'dispense',
+        },
       ]);
     });
   });
