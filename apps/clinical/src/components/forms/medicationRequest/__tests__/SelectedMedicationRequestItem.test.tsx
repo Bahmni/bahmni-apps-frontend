@@ -851,8 +851,7 @@ describe('SelectedMedicationRequestItem', () => {
     });
   });
   describe('Action field', () => {
-    const NOTE =
-      'Note: If none of the actions are selected the order will be prescribe only';
+    const NOTE = 'MEDICATION_ACTION_NOTE';
 
     const renderItem = (
       actions?: string[],
@@ -895,8 +894,8 @@ describe('SelectedMedicationRequestItem', () => {
 
       expect(screen.getByText('Action')).toBeInTheDocument();
       expect(screen.getByText(NOTE)).toBeInTheDocument();
-      const administration = screen.getByLabelText('Record administration');
-      const dispense = screen.getByLabelText('Dispense');
+      const administration = screen.getByLabelText('record-administration');
+      const dispense = screen.getByLabelText('dispense');
       expect(administration).not.toBeChecked();
       expect(dispense).not.toBeChecked();
     });
@@ -917,8 +916,8 @@ describe('SelectedMedicationRequestItem', () => {
         });
       });
 
-      expect(screen.getByLabelText('Dispense')).toBeChecked();
-      expect(screen.getByLabelText('Record administration')).not.toBeChecked();
+      expect(screen.getByLabelText('dispense')).toBeChecked();
+      expect(screen.getByLabelText('record-administration')).not.toBeChecked();
     });
 
     it('toggles the action of this entry in the store', async () => {
@@ -927,7 +926,7 @@ describe('SelectedMedicationRequestItem', () => {
         renderItem(['dispense'], mockSelectedMedication, store);
       });
 
-      await userEvent.click(screen.getByLabelText('Dispense'));
+      await userEvent.click(screen.getByLabelText('dispense'));
 
       expect(store.toggleAction).toHaveBeenCalledWith(
         mockSelectedMedication.id,
