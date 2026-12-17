@@ -1416,6 +1416,83 @@ describe('ConsultationPad', () => {
     });
   });
 
+  describe('direct form mode submit (onDirectModeSubmit)', () => {
+    const editedForm = { uuid: 'form-uuid', name: 'Vitals' };
+
+    const renderDirectFormMode = (onClose = jest.fn()) => {
+      (mockRegistry[0].hasData as jest.Mock).mockReturnValue(true);
+      jest.mocked(useObservationFormsStore).mockReturnValue({
+        ...mockObsFormsState,
+        viewingForm: editedForm,
+      } as any);
+
+      renderComponent({
+        onClose,
+        encounterSessionStartContext: {
+          context: { encounterType: 'Consultation', directFormMode: true },
+          action: { type: 'update', resourceType: 'Observation' },
+        } as any,
+      });
+
+      return onClose;
+    };
+
+    const invokeOnDirectModeSubmit = async () => {
+      const lastCall = mockObservationFormsContainer.mock.calls.at(-1) as any[];
+      const { onDirectModeSubmit } = lastCall[0];
+      expect(onDirectModeSubmit).toEqual(expect.any(Function));
+      await act(async () => {
+        await onDirectModeSubmit();
+      });
+    };
+
+    it('restores the viewing form when the direct mode submit fails', async () => {
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('Server error'));
+      const onClose = renderDirectFormMode();
+
+      await invokeOnDirectModeSubmit();
+
+      expect(submitConsultation).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(mockObsFormsState.setViewingForm).toHaveBeenCalledWith(editedForm);
+    });
+
+    it('closes the pad without restoring the viewing form when the direct mode submit succeeds', async () => {
+      const onClose = renderDirectFormMode();
+
+      await invokeOnDirectModeSubmit();
+
+      expect(submitConsultation).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+      expect(mockObsFormsState.setViewingForm).not.toHaveBeenCalled();
+    });
+
+    it('does not restore the viewing form when an entry handles the submit error and closes the pad', async () => {
+      const onSubmitError = jest.fn((_error, { closePad }) => {
+        closePad();
+        return true;
+      });
+      jest
+        .mocked(getActiveEntries)
+        .mockReturnValue([
+          ...mockRegistry,
+          { ...makeMockEntry('observationForms'), onSubmitError },
+        ] as any);
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('ORDER_CANCELLED'));
+      const onClose = renderDirectFormMode();
+
+      await invokeOnDirectModeSubmit();
+
+      expect(onSubmitError).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+      expect(mockObsFormsState.setViewingForm).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Source encounter handling', () => {
     const encounter = {
       resourceType: 'Encounter' as const,

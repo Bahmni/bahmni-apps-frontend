@@ -411,7 +411,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
 
   useCDSSCheckListener(handleCDSSCheck);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (): Promise<boolean> => {
     const validationResults = activeEntries.map((entry) => ({
       key: entry.key,
       valid: entry.validate(),
@@ -429,7 +429,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
       });
     }
 
-    if (!validationResults.every((r) => r.valid)) return;
+    if (!validationResults.every((r) => r.valid)) return false;
 
     const hasCriticalCDSCards = activeEntries.some(
       (entry) => entry.hasCriticalCDSCards?.() === true,
@@ -442,7 +442,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
         type: 'error',
         timeout: 5000,
       });
-      return;
+      return false;
     }
 
     const notifySaved = (
@@ -491,7 +491,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
 
         activeEntries.forEach((entry) => entry.reset());
         onClose();
-        return;
+        return true;
       }
 
       const result = await submitConsultation({
@@ -551,7 +551,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
           type: 'error',
           timeout: 5000,
         });
-        return;
+        return false;
       } finally {
         notifySaved(
           result.patientUUID,
@@ -569,6 +569,7 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
 
       directSubmitEntries.forEach((entry) => entry.reset());
       onClose();
+      return true;
     } catch (error) {
       const submitError =
         error instanceof Error
@@ -587,9 +588,19 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
         )
         .some(Boolean);
       if (!handled) showError(submitError.message);
+      // A handled error has already closed the pad: nothing to restore.
+      return handled;
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // In direct form mode the form view is closed before submit; restore it if
+  // the submit fails so the pad does not stay on the loading spinner.
+  const handleDirectModeSubmit = async () => {
+    const formToRestore = viewingForm;
+    const submitted = await handleSubmit();
+    if (!submitted && formToRestore) setViewingForm(formToRestore);
   };
 
   const handleCancel = () => {
@@ -668,7 +679,9 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
           onFormObservationsChange={updateFormData}
           existingObservations={getFormData(viewingForm.uuid)?.observations}
           directMode={directFormMode}
-          onDirectModeSubmit={directFormMode ? handleSubmit : undefined}
+          onDirectModeSubmit={
+            directFormMode ? handleDirectModeSubmit : undefined
+          }
           onDirectModeCancel={directFormMode ? handleCancel : undefined}
           encounterSessionStartContext={effectiveContext}
           isActionAreaExpanded={isActionAreaExpanded}
