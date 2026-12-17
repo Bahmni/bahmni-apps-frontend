@@ -1094,12 +1094,12 @@ describe('RadiologyInvestigationTable', () => {
 
     const openTooltipLines = async (orderId: string) => {
       await userEvent.click(
-        within(
-          await screen.findByTestId(`${orderId}-cancellation-tooltip`),
-        ).getByRole('button'),
+        within(await screen.findByTestId(`${orderId}-note-tooltip`)).getByRole(
+          'button',
+        ),
       );
       return Array.from(
-        (await screen.findByTestId(`${orderId}-cancellation-details`)).children,
+        (await screen.findByTestId(`${orderId}-note-tooltip-content`)).children,
       ).map((line) => line.textContent);
     };
 
@@ -1249,7 +1249,7 @@ describe('RadiologyInvestigationTable', () => {
       ]);
     });
 
-    it("should shows no cancellation tooltip but keeps the order's own note when there is no cancellation record", async () => {
+    it("should shows only the order's own note when there is no cancellation record", async () => {
       mockOrders(
         createMockServiceRequest({
           id: 'order-1',
@@ -1259,16 +1259,10 @@ describe('RadiologyInvestigationTable', () => {
       );
       renderWithPrivileges();
 
-      await screen.findByTestId('order-1-status');
-      await waitFor(() =>
-        expect(getCancellationRecord).toHaveBeenCalledWith('order-1'),
-      );
-      expect(
-        screen.queryByTestId('order-1-cancellation-tooltip'),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByTestId('order-1-test-name-test-id').querySelector('svg, i'),
-      ).not.toBeNull();
+      expect(await openTooltipLines('order-1')).toEqual([
+        'please prepare patient',
+      ]);
+      expect(getCancellationRecord).toHaveBeenCalledWith('order-1');
     });
   });
 

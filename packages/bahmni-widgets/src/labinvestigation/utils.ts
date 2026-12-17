@@ -1,10 +1,15 @@
 import {
   FHIR_LAB_ORDER_CONCEPT_TYPE_EXTENSION_URL,
+  filterReplacementEntries,
   formatDateTime,
+  getServiceRequestsFromBundle,
 } from '@bahmni/services';
 import { Bundle, ServiceRequest, DiagnosticReport, Observation } from 'fhir/r4';
-import { extractAttachmentsFromDiagnosticReport } from '../utils/Investigations';
-import type { CancellationDetails } from '../utils/models';
+import {
+  type CancellationDetails,
+  extractAttachmentsFromDiagnosticReport,
+  getCancellationDetailsByReplacedId,
+} from '../utils/Investigations';
 import {
   FormattedLabInvestigations,
   LabInvestigationPriority,
@@ -16,30 +21,21 @@ export enum REFERENCE_RANGE_CODE {
   NORMAL = 'normal',
 }
 
-/**
- * Returns every ServiceRequest in the bundle.
- */
-export function getLabServiceRequests(
+export function getLabInvestigationServiceRequests(
   labInvestigationBundle: Bundle<ServiceRequest>,
-): ServiceRequest[] {
-  return (
-    labInvestigationBundle.entry
-      ?.map((entry) => entry.resource)
-      .filter((resource): resource is ServiceRequest => !!resource) ?? []
-  );
-}
-
-/**
- * Removes the cancellation records from the bundle, keeping the cancelled orders.
- * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
- * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
- */
-export function filterLabInvestigationEntries(
-  labInvestigationBundle: Bundle<ServiceRequest>,
-): ServiceRequest[] {
-  return getLabServiceRequests(labInvestigationBundle).filter(
-    (serviceRequest) => !serviceRequest.replaces?.length,
-  );
+): {
+  orders: ServiceRequest[];
+  cancellationDetailsByOrderId: Map<string, CancellationDetails>;
+} {
+  const serviceRequests = getServiceRequestsFromBundle(labInvestigationBundle);
+  return {
+    orders: filterReplacementEntries(
+      serviceRequests,
+      (serviceRequest) => serviceRequest.replaces,
+    ),
+    cancellationDetailsByOrderId:
+      getCancellationDetailsByReplacedId(serviceRequests),
+  };
 }
 
 /**

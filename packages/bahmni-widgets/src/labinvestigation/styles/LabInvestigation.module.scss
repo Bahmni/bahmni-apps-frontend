@@ -152,3 +152,17 @@
   @include type-style("label-01");
   color: $text-secondary;
 }
+
+.tooltipContent {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+}
+
+.cancellationFooter {
+  margin-block-start: $spacing-04;
+}
+
+.cancellationOrderNote {
+  margin-block-end: $spacing-04;
+}

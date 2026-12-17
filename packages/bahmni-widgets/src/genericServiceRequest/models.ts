@@ -1,5 +1,6 @@
 import type { ServiceRequest } from 'fhir/r4';
-import type { CancellationDetails } from '../utils/models';
+
+import type { CancellationDetails } from '../utils/Investigations';
 
 export enum ServiceRequestStatus {
   Active = 'active',

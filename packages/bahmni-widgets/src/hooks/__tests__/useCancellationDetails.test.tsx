@@ -2,7 +2,7 @@ import { getCancellationRecord } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ServiceRequest } from 'fhir/r4';
-import type { CancellationDetails } from '../../utils/models';
+import type { CancellationDetails } from '../../utils/Investigations';
 import {
   OrderWithCancellationDetails,
   useCancellationDetails,

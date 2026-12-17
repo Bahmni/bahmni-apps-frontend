@@ -347,7 +347,7 @@ describe('LabInvestigation Integration Tests', () => {
 
     const tooltipLines = (orderId: string) =>
       Array.from(
-        screen.getByTestId(`${orderId}-cancellation-details`).children,
+        screen.getByTestId(`${orderId}-note-tooltip-content`).children,
       ).map((line) => line.textContent);
 
     it('keeps the cancelled order, drops its cancellation record and does not let the row expand', async () => {
@@ -374,7 +374,7 @@ describe('LabInvestigation Integration Tests', () => {
 
       renderLabInvestigations();
 
-      await screen.findByTestId('lab-test-1-cancellation-tooltip');
+      await screen.findByTestId('lab-test-1-note-tooltip');
       const lines = tooltipLines('lab-test-1');
       expect(lines).toEqual([
         'ORDER_CANCELLATION_NOTE',
@@ -391,7 +391,7 @@ describe('LabInvestigation Integration Tests', () => {
 
       renderLabInvestigations();
 
-      await screen.findByTestId('lab-test-1-cancellation-tooltip');
+      await screen.findByTestId('lab-test-1-note-tooltip');
       expect(mockGetCancellationRecord).toHaveBeenCalledWith('lab-test-1');
       expect(tooltipLines('lab-test-1')[1]).toBe('Order got cancelled');
     });
@@ -406,7 +406,7 @@ describe('LabInvestigation Integration Tests', () => {
         expect(mockGetCancellationRecord).toHaveBeenCalledWith('lab-test-1'),
       );
       expect(
-        screen.queryByTestId('lab-test-1-cancellation-tooltip'),
+        screen.queryByTestId('lab-test-1-note-tooltip'),
       ).not.toBeInTheDocument();
     });
 

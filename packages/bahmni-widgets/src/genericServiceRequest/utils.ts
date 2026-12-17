@@ -1,7 +1,10 @@
-import { getPriorityByOrder } from '@bahmni/services';
-import type { Bundle, BundleEntry, ServiceRequest } from 'fhir/r4';
+import {
+  getPriorityByOrder,
+  getServiceRequestsFromBundle,
+} from '@bahmni/services';
+import type { Bundle, ServiceRequest } from 'fhir/r4';
 
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
+import { getCancellationDetailsByReplacedId } from '../utils/Investigations';
 import { ServiceRequestStatus, ServiceRequestViewModel } from './models';
 
 export const getStatusDotClassName = (
@@ -55,19 +58,6 @@ export const sortServiceRequestsByPriority = (
 };
 
 /**
- * Removes the cancellation records from the list, keeping the cancelled orders.
- * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
- * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
- * @param requests - Array of formatted service requests
- * @returns Filtered array without the cancellation records
- */
-export const filterServiceRequestReplacementEntries = (
-  requests: ServiceRequestViewModel[],
-): ServiceRequestViewModel[] => {
-  return requests.filter((request) => !request.replaces?.length);
-};
-
-/**
  * Formats FHIR service requests into a more user-friendly format
  * @param bundle - The FHIR bundle to format
  * @returns An array of formatted service request view model objects
@@ -75,10 +65,7 @@ export const filterServiceRequestReplacementEntries = (
 export function mapServiceRequest(
   bundle: Bundle<ServiceRequest>,
 ): ServiceRequestViewModel[] {
-  const orders =
-    bundle.entry?.map(
-      (entry: BundleEntry<ServiceRequest>) => entry.resource as ServiceRequest,
-    ) ?? [];
+  const orders = getServiceRequestsFromBundle(bundle);
   const cancellationDetailsByOrderId =
     getCancellationDetailsByReplacedId(orders);
 

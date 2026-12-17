@@ -23,7 +23,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useCallback, useMemo, useEffect, useState } from 'react';
 
-import { CancellationInfo } from '../cancellationInfo';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -34,9 +33,10 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { Actions, useOrderActions } from '../orderActions';
 import { WidgetProps } from '../registry/model';
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
 import {
   extractDiagnosticReportsFromBundle,
+  getOrderTooltipData,
+  hasCancellationDetails,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
 import AttachmentViewer from './AttachmentViewer';
@@ -48,9 +48,8 @@ import {
 } from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import {
-  filterLabInvestigationEntries,
   formatLabInvestigations,
-  getLabServiceRequests,
+  getLabInvestigationServiceRequests,
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
@@ -68,16 +67,10 @@ const fetchLabInvestigations = async (
     encounterUuids,
     numberOfVisits,
   );
-  // The cancellation records are dropped from the list, so read their details first.
-  const cancellationDetailsByOrderId = getCancellationDetailsByReplacedId(
-    getLabServiceRequests(bundle),
-  );
-  const filteredEntries = filterLabInvestigationEntries(bundle);
-  return formatLabInvestigations(
-    filteredEntries,
-    t,
-    cancellationDetailsByOrderId,
-  );
+
+  const { orders, cancellationDetailsByOrderId } =
+    getLabInvestigationServiceRequests(bundle);
+  return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
 };
 
 const LabInvestigation: React.FC<WidgetProps> = ({
@@ -183,8 +176,6 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     () => labTestsData ?? [],
     [labTestsData],
   );
-  // Details come from the cancellation record in the list; only a cancelled order without one
-  // gets its record fetched.
   const cancellationDetailsByOrderId = useCancellationDetails(labTests);
   const isLoading = isLoadingOrderTypes || isLoadingLabInvestigations;
   const hasError = isOrderTypesError || isLabInvestigationsError;
@@ -237,6 +228,54 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     [t, hasActions],
   );
 
+  const renderOrderTooltip = useCallback(
+    (test: FormattedLabInvestigations) => {
+      const details = cancellationDetailsByOrderId.get(test.id);
+      const cancellationData =
+        test.status === ServiceRequestStatus.Revoked &&
+        hasCancellationDetails(details)
+          ? details
+          : undefined;
+      const tooltipData = getOrderTooltipData(test.note, cancellationData, t);
+      if (!tooltipData) return null;
+      const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
+
+      return (
+        <TooltipIcon
+          iconName="fa-file-lines"
+          content={
+            <span
+              className={styles.tooltipContent}
+              data-testid={`${test.id}-note-tooltip-content`}
+            >
+              {orderNote && (
+                <span className={styles.cancellationOrderNote}>
+                  {orderNote}
+                </span>
+              )}
+              {cancellationData && (
+                <>
+                  <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                  {reasonAndNote.map(({ id, text }) => (
+                    <span key={id}>{text}</span>
+                  ))}
+                  {cancelledOnBy && (
+                    <span className={styles.cancellationFooter}>
+                      {cancelledOnBy}
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          }
+          ariaLabel={t('ORDER_NOTE')}
+          testId={`${test.id}-note-tooltip`}
+        />
+      );
+    },
+    [cancellationDetailsByOrderId, t],
+  );
+
   const renderCell = useCallback(
     (test: FormattedLabInvestigations, cellId: string) => {
       const isCancelled = test.status === ServiceRequestStatus.Revoked;
@@ -244,9 +283,6 @@ const LabInvestigation: React.FC<WidgetProps> = ({
 
       switch (cellId) {
         case 'testName': {
-          const cancellationDetails = isCancelled
-            ? cancellationDetailsByOrderId.get(test.id)
-            : undefined;
           return (
             <div className={styles.labTestInfo}>
               <span>{test.testName}</span>
@@ -255,21 +291,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                   {t(`LAB_TEST_${test.testType.toUpperCase()}`)}
                 </span>
               )}
-              {cancellationDetails ? (
-                <CancellationInfo
-                  orderId={test.id}
-                  details={cancellationDetails}
-                  orderNote={test.note}
-                />
-              ) : (
-                test.note && (
-                  <TooltipIcon
-                    iconName="fa-file-lines"
-                    content={test.note}
-                    ariaLabel={test.note}
-                  />
-                )
-              )}
+              {renderOrderTooltip(test)}
               {test.priority === LabInvestigationPriority.stat && (
                 <Tag
                   type="red"
@@ -329,7 +351,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
+    [t, renderOrderTooltip, permittedActions, categoryName],
   );
 
   if (hasError) {

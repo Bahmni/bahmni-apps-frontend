@@ -13,6 +13,7 @@ import {
   AUDIT_LOG_EVENT_DETAILS,
   AuditEventType,
   dispatchAuditEvent,
+  filterReplacementEntries,
   formatDateTime,
   getCategoryUuidFromOrderTypes,
   getDiagnosticReports,
@@ -26,7 +27,6 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useEffect, useMemo, useState } from 'react';
-import { CancellationInfo } from '../cancellationInfo';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -40,6 +40,8 @@ import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import {
   extractDiagnosticReportsFromBundle,
+  getOrderTooltipData,
+  hasCancellationDetails,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
@@ -48,7 +50,6 @@ import { QualityAssessment } from './QualityAssessment';
 import styles from './styles/RadiologyInvestigationTable.module.scss';
 import {
   createRadiologyInvestigationViewModels,
-  filterRadiologyInvestionsReplacementEntries,
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
   sortRadiologyInvestigationsByPriority,
@@ -206,8 +207,9 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   }, [hasError, errorMessage, addNotification, t]);
 
   const processedInvestigations = useMemo(() => {
-    const filteredInvestigations = filterRadiologyInvestionsReplacementEntries(
+    const filteredInvestigations = filterReplacementEntries(
       data ?? [],
+      (investigation) => investigation.replaces,
     );
 
     const investigationsToGroup = groupLinkedOrders
@@ -236,8 +238,6 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  // Details come from the cancellation record in the list; only a cancelled order without one
-  // gets its record fetched.
   const investigations = useMemo(() => data ?? [], [data]);
   const cancellationDetailsByOrderId = useCancellationDetails(investigations);
 
@@ -410,21 +410,50 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
-  const renderCancellationInfo = (
+  const renderOrderTooltip = (
     investigation: RadiologyInvestigationViewModel,
   ) => {
-    const cancellationDetails = cancellationDetailsByOrderId.get(
-      investigation.id,
+    const details = cancellationDetailsByOrderId.get(investigation.id);
+    const cancellationData =
+      investigation.status === 'revoked' && hasCancellationDetails(details)
+        ? details
+        : undefined;
+    const tooltipData = getOrderTooltipData(
+      investigation.note,
+      cancellationData,
+      t,
     );
-    if (investigation.status !== 'revoked' || !cancellationDetails) {
-      return null;
-    }
+    if (!tooltipData) return null;
+    const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
 
     return (
-      <CancellationInfo
-        orderId={investigation.id}
-        details={cancellationDetails}
-        orderNote={investigation.note}
+      <TooltipIcon
+        iconName="fa-file-lines"
+        content={
+          <span
+            className={styles.tooltipContent}
+            data-testid={`${investigation.id}-note-tooltip-content`}
+          >
+            {orderNote && (
+              <span className={styles.cancellationOrderNote}>{orderNote}</span>
+            )}
+            {cancellationData && (
+              <>
+                <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                {reasonAndNote.map(({ id, text }) => (
+                  <span key={id}>{text}</span>
+                ))}
+                {cancelledOnBy && (
+                  <span className={styles.cancellationFooter}>
+                    {cancelledOnBy}
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+        }
+        ariaLabel={t('ORDER_NOTE')}
+        testId={`${investigation.id}-note-tooltip`}
       />
     );
   };
@@ -453,14 +482,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              {renderCancellationInfo(investigation) ??
-                (investigation.note && (
-                  <TooltipIcon
-                    iconName="fa-file-lines"
-                    content={investigation.note}
-                    ariaLabel={investigation.note}
-                  />
-                ))}
+              {renderOrderTooltip(investigation)}
             </p>
             {investigation.priority === 'stat' && (
               <Tag

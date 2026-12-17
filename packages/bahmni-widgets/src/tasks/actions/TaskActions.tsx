@@ -35,14 +35,14 @@ interface TaskActionsProps {
   task: TaskViewModel;
   taskConfig: TaskConfig[];
   encounterUuids?: string[];
-  readOnly?: boolean;
+  disableTaskActions?: boolean;
 }
 
 const TaskActions: React.FC<TaskActionsProps> = ({
   task,
   taskConfig,
   encounterUuids,
-  readOnly = false,
+  disableTaskActions = false,
 }) => {
   const { userPrivileges } = useUserPrivilege();
   const { t } = useTranslation();
@@ -83,7 +83,7 @@ const TaskActions: React.FC<TaskActionsProps> = ({
   }
 
   const getIsActionDisabled = (action: { type: string }): boolean =>
-    readOnly ||
+    disableTaskActions ||
     (action.type === TaskActionType.EDIT_FORM
       ? task.status !== 'completed'
       : task.status !== READY_TASK_STATUS);

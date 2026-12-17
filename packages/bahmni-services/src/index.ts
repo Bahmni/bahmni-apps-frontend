@@ -137,6 +137,7 @@ export {
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,
+  getServiceRequestsFromBundle,
   refreshQueries,
   parseQueryParams,
   formatUrl,
@@ -286,11 +287,13 @@ export {
 export {
   login,
   isSessionAuthenticated,
+  getSessionLocationState,
   logout,
   validateSessionUser,
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
   type LoginCredentials,
   type LoginSessionResponse,
+  type SessionLocationState,
 } from './authService';
 export { getLoginBranding, type LoginBranding } from './brandingService';
 export {
@@ -415,6 +418,8 @@ export {
   HOME_ROUTE_PATH,
   LOGIN_ROUTE_PATH,
   LOGIN_ROUTE_SEGMENT,
+  LOCATION_ROUTE_PATH,
+  LOCATION_ROUTE_SEGMENT,
   BAHMNI_REPORTS_URL,
   BASE_PATH,
 } from './constants/app';

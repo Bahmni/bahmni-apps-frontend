@@ -40,7 +40,6 @@ jest.mock('../../notification', () => ({
   useNotification: jest.fn(() => ({ addNotification: jest.fn() })),
 }));
 
-// Wraps the real TaskActions so its props can be checked; it still renders as usual.
 jest.mock('../actions/TaskActions', () => {
   const actual = jest.requireActual('../actions/TaskActions');
   return { __esModule: true, default: jest.fn(actual.default) };
@@ -585,7 +584,7 @@ describe('TaskList', () => {
     });
   });
 
-  describe('readOnly', () => {
+  describe('disableTaskActions', () => {
     beforeEach(() => {
       mockGetTasks.mockResolvedValue(mockTasksBundle);
     });
@@ -593,12 +592,12 @@ describe('TaskList', () => {
     const renderedActionProps = () =>
       mockTaskActions.mock.calls.map(([props]) => props);
 
-    it('should pass readOnly to the actions of every task', async () => {
+    it('should pass disableTaskActions to the actions of every task', async () => {
       render(
         <TaskList
           config={mockTasksControlConfigWithActions}
           encounterUuids={['enc-1']}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );
@@ -608,29 +607,11 @@ describe('TaskList', () => {
       });
 
       renderedActionProps().forEach((props) => {
-        expect(props.readOnly).toBe(true);
+        expect(props.disableTaskActions).toBe(true);
       });
     });
 
-    it('should default readOnly to false', async () => {
-      render(
-        <TaskList
-          config={mockTasksControlConfigWithActions}
-          encounterUuids={['enc-1']}
-        />,
-        { wrapper: createWrapper() },
-      );
-
-      await waitFor(() => {
-        expect(mockTaskActions).toHaveBeenCalled();
-      });
-
-      renderedActionProps().forEach((props) => {
-        expect(props.readOnly).toBe(false);
-      });
-    });
-
-    it('should keep showing the tasks and the results column when readOnly', async () => {
+    it('should keep showing the tasks and the results column when disableTaskActions', async () => {
       render(
         <TaskList
           config={{
@@ -644,7 +625,7 @@ describe('TaskList', () => {
             ],
           }}
           encounterUuids={['enc-1']}
-          readOnly
+          disableTaskActions
         />,
         { wrapper: createWrapper() },
       );

@@ -1,10 +1,13 @@
-import { getPriorityByOrder } from '@bahmni/services';
+import {
+  getPriorityByOrder,
+  getServiceRequestsFromBundle,
+} from '@bahmni/services';
 import {
   ServiceRequest,
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
-import { getCancellationDetailsByReplacedId } from '../utils/cancellation';
+import { getCancellationDetailsByReplacedId } from '../utils/Investigations';
 import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
 
 /**
@@ -36,31 +39,6 @@ export const sortRadiologyInvestigationsByPriority = (
   return [...investigations].sort((a, b) => {
     return getRadiologyPriority(a.priority) - getRadiologyPriority(b.priority);
   });
-};
-
-/**
- * Removes the cancellation records from the list, keeping the cancelled orders.
- * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
- * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
- * @param investigations - Array of formatted radiology investigations
- * @returns Filtered array without the cancellation records
- */
-export const filterRadiologyInvestionsReplacementEntries = (
-  investigations: RadiologyInvestigationViewModel[],
-): RadiologyInvestigationViewModel[] => {
-  return investigations.filter(
-    (investigation) => !investigation.replaces?.length,
-  );
-};
-
-const extractServiceRequests = (
-  bundle: Bundle<ServiceRequest | FhirImagingStudy>,
-): ServiceRequest[] => {
-  return (
-    bundle.entry
-      ?.filter((entry) => entry.resource?.resourceType === 'ServiceRequest')
-      .map((entry) => entry.resource as ServiceRequest) ?? []
-  );
 };
 
 const extractImagingStudies = (
@@ -177,7 +155,7 @@ export const groupInvestigationsByPrimaryOrder = (
 export function createRadiologyInvestigationViewModels(
   bundle: Bundle<ServiceRequest | FhirImagingStudy>,
 ): RadiologyInvestigationViewModel[] {
-  const serviceRequests = extractServiceRequests(bundle);
+  const serviceRequests = getServiceRequestsFromBundle(bundle);
   const imagingStudies = extractImagingStudies(bundle);
   const cancellationDetailsByOrderId =
     getCancellationDetailsByReplacedId(serviceRequests);
