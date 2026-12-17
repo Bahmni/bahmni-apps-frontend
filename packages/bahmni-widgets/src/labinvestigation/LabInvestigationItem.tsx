@@ -8,6 +8,15 @@ import {
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
+import {
+  ServiceRequestStatus,
+  STATUS_TRANSLATION_MAP,
+} from '../genericServiceRequest/models';
+import {
+  type CancellationDetails,
+  getOrderTooltipData,
+  hasCancellationDetails,
+} from '../utils/Investigations';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';
@@ -15,17 +24,20 @@ import { mapDiagnosticReportBundleToTestResults } from './utils';
 
 interface LabInvestigationItemProps {
   test: FormattedLabInvestigations;
+  cancellationDetails?: CancellationDetails;
   isOpen: boolean;
   hasProcessedReport: boolean;
 }
 const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
   test,
+  cancellationDetails,
   isOpen,
   hasProcessedReport,
 }) => {
   const { t } = useTranslation();
   const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
 
+  const isCancelled = test.status === ServiceRequestStatus.Revoked;
   const reportIds = test.reportIds ?? [];
   const {
     data: diagnosticReportBundles,
@@ -108,7 +120,9 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     if (!hasProcessedReport) {
       return (
         <div className={styles.testResultsPending}>
-          {t('LAB_TEST_RESULTS_PENDING') + ' ....'}
+          {isCancelled
+            ? t(STATUS_TRANSLATION_MAP[ServiceRequestStatus.Revoked])
+            : t('LAB_TEST_RESULTS_PENDING') + ' ....'}
         </div>
       );
     }
@@ -123,6 +137,47 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
         dataTestId={`lab-test-results-table-${test.testName}`}
         renderCell={renderCell}
         className={styles.labTestResultsTable}
+      />
+    );
+  };
+
+  const renderOrderTooltip = () => {
+    const cancellationData =
+      isCancelled && hasCancellationDetails(cancellationDetails)
+        ? cancellationDetails
+        : undefined;
+    const tooltipData = getOrderTooltipData(test.note, cancellationData, t);
+    if (!tooltipData) return null;
+    const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
+
+    return (
+      <TooltipIcon
+        iconName="fa-file-lines"
+        content={
+          <span
+            className={styles.tooltipContent}
+            data-testid={`${test.id}-note-tooltip-content`}
+          >
+            {orderNote && (
+              <span className={styles.cancellationOrderNote}>{orderNote}</span>
+            )}
+            {cancellationData && (
+              <>
+                <span>{t('ORDER_CANCELLATION_NOTE')}</span>
+                {reasonAndNote.map(({ id, text }) => (
+                  <span key={id}>{text}</span>
+                ))}
+                {cancelledOnBy && (
+                  <span className={styles.cancellationFooter}>
+                    {cancelledOnBy}
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+        }
+        ariaLabel={t('ORDER_NOTE')}
+        testId={`${test.id}-note-tooltip`}
       />
     );
   };
@@ -151,13 +206,7 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
               {viewAttachmentText}
             </Link>
           )}
-          {test.note && (
-            <TooltipIcon
-              iconName="fa-file-lines"
-              content={test.note}
-              ariaLabel={test.note}
-            />
-          )}
+          {renderOrderTooltip()}
           {test.priority === LabInvestigationPriority.stat && (
             <Tag type="red" data-testid={`lab-test-priority-${test.priority}`}>
               {t(`LAB_TEST_${test.priority.toUpperCase()}`)}

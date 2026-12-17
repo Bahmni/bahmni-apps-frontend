@@ -1,14 +1,17 @@
 import {
+  filterReplacementEntries,
   groupByDate,
   getFormattedError,
   getCategoryUuidFromOrderTypes,
   getServiceRequests,
   getTasks,
+  getCancellationRecord,
   useSubscribeConsultationSaved,
   formatDateTime,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
@@ -16,13 +19,11 @@ import {
   mockTasksBundle,
   emptyTasksBundle,
 } from '../../tasks/__tests__/__mocks__/taskListMocks';
+import TaskList from '../../tasks/TaskList';
+import type { CancellationDetails } from '../../utils/Investigations';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
-import {
-  filterServiceRequestReplacementEntries,
-  mapServiceRequest,
-  sortServiceRequestsByPriority,
-} from '../utils';
+import { mapServiceRequest, sortServiceRequestsByPriority } from '../utils';
 import {
   mockServiceRequestBundle,
   mockServiceRequests,
@@ -33,6 +34,7 @@ expect.extend(toHaveNoViolations);
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   groupByDate: jest.fn(),
+  filterReplacementEntries: jest.fn(),
   formatDateTime: jest.fn(() => ({
     formattedResult: '01/12/2023',
     isValid: true,
@@ -41,11 +43,16 @@ jest.mock('@bahmni/services', () => ({
   getCategoryUuidFromOrderTypes: jest.fn(),
   getServiceRequests: jest.fn(),
   getTasks: jest.fn(),
+  getCancellationRecord: jest.fn(),
   useSubscribeConsultationSaved: jest.fn(),
 }));
 
+jest.mock('../../tasks/TaskList', () => {
+  const actual = jest.requireActual('../../tasks/TaskList');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
 jest.mock('../utils', () => ({
-  filterServiceRequestReplacementEntries: jest.fn(),
   getStatusDotClassName: jest.fn().mockReturnValue(''),
   mapServiceRequest: jest.fn(),
   sortServiceRequestsByPriority: jest.fn(),
@@ -74,9 +81,13 @@ const mockGetServiceRequests = getServiceRequests as jest.MockedFunction<
   typeof getServiceRequests
 >;
 const mockGetTasks = getTasks as jest.MockedFunction<typeof getTasks>;
-const mockFilterServiceRequestReplacementEntries =
-  filterServiceRequestReplacementEntries as jest.MockedFunction<
-    typeof filterServiceRequestReplacementEntries
+const mockGetCancellationRecord = getCancellationRecord as jest.MockedFunction<
+  typeof getCancellationRecord
+>;
+const mockTaskList = TaskList as unknown as jest.Mock;
+const mockFilterReplacementEntries =
+  filterReplacementEntries as jest.MockedFunction<
+    typeof filterReplacementEntries
   >;
 const mockMapServiceRequest = mapServiceRequest as jest.MockedFunction<
   typeof mapServiceRequest
@@ -132,9 +143,7 @@ describe('GenericServiceRequestTable', () => {
       message: 'Network error',
       title: '',
     });
-    mockFilterServiceRequestReplacementEntries.mockImplementation(
-      (data) => data,
-    );
+    mockFilterReplacementEntries.mockImplementation((data) => data);
     mockSortServiceRequestsByPriority.mockImplementation((data) => data);
     mockGroupByDate.mockReturnValue([]);
     mockGetCategoryUuidFromOrderTypes.mockResolvedValue('lab-uuid');
@@ -154,6 +163,7 @@ describe('GenericServiceRequestTable', () => {
         }) ?? [],
     );
     mockGetTasks.mockResolvedValue(emptyTasksBundle);
+    mockGetCancellationRecord.mockResolvedValue(undefined);
     mockUseSubscribeConsultationSaved.mockImplementation(() => {});
   });
 
@@ -310,9 +320,7 @@ describe('GenericServiceRequestTable', () => {
 
     it('filters replacement entries before grouping', async () => {
       const filteredRequests = [mockServiceRequests[0], mockServiceRequests[2]];
-      mockFilterServiceRequestReplacementEntries.mockReturnValue(
-        filteredRequests,
-      );
+      mockFilterReplacementEntries.mockReturnValue(filteredRequests);
 
       render(
         <GenericServiceRequestTable config={{ orderType: 'Lab Order' }} />,
@@ -322,8 +330,9 @@ describe('GenericServiceRequestTable', () => {
       );
 
       await waitFor(() => {
-        expect(mockFilterServiceRequestReplacementEntries).toHaveBeenCalledWith(
+        expect(mockFilterReplacementEntries).toHaveBeenCalledWith(
           mockServiceRequests,
+          expect.any(Function),
         );
         expect(mockGroupByDate).toHaveBeenCalledWith(
           filteredRequests,
@@ -604,10 +613,7 @@ describe('GenericServiceRequestTable', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Test Service Request')).toBeInTheDocument();
-        const tooltipIcon = screen.getByLabelText(
-          'This is a test note for the service request',
-        );
-        expect(tooltipIcon).toBeInTheDocument();
+        expect(screen.getByLabelText('ORDER_NOTE')).toBeInTheDocument();
       });
     });
 
@@ -1440,6 +1446,206 @@ describe('GenericServiceRequestTable', () => {
 
       // Verify refetch was NOT triggered
       expect(mockGetServiceRequests).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Cancelled orders', () => {
+    const cancelledOrder: ServiceRequestViewModel = {
+      id: 'order-1',
+      testName: 'Chest Examination',
+      priority: 'routine',
+      orderedBy: 'Dr. Smith',
+      orderedDate: '2023-12-01T10:30:00.000Z',
+      status: 'revoked',
+    };
+    const details = {
+      reason: 'Order got cancelled',
+      cancelledBy: 'Sarah Johnson',
+      cancelledOn: '2023-12-02T09:30:00+00:00',
+    };
+
+    const showOrders = (...orders: ServiceRequestViewModel[]) => {
+      mockMapServiceRequest.mockReturnValue(orders);
+      mockGroupByDate.mockImplementation((items) => [
+        { date: '2023-12-01', items },
+      ]);
+    };
+
+    const renderTable = (config: Record<string, unknown> = {}) =>
+      render(
+        <GenericServiceRequestTable
+          config={{ orderType: 'Lab Order', ...config }}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+    const openTooltip = async (orderId: string) => {
+      await userEvent.click(
+        within(await screen.findByTestId(`${orderId}-note-tooltip`)).getByRole(
+          'button',
+        ),
+      );
+      return Array.from(
+        (await screen.findByTestId(`${orderId}-note-tooltip-content`)).children,
+      ).map((line) => line.textContent);
+    };
+
+    it('shows the cancelled order with the Cancelled status', async () => {
+      showOrders(cancelledOrder);
+
+      renderTable();
+
+      expect(await screen.findByText('Chest Examination')).toBeInTheDocument();
+      expect(screen.getByTestId('order-1-status')).toHaveTextContent(
+        'REVOKED_STATUS',
+      );
+    });
+
+    describe('order tooltip', () => {
+      const cancellationBlock = [
+        'ORDER_CANCELLATION_NOTE',
+        'Order got cancelled',
+        expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+      ];
+      const orderNote = 'please prepare patient';
+
+      const shownScenarios = [
+        {
+          name: 'the cancellation details of a cancelled order',
+          status: 'revoked',
+          details,
+          expected: cancellationBlock,
+        },
+        {
+          name: 'the order note above the cancellation details of a cancelled order',
+          status: 'revoked',
+          note: orderNote,
+          details,
+          expected: [orderNote, ...cancellationBlock],
+        },
+        {
+          name: 'the note once when the order note is the cancellation note',
+          status: 'revoked',
+          note: 'patient moved away',
+          details: { ...details, note: 'patient moved away' },
+          expected: [
+            'ORDER_CANCELLATION_NOTE',
+            'Order got cancelled',
+            'patient moved away',
+            expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+          ],
+        },
+        {
+          name: 'only the order note when the cancellation details are empty',
+          status: 'revoked',
+          note: orderNote,
+          details: {},
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note when a cancelled order has no cancellation record',
+          status: 'revoked',
+          note: orderNote,
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note for an order that is not cancelled',
+          status: 'active',
+          note: orderNote,
+          details,
+          expected: [orderNote],
+        },
+      ];
+
+      const hiddenScenarios = [
+        {
+          name: 'no tooltip for a cancelled order without a note or cancellation details',
+          status: 'revoked',
+          details: {},
+        },
+        {
+          name: 'no tooltip for an order that is not cancelled and has no note',
+          status: 'active',
+          details,
+        },
+      ];
+
+      const showScenario = (scenario: {
+        status: string;
+        note?: string;
+        details?: CancellationDetails;
+      }) =>
+        showOrders({
+          ...cancelledOrder,
+          status: scenario.status,
+          note: scenario.note,
+          cancellationDetails: scenario.details,
+        });
+
+      it.each(shownScenarios)('shows $name', async (scenario) => {
+        showScenario(scenario);
+
+        renderTable();
+
+        expect(await openTooltip('order-1')).toEqual(scenario.expected);
+        expect(
+          screen.getByTestId('order-1-note-tooltip').closest('p')?.textContent,
+        ).toContain('Chest Examination');
+        expect(screen.getByLabelText('ORDER_NOTE')).toBeInTheDocument();
+      });
+
+      it.each(hiddenScenarios)('shows $name', async (scenario) => {
+        showScenario(scenario);
+
+        renderTable();
+
+        expect(
+          await screen.findByText('Chest Examination'),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByTestId('order-1-note-tooltip'),
+        ).not.toBeInTheDocument();
+      });
+
+      it('fetches the cancellation record only for a cancelled order that has no details', async () => {
+        showOrders(
+          cancelledOrder,
+          {
+            ...cancelledOrder,
+            id: 'order-2',
+            cancellationDetails: details,
+          },
+          { ...cancelledOrder, id: 'order-3', status: 'active' },
+        );
+
+        renderTable();
+
+        await waitFor(() =>
+          expect(mockGetCancellationRecord).toHaveBeenCalledWith('order-1'),
+        );
+        expect(mockGetCancellationRecord).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('disables the task actions of a cancelled order and leaves the others editable', async () => {
+      showOrders(
+        { ...cancelledOrder, cancellationDetails: details },
+        { ...cancelledOrder, id: 'order-2', status: 'active' },
+        { ...cancelledOrder, id: 'order-3', status: 'completed' },
+      );
+
+      renderTable({ showTasks: true });
+
+      await waitFor(() => expect(mockTaskList).toHaveBeenCalled());
+      const disableTaskActionsByOrder = new Map(
+        mockTaskList.mock.calls.map(([props]) => [
+          props.orderReference,
+          props.disableTaskActions,
+        ]),
+      );
+      expect(disableTaskActionsByOrder.get('order-1')).toBe(true);
+      expect(disableTaskActionsByOrder.get('order-2')).toBe(false);
+      expect(disableTaskActionsByOrder.get('order-3')).toBe(false);
     });
   });
 
