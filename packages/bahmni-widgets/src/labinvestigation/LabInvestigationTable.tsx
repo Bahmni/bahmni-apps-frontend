@@ -83,7 +83,7 @@ const fetchLabInvestigations = async (
   return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
 };
 
-const LabInvestigation: React.FC<WidgetProps> = ({
+const LabInvestigationTable: React.FC<WidgetProps> = ({
   config,
   encounterUuids,
   episodeOfCareUuids,
@@ -422,4 +422,4 @@ const LabInvestigation: React.FC<WidgetProps> = ({
   );
 };
 
-export default LabInvestigation;
+export default LabInvestigationTable;

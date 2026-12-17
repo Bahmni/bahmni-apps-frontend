@@ -18,7 +18,7 @@ import { Bundle, ServiceRequest, DiagnosticReport } from 'fhir/r4';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
 import { UserPrivilegeContext } from '../../userPrivileges/UserPrivilegeContext';
-import LabInvestigation from '../LabInvestigation';
+import LabInvestigationTable from '../LabInvestigationTable';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -99,7 +99,7 @@ const renderLabInvestigations = (
 ) => {
   return (
     <QueryClientProvider client={createQueryClient()}>
-      <LabInvestigation
+      <LabInvestigationTable
         config={config}
         encounterUuids={encounterUuids}
         episodeOfCareUuids={episodeOfCareUuids}
@@ -209,7 +209,7 @@ const setupDefaultMocks = (
   }));
 };
 
-describe('LabInvestigation', () => {
+describe('LabInvestigationTable', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setupDefaultMocks();

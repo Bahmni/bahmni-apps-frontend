@@ -11,7 +11,7 @@ import { Bundle, ServiceRequest } from 'fhir/r4';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 import { useNotification } from '../../notification';
-import LabInvestigation from '../LabInvestigation';
+import LabInvestigationTable from '../LabInvestigationTable';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -109,7 +109,7 @@ const renderLabInvestigations = (
           path="/patient/:patientUuid"
           element={
             <QueryClientProvider client={queryClient}>
-              <LabInvestigation config={config} />
+              <LabInvestigationTable config={config} />
             </QueryClientProvider>
           }
         />
@@ -138,7 +138,7 @@ const expandButton = (orderId: string) =>
     name: 'Expand current row',
   });
 
-describe('LabInvestigation Integration Tests', () => {
+describe('LabInvestigationTable Integration Tests', () => {
   const mockAddNotification = jest.fn();
 
   beforeEach(() => {
