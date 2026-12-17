@@ -7,9 +7,9 @@ import {
 import { Bundle, ServiceRequest, DiagnosticReport, Observation } from 'fhir/r4';
 import {
   type CancellationDetails,
+  extractAttachmentsFromDiagnosticReport,
   getCancellationDetailsByReplacedId,
-} from '../utils/cancelOrder';
-import { extractAttachmentsFromDiagnosticReport } from '../utils/Investigations';
+} from '../utils/Investigations';
 import {
   FormattedLabInvestigations,
   LabInvestigationPriority,

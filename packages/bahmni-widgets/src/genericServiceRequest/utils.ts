@@ -4,7 +4,7 @@ import {
 } from '@bahmni/services';
 import type { Bundle, ServiceRequest } from 'fhir/r4';
 
-import { getCancellationDetailsByReplacedId } from '../utils/cancelOrder';
+import { getCancellationDetailsByReplacedId } from '../utils/Investigations';
 import { ServiceRequestStatus, ServiceRequestViewModel } from './models';
 
 export const getStatusDotClassName = (

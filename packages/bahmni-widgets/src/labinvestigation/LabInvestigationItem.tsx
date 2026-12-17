@@ -14,9 +14,9 @@ import {
 } from '../genericServiceRequest/models';
 import {
   type CancellationDetails,
+  getOrderTooltipData,
   hasCancellationDetails,
-} from '../utils/cancelOrder';
-import { getOrderTooltipData } from '../utils/orderTooltip';
+} from '../utils/Investigations';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';

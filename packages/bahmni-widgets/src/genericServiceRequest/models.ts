@@ -1,4 +1,4 @@
-import type { CancellationDetails } from '../utils/cancelOrder';
+import type { CancellationDetails } from '../utils/Investigations';
 
 export enum ServiceRequestStatus {
   Active = 'active',

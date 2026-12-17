@@ -5,7 +5,7 @@ import { ServiceRequestStatus } from '../genericServiceRequest/models';
 import {
   type CancellationDetails,
   extractCancellationDetails,
-} from '../utils/cancelOrder';
+} from '../utils/Investigations';
 
 export interface OrderWithCancellationDetails {
   readonly id: string;

@@ -20,7 +20,7 @@ import {
   emptyTasksBundle,
 } from '../../tasks/__tests__/__mocks__/taskListMocks';
 import TaskList from '../../tasks/TaskList';
-import type { CancellationDetails } from '../../utils/cancelOrder';
+import type { CancellationDetails } from '../../utils/Investigations';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
 import { mapServiceRequest, sortServiceRequestsByPriority } from '../utils';

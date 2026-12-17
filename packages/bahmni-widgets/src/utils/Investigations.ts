@@ -1,5 +1,5 @@
-import { PROCESSED_REPORT_STATUSES } from '@bahmni/services';
-import { Bundle, DiagnosticReport } from 'fhir/r4';
+import { PROCESSED_REPORT_STATUSES, formatDateTime } from '@bahmni/services';
+import { Bundle, DiagnosticReport, ServiceRequest } from 'fhir/r4';
 import {
   FormattedLabInvestigations,
   Attachment,
@@ -132,3 +132,84 @@ export function extractAttachmentsFromDiagnosticReport(
 
   return attachments.length > 0 ? attachments : undefined;
 }
+
+export interface CancellationDetails {
+  readonly reason?: string;
+  readonly note?: string;
+  readonly cancelledBy?: string;
+  readonly cancelledOn?: string;
+}
+
+export const hasCancellationDetails = (
+  details?: CancellationDetails,
+): details is CancellationDetails => Object.values(details ?? {}).some(Boolean);
+
+export const extractCancellationDetails = (
+  record?: ServiceRequest,
+): CancellationDetails | undefined => {
+  if (!record) return undefined;
+  const reasonCode = record.reasonCode?.[0];
+  const reason = reasonCode?.text ?? reasonCode?.coding?.[0]?.display;
+  const note = record.note?.[0]?.text;
+  const cancelledBy = record.requester?.display;
+  const cancelledOn = record.authoredOn;
+  if (!reason && !note && !cancelledBy && !cancelledOn) return undefined;
+  return {
+    ...(reason && { reason }),
+    ...(note && { note }),
+    ...(cancelledBy && { cancelledBy }),
+    ...(cancelledOn && { cancelledOn }),
+  };
+};
+
+export const getCancellationDetailsByReplacedId = (
+  serviceRequests: ServiceRequest[],
+): Map<string, CancellationDetails> => {
+  const detailsByReplacedId = new Map<string, CancellationDetails>();
+
+  serviceRequests.forEach((record) => {
+    if (!record.replaces?.length) return;
+
+    const details = extractCancellationDetails(record);
+    if (!details) return;
+
+    record.replaces.forEach((replaced) => {
+      const replacedId = replaced.reference?.split('/').pop();
+      if (replacedId) detailsByReplacedId.set(replacedId, details);
+    });
+  });
+
+  return detailsByReplacedId;
+};
+
+export interface OrderTooltipData {
+  readonly orderNote?: string;
+  readonly cancelledOnBy: string;
+  readonly reasonAndNote: { id: string; text?: string }[];
+}
+
+export const getOrderTooltipData = (
+  note: string | undefined,
+  cancellationData: CancellationDetails | undefined,
+  t: (key: string) => string,
+): OrderTooltipData | null => {
+  const orderNote = note !== cancellationData?.note ? note : undefined;
+  if (!orderNote && !cancellationData) return null;
+
+  const cancelledOn =
+    cancellationData?.cancelledOn &&
+    formatDateTime(cancellationData.cancelledOn, t).formattedResult;
+  const cancelledOnBy = [
+    cancelledOn,
+    cancellationData?.cancelledBy &&
+      `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const reasonAndNote = [
+    { id: 'reason', text: cancellationData?.reason },
+    { id: 'note', text: cancellationData?.note },
+  ].filter(({ text }) => text);
+
+  return { orderNote, cancelledOnBy, reasonAndNote };
+};

@@ -39,12 +39,12 @@ import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
-import { hasCancellationDetails } from '../utils/cancelOrder';
 import {
   extractDiagnosticReportsFromBundle,
+  getOrderTooltipData,
+  hasCancellationDetails,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
-import { getOrderTooltipData } from '../utils/orderTooltip';
 import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
 import {

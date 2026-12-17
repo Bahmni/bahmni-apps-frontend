@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bundle } from 'fhir/r4';
 
-import type { CancellationDetails } from '../../utils/cancelOrder';
+import type { CancellationDetails } from '../../utils/Investigations';
 import LabInvestigationItem from '../LabInvestigationItem';
 import {
   FormattedLabInvestigations,
