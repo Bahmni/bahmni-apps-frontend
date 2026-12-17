@@ -116,7 +116,7 @@ const PrintActionButton: React.FC<PrintActionButtonProps> = ({
   useEffect(() => {
     if (!needsEvaluation || isContextLoading) return;
     let cancelled = false;
-    evaluateConditions(inputs).then((result) => {
+    void evaluateConditions(inputs).then((result) => {
       if (!cancelled) setEvaluation({ ...result, inputs });
     });
     return () => {

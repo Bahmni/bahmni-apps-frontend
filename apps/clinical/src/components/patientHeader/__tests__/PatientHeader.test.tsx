@@ -158,18 +158,6 @@ describe('PatientHeader Component', () => {
     return translations[key] || key;
   });
 
-  describe('Print button', () => {
-    it('renders Print before the New Consultation button', () => {
-      renderComponent();
-      const print = screen.getByTestId('document-print-button-mock');
-      const consultation = screen.getByTestId('consultation-action-button');
-      expect(
-        print.compareDocumentPosition(consultation) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
-  });
-
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset shared store so each test starts from a clean slate
@@ -189,6 +177,18 @@ describe('PatientHeader Component', () => {
       isLoading: false,
       error: null,
       refetch: jest.fn(),
+    });
+  });
+
+  describe('Print button', () => {
+    it('renders Print before the New Consultation button', () => {
+      renderComponent();
+      const print = screen.getByTestId('document-print-button-mock');
+      const consultation = screen.getByTestId('consultation-action-button');
+      expect(
+        print.compareDocumentPosition(consultation) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
   });
 
