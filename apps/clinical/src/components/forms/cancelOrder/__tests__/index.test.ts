@@ -140,6 +140,34 @@ describe('cancelOrder input control', () => {
     expect(control!.handledResourceTypes).toEqual(['ServiceRequest']);
     expect(control!.handledActionTypes).toEqual(['delete']);
   });
+
+  it('onSubmitSuccess dispatches a CANCEL_ORDER audit event naming the cancelled order', () => {
+    jest.clearAllMocks();
+    useCancelOrderStore.getState().setOrderToCancel({
+      resourceType: 'ServiceRequest',
+      id: 'order-1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p-1' },
+      code: { text: 'Physical Examination' },
+    });
+
+    getCancelOrderControl()!.onSubmitSuccess!({
+      patientUUID: 'patient-1',
+      encounterTypeName: 'Consultation',
+      updatedConcepts: new Map(),
+    });
+
+    expect(mockDispatchAuditEvent).toHaveBeenCalledWith({
+      eventType: 'CANCEL_ORDER',
+      patientUuid: 'patient-1',
+      messageParams: {
+        orderUuid: 'order-1',
+        orderName: 'Physical Examination',
+      },
+    });
+    useCancelOrderStore.getState().reset();
+  });
 });
 
 describe('cancelVaccination input control', () => {

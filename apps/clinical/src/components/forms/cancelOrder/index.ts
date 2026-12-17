@@ -20,6 +20,21 @@ const dispatchStopMedicationAuditEvent = (result: SubmissionResult) => {
   });
 };
 
+const dispatchCancelOrderAuditEvent = (result: SubmissionResult) => {
+  const { orderToCancel } = useCancelOrderStore.getState();
+  dispatchAuditEvent({
+    eventType: AUDIT_LOG_EVENT_DETAILS.CANCEL_ORDER.eventType as AuditEventType,
+    patientUuid: result.patientUUID,
+    messageParams: {
+      orderUuid: orderToCancel?.id,
+      orderName:
+        orderToCancel?.resourceType === 'ServiceRequest'
+          ? orderToCancel.code?.text
+          : undefined,
+    },
+  });
+};
+
 registerInputControl({
   key: 'stopMedications',
   handledActionTypes: ['delete'],
@@ -56,4 +71,5 @@ registerInputControl({
   hasData: () => useCancelOrderStore.getState().hasData(),
   subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   createBundleEntries: createCancelOrderEntry,
+  onSubmitSuccess: dispatchCancelOrderAuditEvent,
 });

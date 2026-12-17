@@ -1,17 +1,22 @@
 import {
   getCategoryUuidFromOrderTypes,
   getPatientRadiologyInvestigationBundleWithImagingStudy,
+  getCancellationRecord,
   getDiagnosticReports,
   dispatchAuditEvent,
+  dispatchConsultationStart,
   useSubscribeConsultationSaved,
   useTranslation,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
+  type UserPrivilege,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Bundle, ServiceRequest } from 'fhir/r4';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { useNotification } from '../../notification';
+import { UserPrivilegeContext } from '../../userPrivileges/UserPrivilegeContext';
 import {
   mockCategoryUuid,
   createMockServiceRequest,
@@ -28,7 +33,9 @@ jest.mock('@bahmni/services', () => ({
   getCategoryUuidFromOrderTypes: jest.fn(),
   getPatientRadiologyInvestigationBundleWithImagingStudy: jest.fn(),
   getDiagnosticReports: jest.fn(),
+  getCancellationRecord: jest.fn(),
   dispatchAuditEvent: jest.fn(),
+  dispatchConsultationStart: jest.fn(),
   useSubscribeConsultationSaved: jest.fn(),
 }));
 
@@ -1027,6 +1034,241 @@ describe('RadiologyInvestigationTable', () => {
       expect(
         mockGetPatientRadiologyInvestigationBundleWithImagingStudy,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cancel flow', () => {
+    const CANCEL_PRIVILEGE = [
+      { name: 'app:clinical:cancelOrder' },
+    ] as UserPrivilege[];
+    const CANCEL_ACTION = {
+      label: 'CANCEL_ACTION_LABEL',
+      type: 'cancel',
+      encounterType: 'Consultation',
+      requiredPrivilege: ['app:clinical:cancelOrder'],
+    };
+    const DEFAULT_CONFIG = {
+      orderType: 'Radiology order',
+      groupLinkedOrders: true,
+      actions: [CANCEL_ACTION],
+    };
+    const cancellationRecord = createMockServiceRequest({
+      id: 'cancel-record',
+      status: 'completed',
+      replaces: [{ reference: 'ServiceRequest/order-1' }],
+      reasonCode: [{ text: 'Duplicate order' }],
+      note: [{ text: 'ordered twice' }],
+      requester: { display: 'Sarah Johnson' },
+      authoredOn: '2026-11-27T12:10:48+00:00',
+    });
+
+    const mockOrders = (...orders: ServiceRequest[]) => {
+      const bundle: Bundle = {
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: orders.map((resource) => ({ resource })),
+      };
+      mockGetPatientRadiologyInvestigationBundleWithImagingStudy.mockResolvedValue(
+        bundle,
+      );
+    };
+
+    const renderWithPrivileges = (
+      privileges: UserPrivilege[] = CANCEL_PRIVILEGE,
+      config: Record<string, unknown> = DEFAULT_CONFIG,
+    ) =>
+      render(
+        <UserPrivilegeContext.Provider
+          value={{
+            userPrivileges: privileges,
+            setUserPrivileges: jest.fn(),
+            isLoading: false,
+            setIsLoading: jest.fn(),
+            error: null,
+            setError: jest.fn(),
+          }}
+        >
+          {renderRadiologyInvestigationTable(config)}
+        </UserPrivilegeContext.Provider>,
+      );
+
+    const openTooltipLines = async (orderId: string) => {
+      await userEvent.click(
+        within(
+          await screen.findByTestId(`${orderId}-cancellation-tooltip`),
+        ).getByRole('button'),
+      );
+      return Array.from(
+        (await screen.findByTestId(`${orderId}-cancellation-details`)).children,
+      ).map((line) => line.textContent);
+    };
+
+    beforeEach(() => {
+      (getCancellationRecord as jest.Mock).mockResolvedValue(undefined);
+    });
+
+    it('should opens the cancel panel for the order using the configured label and encounter type', async () => {
+      mockOrders(createMockServiceRequest({ id: 'order-1' }));
+      renderWithPrivileges(CANCEL_PRIVILEGE, {
+        ...DEFAULT_CONFIG,
+        actions: [
+          {
+            ...CANCEL_ACTION,
+            label: 'CUSTOM_CANCEL_LABEL',
+            encounterType: 'Radiology Cancel',
+          },
+        ],
+      });
+
+      await userEvent.click(await screen.findByTestId('order-1-actions-menu'));
+      expect(screen.getByText('CUSTOM_CANCEL_LABEL')).toBeInTheDocument();
+      await userEvent.click(screen.getByTestId('order-1-action-cancel'));
+
+      expect(dispatchConsultationStart).toHaveBeenCalledWith({
+        context: { encounterType: 'Radiology Cancel' },
+        action: {
+          type: 'delete',
+          resources: [
+            expect.objectContaining({
+              resourceType: 'ServiceRequest',
+              id: 'order-1',
+              code: { text: 'Chest X-Ray' },
+            }),
+          ],
+        },
+      });
+    });
+
+    it.each([
+      [
+        'the user lacks the cancel privilege',
+        [{ name: 'something:else' }] as UserPrivilege[],
+        DEFAULT_CONFIG,
+      ],
+      [
+        'no cancel action is configured',
+        CANCEL_PRIVILEGE,
+        { orderType: 'Radiology order', groupLinkedOrders: true },
+      ],
+    ])(
+      'should hide the Actions column when %s',
+      async (_, privileges, config) => {
+        mockOrders(createMockServiceRequest({ id: 'order-1' }));
+        renderWithPrivileges(privileges, config);
+
+        await screen.findByText('Chest X-Ray');
+        expect(screen.queryByText('ACTIONS')).not.toBeInTheDocument();
+      },
+    );
+
+    it.each(['completed', 'revoked'] as const)(
+      'should offer no Cancel for a %s order',
+      async (status) => {
+        mockOrders(createMockServiceRequest({ id: 'order-1', status }));
+        renderWithPrivileges();
+
+        await screen.findByText('ACTIONS');
+        expect(
+          screen.queryByTestId('order-1-actions-menu'),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('should offer Cancel only on the parent of a linked retake or additional order', async () => {
+      mockOrders(
+        createMockServiceRequest({ id: 'parent-1' }),
+        createMockServiceRequest({
+          id: 'retake-1',
+          basedOn: [{ reference: 'ServiceRequest/parent-1' }],
+        }),
+      );
+      renderWithPrivileges();
+
+      expect(
+        await screen.findByTestId('parent-1-actions-menu'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('retake-1-actions-menu'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('should still offers Cancel for a CSP (billing exempt) order', async () => {
+      mockOrders(
+        createMockServiceRequest({
+          id: 'csp-1',
+          extension: [
+            {
+              url: 'http://fhir.bahmni.org/ext/service-request/isbillingexempt',
+              valueBoolean: true,
+            },
+          ],
+        }),
+      );
+      renderWithPrivileges();
+
+      expect(
+        await screen.findByTestId('csp-1-actions-menu'),
+      ).toBeInTheDocument();
+    });
+
+    it('should shows the reason, note and who cancelled from the record in the list without fetching it', async () => {
+      mockOrders(
+        createMockServiceRequest({ id: 'order-1', status: 'revoked' }),
+        cancellationRecord,
+      );
+      renderWithPrivileges();
+
+      expect(await openTooltipLines('order-1')).toEqual([
+        'ORDER_CANCELLATION_NOTE',
+        'Duplicate order',
+        'ordered twice',
+        expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+      ]);
+      expect(getCancellationRecord).not.toHaveBeenCalled();
+    });
+
+    it('should shows the note captured at ordering before the cancellation note', async () => {
+      mockOrders(
+        createMockServiceRequest({
+          id: 'order-1',
+          status: 'revoked',
+          note: [{ text: 'please prepare patient' }],
+        }),
+      );
+      (getCancellationRecord as jest.Mock).mockResolvedValue(
+        cancellationRecord,
+      );
+      renderWithPrivileges();
+
+      expect(await openTooltipLines('order-1')).toEqual([
+        'please prepare patient',
+        'ORDER_CANCELLATION_NOTE',
+        'Duplicate order',
+        'ordered twice',
+        expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+      ]);
+    });
+
+    it("should shows no cancellation tooltip but keeps the order's own note when there is no cancellation record", async () => {
+      mockOrders(
+        createMockServiceRequest({
+          id: 'order-1',
+          status: 'revoked',
+          note: [{ text: 'please prepare patient' }],
+        }),
+      );
+      renderWithPrivileges();
+
+      await screen.findByTestId('order-1-status');
+      await waitFor(() =>
+        expect(getCancellationRecord).toHaveBeenCalledWith('order-1'),
+      );
+      expect(
+        screen.queryByTestId('order-1-cancellation-tooltip'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByTestId('order-1-test-name-test-id').querySelector('svg, i'),
+      ).not.toBeNull();
     });
   });
 

@@ -673,6 +673,7 @@
   "START_VISIT_REQUEST_TO_BE_STARTED": "There is no active visit for this location. Please request the visit to be started.",
   "STOP_ACTION_LABEL": "Stop",
   "CANCEL_EOC_MESSAGE": "Cancelled an episode of care for patient",
+  "CANCEL_ORDER_MESSAGE": "Cancelled an order for patient",
   "REOPEN_EOC_MESSAGE": "Reopened an episode of care for patient",
   "CANCEL_VACCINATION_ADD_NOTE": "Add Note",
   "CANCEL_VACCINATION_DATE_LABEL": "Cancel date",

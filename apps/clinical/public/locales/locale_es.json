@@ -93,6 +93,7 @@
   "CLINICAL_LABEL": "Clínico",
   "CLOSE_BUTTON": "Cerrar",
   "CANCEL_EOC_MESSAGE": "Canceló un episodio de atención del paciente",
+  "CANCEL_ORDER_MESSAGE": "Canceló una orden del paciente",
   "REOPEN_EOC_MESSAGE": "Reabrió un episodio de atención del paciente",
   "CANCEL_VACCINATION_ADD_NOTE": "Agregar nota",
   "CANCEL_VACCINATION_DATE_LABEL": "Fecha de cancelación",
