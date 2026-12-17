@@ -243,7 +243,7 @@ describe('Axios Client', () => {
         await expect(() =>
           responseInterceptor.rejected(mockError),
         ).rejects.toBe(mockError);
-        expect(globalThis.location.href).toBe('/bahmni/home/index.html#/login');
+        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
       });
 
       it('should not redirect a 401 when the request opts out with skipAuthRedirect', async () => {
@@ -305,7 +305,7 @@ describe('Axios Client', () => {
         await expect(responseInterceptor.rejected(mockError)).rejects.toBe(
           mockError,
         );
-        expect(globalThis.location.href).toBe('/bahmni/home/index.html#/login');
+        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
       });
 
       it('should parse blob error response body and pass parsed data to getFormattedError', async () => {
