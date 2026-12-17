@@ -72,20 +72,27 @@ jest.mock('../../../../hooks/usePersonAttributeFields', () => ({
 // Mock useRegistrationConfig hook
 const mockUseRegistrationConfig = jest.fn(() => ({
   registrationConfig: {
-    patientInformation: {
-      contactInformation: {
-        translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-        attributes: [
-          {
-            field: 'phoneNumber',
-            translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-          },
-          {
-            field: 'alternatePhoneNumber',
-            translationKey: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
-          },
-        ],
-      },
+    registrationForm: {
+      sections: [],
+      blocks: [
+        {
+          type: 'contactInfo',
+          section: 'contact',
+          label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+          attributes: [
+            {
+              name: 'phoneNumber',
+              label: 'CREATE_PATIENT_PHONE_NUMBER',
+              shown: true,
+            },
+            {
+              name: 'alternatePhoneNumber',
+              label: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
+              shown: true,
+            },
+          ],
+        },
+      ],
     },
     fieldValidation: {
       phoneNumber: {
@@ -127,11 +134,16 @@ describe('ContactInfo', () => {
     it('should not render when no config attributes', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [],
+              },
+            ],
           },
         },
       } as any);
@@ -143,20 +155,27 @@ describe('ContactInfo', () => {
     it('should only render fields that exist in both API and config', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                },
-                {
-                  field: 'nonExistentField', // This doesn't exist in API
-                  translationKey: 'SOME_FIELD',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    shown: true,
+                  },
+                  {
+                    name: 'nonExistentField',
+                    label: 'SOME_FIELD',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -200,24 +219,28 @@ describe('ContactInfo', () => {
 
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'email',
-                  translationKey: 'CREATE_PATIENT_EMAIL',
-                },
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                },
-                {
-                  field: 'alternatePhoneNumber',
-                  translationKey: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    shown: true,
+                  },
+                  {
+                    name: 'alternatePhoneNumber',
+                    label: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -293,17 +316,23 @@ describe('ContactInfo', () => {
     it('should fail validation when required field is empty', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                  required: true,
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    required: true,
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -317,17 +346,23 @@ describe('ContactInfo', () => {
     it('should pass validation when required field is filled', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                  required: true,
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    required: true,
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             phoneNumber: {
@@ -351,22 +386,29 @@ describe('ContactInfo', () => {
     it('should render asterisk for required fields', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                  required: true,
-                },
-                {
-                  field: 'alternatePhoneNumber',
-                  translationKey: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
-                  required: false,
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    required: true,
+                    shown: true,
+                  },
+                  {
+                    name: 'alternatePhoneNumber',
+                    label: 'CREATE_PATIENT_ALT_PHONE_NUMBER',
+                    required: false,
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -382,16 +424,22 @@ describe('ContactInfo', () => {
     it('should not render asterisk for optional fields', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'phoneNumber',
-                  translationKey: 'CREATE_PATIENT_PHONE_NUMBER',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'phoneNumber',
+                    label: 'CREATE_PATIENT_PHONE_NUMBER',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -457,16 +505,22 @@ describe('ContactInfo', () => {
 
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            contactInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
-              attributes: [
-                {
-                  field: 'customField',
-                  translationKey: 'CUSTOM_FIELD_LABEL',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'contactInfo',
+                section: 'contact',
+                label: 'CREATE_PATIENT_SECTION_CONTACT_INFO',
+                attributes: [
+                  {
+                    name: 'customField',
+                    label: 'CUSTOM_FIELD_LABEL',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);

@@ -1,7 +1,11 @@
 import { useTranslation } from '@bahmni/services';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { RegistrationFormSection } from '../../../providers/registrationConfig/models';
+import {
+  RegistrationBlockType,
+  RegistrationFormBlock,
+  RegistrationFormSection,
+} from '../../../providers/registrationConfig/models';
 import { FormControlRefs, FormControlData, FormControlGuards } from '../models';
 import PatientRegisterSection from '../PatientRegisterSection';
 
@@ -110,13 +114,22 @@ describe('PatientRegisterSection', () => {
   describe('conditional rendering', () => {
     it('should render null when all controls have unknown types', () => {
       const section: RegistrationFormSection = {
-        name: 'empty-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'unknownType' }],
+        id: 'empty-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'unknownType' as RegistrationBlockType,
+          section: 'empty-section',
+        },
+      ];
 
       const { container } = render(
-        <PatientRegisterSection {...defaultProps} section={section} />,
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
       );
 
       expect(container.firstChild).toBeNull();
@@ -124,12 +137,20 @@ describe('PatientRegisterSection', () => {
 
     it('should render section header tile when section has translationKey', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'basic-info',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        { type: 'profile' as RegistrationBlockType, section: 'basic-info' },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       const headerTile = screen.getByTestId('section-header-tile');
       expect(headerTile).toBeInTheDocument();
@@ -138,38 +159,65 @@ describe('PatientRegisterSection', () => {
 
     it('should not render section header tile when section has no translationKey', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        controls: [{ type: 'profile' }],
+        id: 'basic-info',
+        label: '',
       };
+      const blocks: RegistrationFormBlock[] = [
+        { type: 'profile' as RegistrationBlockType, section: 'basic-info' },
+      ];
 
       const { queryByTestId } = render(
-        <PatientRegisterSection {...defaultProps} section={section} />,
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
       );
 
       expect(queryByTestId('section-header-tile')).not.toBeInTheDocument();
     });
 
-    it('should render control title when control has titleTranslationKey', () => {
+    it('should render control title when block has a label', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        controls: [{ type: 'profile', titleTranslationKey: 'CONTROL_TITLE' }],
+        id: 'basic-info',
+        label: '',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'basic-info',
+          label: 'CONTROL_TITLE',
+        },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       const controlTitle = screen.getByTestId('control-title-profile');
       expect(controlTitle).toBeInTheDocument();
       expect(controlTitle).toHaveTextContent('CONTROL_TITLE');
     });
 
-    it('should not render control title when control has no titleTranslationKey', () => {
+    it('should not render control title when block has no label', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        controls: [{ type: 'profile' }],
+        id: 'basic-info',
+        label: '',
       };
+      const blocks: RegistrationFormBlock[] = [
+        { type: 'profile' as RegistrationBlockType, section: 'basic-info' },
+      ];
 
       const { queryByTestId } = render(
-        <PatientRegisterSection {...defaultProps} section={section} />,
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
       );
 
       expect(queryByTestId('control-title-profile')).not.toBeInTheDocument();
@@ -179,15 +227,29 @@ describe('PatientRegisterSection', () => {
   describe('multiple controls', () => {
     it('should render multiple controls in a single section', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        translationKey: 'BASIC_INFO',
-        controls: [
-          { type: 'profile', titleTranslationKey: 'PROFILE_TITLE' },
-          { type: 'address', titleTranslationKey: 'ADDRESS_TITLE' },
-        ],
+        id: 'basic-info',
+        label: 'BASIC_INFO',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'basic-info',
+          label: 'PROFILE_TITLE',
+        },
+        {
+          type: 'address' as RegistrationBlockType,
+          section: 'basic-info',
+          label: 'ADDRESS_TITLE',
+        },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       expect(screen.getByTestId('profile-component')).toBeInTheDocument();
       expect(screen.getByTestId('address-component')).toBeInTheDocument();
@@ -199,16 +261,25 @@ describe('PatientRegisterSection', () => {
   describe('unknown types handling', () => {
     it('should skip unrecognized control types while rendering valid ones', () => {
       const section: RegistrationFormSection = {
-        name: 'mixed-section',
-        translationKey: 'MIXED_SECTION',
-        controls: [
-          { type: 'profile' },
-          { type: 'unknownType' },
-          { type: 'address' },
-        ],
+        id: 'mixed-section',
+        label: 'MIXED_SECTION',
       };
+      const blocks: RegistrationFormBlock[] = [
+        { type: 'profile' as RegistrationBlockType, section: 'mixed-section' },
+        {
+          type: 'unknownType' as RegistrationBlockType,
+          section: 'mixed-section',
+        },
+        { type: 'address' as RegistrationBlockType, section: 'mixed-section' },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       // Should render valid controls
       expect(screen.getByTestId('profile-component')).toBeInTheDocument();
@@ -222,23 +293,44 @@ describe('PatientRegisterSection', () => {
   describe('translation calls', () => {
     it('should call t() for section translationKey', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'basic-info',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        { type: 'profile' as RegistrationBlockType, section: 'basic-info' },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       expect(mockTranslate).toHaveBeenCalledWith('SECTION_TITLE');
     });
 
-    it('should call t() for control titleTranslationKey', () => {
+    it('should call t() for block label', () => {
       const section: RegistrationFormSection = {
-        name: 'basic-info',
-        controls: [{ type: 'profile', titleTranslationKey: 'CONTROL_TITLE' }],
+        id: 'basic-info',
+        label: '',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'basic-info',
+          label: 'CONTROL_TITLE',
+        },
+      ];
 
-      render(<PatientRegisterSection {...defaultProps} section={section} />);
+      render(
+        <PatientRegisterSection
+          {...defaultProps}
+          section={section}
+          blocks={blocks}
+        />,
+      );
 
       expect(mockTranslate).toHaveBeenCalledWith('CONTROL_TITLE');
     });
@@ -247,15 +339,21 @@ describe('PatientRegisterSection', () => {
   describe('collapsible behavior', () => {
     it('should render Accordion when isCollapsible=true', () => {
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
         />,
@@ -269,15 +367,21 @@ describe('PatientRegisterSection', () => {
 
     it('should NOT render Accordion when isCollapsible=false', () => {
       const section: RegistrationFormSection = {
-        name: 'non-collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'non-collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'non-collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible={false}
           isExpanded
         />,
@@ -289,15 +393,21 @@ describe('PatientRegisterSection', () => {
 
     it('should render content when isCollapsible=false (always expanded)', () => {
       const section: RegistrationFormSection = {
-        name: 'non-collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'non-collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'non-collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible={false}
           isExpanded
         />,
@@ -309,15 +419,21 @@ describe('PatientRegisterSection', () => {
 
     it('should render content when isCollapsible=true and isExpanded=true', () => {
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
         />,
@@ -329,15 +445,21 @@ describe('PatientRegisterSection', () => {
 
     it('should NOT render content when isCollapsible=true and isExpanded=false', () => {
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded={false}
         />,
@@ -349,15 +471,21 @@ describe('PatientRegisterSection', () => {
     it('should call onToggle when clicking accordion heading', () => {
       const onToggle = jest.fn();
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
           onToggle={onToggle}
@@ -371,15 +499,21 @@ describe('PatientRegisterSection', () => {
     it('should NOT call onToggle when clicking non-collapsible section header', () => {
       const onToggle = jest.fn();
       const section: RegistrationFormSection = {
-        name: 'non-collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'non-collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'non-collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible={false}
           isExpanded
           onToggle={onToggle}
@@ -393,15 +527,21 @@ describe('PatientRegisterSection', () => {
 
     it('should have aria-expanded=true when isExpanded=true', () => {
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
         />,
@@ -415,15 +555,21 @@ describe('PatientRegisterSection', () => {
 
     it('should have aria-expanded=false when isExpanded=false', () => {
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded={false}
         />,
@@ -440,15 +586,21 @@ describe('PatientRegisterSection', () => {
     it('should call onToggle when pressing Enter on accordion heading', () => {
       const onToggle = jest.fn();
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
           onToggle={onToggle}
@@ -464,15 +616,21 @@ describe('PatientRegisterSection', () => {
     it('should call onToggle when clicking accordion heading via keyboard', () => {
       const onToggle = jest.fn();
       const section: RegistrationFormSection = {
-        name: 'collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
           onToggle={onToggle}
@@ -486,15 +644,21 @@ describe('PatientRegisterSection', () => {
     it('should NOT call onToggle when clicking non-collapsible header with keyboard', () => {
       const onToggle = jest.fn();
       const section: RegistrationFormSection = {
-        name: 'non-collapsible-section',
-        translationKey: 'SECTION_TITLE',
-        controls: [{ type: 'profile' }],
+        id: 'non-collapsible-section',
+        label: 'SECTION_TITLE',
       };
+      const blocks: RegistrationFormBlock[] = [
+        {
+          type: 'profile' as RegistrationBlockType,
+          section: 'non-collapsible-section',
+        },
+      ];
 
       render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible={false}
           isExpanded
           onToggle={onToggle}
@@ -509,16 +673,19 @@ describe('PatientRegisterSection', () => {
 
   describe('snapshots', () => {
     const section: RegistrationFormSection = {
-      name: 'test-section',
-      translationKey: 'SECTION_TITLE',
-      controls: [{ type: 'address' }],
+      id: 'test-section',
+      label: 'SECTION_TITLE',
     };
+    const blocks: RegistrationFormBlock[] = [
+      { type: 'address' as RegistrationBlockType, section: 'test-section' },
+    ];
 
     it('should match snapshot for collapsible section when expanded', () => {
       const { container } = render(
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded
         />,
@@ -531,6 +698,7 @@ describe('PatientRegisterSection', () => {
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible
           isExpanded={false}
         />,
@@ -543,6 +711,7 @@ describe('PatientRegisterSection', () => {
         <PatientRegisterSection
           {...defaultProps}
           section={section}
+          blocks={blocks}
           isCollapsible={false}
           isExpanded
         />,

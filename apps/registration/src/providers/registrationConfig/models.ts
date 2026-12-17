@@ -12,34 +12,8 @@ export interface PatientPhotoConfig {
 }
 
 export interface PatientInformationConfig {
-  defaultIdentifierPrefix?: string;
   autoCompleteFields?: string[];
-  showMiddleName?: boolean;
-  showLastName?: boolean;
-  isFirstNameMandatory?: boolean;
-  isMiddleNameMandatory?: boolean;
-  isLastNameMandatory?: boolean;
-  isGenderMandatory?: boolean;
-  isDateOfBirthMandatory?: boolean;
-  patientNameDisplayOrder?: string[];
-  showBirthTime?: boolean;
   showCasteSameAsLastNameCheckbox?: boolean;
-  showDOBEstimated?: boolean;
-  showEnterManually?: boolean;
-  contactInformation?: {
-    translationKey?: string;
-    attributes?: Array<{
-      field: string;
-      translationKey: string;
-    }>;
-  };
-  additionalPatientInformation?: {
-    translationKey?: string;
-    attributes?: Array<{
-      field: string;
-      translationKey: string;
-    }>;
-  };
   hiddenAttributes?: string[];
   defaults?: Record<string, unknown>;
   addressHierarchy?: {
@@ -63,20 +37,47 @@ export interface FieldValidationConfig {
   [fieldName: string]: FieldValidationRule;
 }
 
-export interface RegistrationFormControl {
-  type: string;
-  titleTranslationKey?: string;
-}
+export type RegistrationBlockType =
+  | 'profile'
+  | 'address'
+  | 'contactInfo'
+  | 'additionalInfo'
+  | 'additionalIdentifiers'
+  | 'relationships';
+
+export type ProfileAttributeName =
+  | 'firstName'
+  | 'middleName'
+  | 'lastName'
+  | 'gender'
+  | 'dateOfBirth'
+  | 'dateOfBirthEstimated'
+  | 'birthTime'
+  | 'patientIdEnteredManually';
 
 export interface RegistrationFormSection {
-  name: string;
-  translationKey?: string;
+  id: string;
+  label: string;
   collapsible?: boolean;
-  controls: RegistrationFormControl[];
+}
+
+export interface RegistrationFormAttribute {
+  name: string;
+  label?: string;
+  required?: boolean;
+  shown: boolean;
+}
+
+export interface RegistrationFormBlock {
+  type: RegistrationBlockType;
+  section: string;
+  label?: string;
+  attributes?: RegistrationFormAttribute[];
 }
 
 export interface RegistrationFormConfig {
   sections: RegistrationFormSection[];
+  blocks: RegistrationFormBlock[];
 }
 
 export interface DuplicateDetectionConfig {

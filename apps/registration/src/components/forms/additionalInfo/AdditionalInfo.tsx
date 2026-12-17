@@ -9,6 +9,7 @@ import {
 import { usePersonAttributeFields } from '../../../hooks/usePersonAttributeFields';
 import type { PersonAttributesData } from '../../../models/patient';
 import { useRegistrationConfig } from '../../../providers/registrationConfig';
+import { getBlockAttributes } from '../../../providers/registrationConfig/blocks';
 
 import {
   getFieldsToShow,
@@ -20,6 +21,7 @@ import {
   validateAllFields,
   getValidationConfig,
 } from '../../common/personAttributeValidation';
+import { RequiredAsterisk } from '../../common/RequiredAsterisk';
 import styles from '../additionalInfo/styles/index.module.scss';
 
 export interface AdditionalInfoRef {
@@ -37,9 +39,10 @@ export const AdditionalInfo = ({ initialData, ref }: AdditionalInfoProps) => {
   const { registrationConfig } = useRegistrationConfig();
   const { attributeFields } = usePersonAttributeFields();
 
-  const additionalInfoConfig =
-    registrationConfig?.patientInformation?.additionalPatientInformation;
-  const configAttributes = additionalInfoConfig?.attributes ?? [];
+  const configAttributes = useMemo(
+    () => getBlockAttributes(registrationConfig, 'additionalInfo'),
+    [registrationConfig],
+  );
 
   const fieldsToShow = useMemo(
     () => getFieldsToShow(attributeFields, configAttributes),
@@ -117,7 +120,19 @@ export const AdditionalInfo = ({ initialData, ref }: AdditionalInfoProps) => {
             const fieldName = field.name;
             const value = formData[fieldName] ?? '';
             const error = errors[fieldName] || '';
-            const label = getFieldLabel(fieldName, fieldTranslationMap, t);
+            const translatedLabel = getFieldLabel(
+              fieldName,
+              fieldTranslationMap,
+              t,
+            );
+            const label = field.required ? (
+              <>
+                {translatedLabel}
+                <RequiredAsterisk />
+              </>
+            ) : (
+              translatedLabel
+            );
 
             return (
               <div
@@ -133,7 +148,7 @@ export const AdditionalInfo = ({ initialData, ref }: AdditionalInfoProps) => {
                   value={value}
                   answers={field.answers}
                   error={error}
-                  placeholder={label}
+                  placeholder={translatedLabel}
                   validation={getValidationConfig(
                     fieldName,
                     fieldValidationConfig,

@@ -35,6 +35,7 @@ import { usePatientDetails } from '../../hooks/usePatientDetails';
 import { useRelationshipValidation } from '../../hooks/useRelationshipValidation';
 import { useUpdatePatient } from '../../hooks/useUpdatePatient';
 import { useRegistrationConfig } from '../../providers/registrationConfig';
+import { getBlocksForSection } from '../../providers/registrationConfig/blocks';
 import { RegistrationFormSection } from '../../providers/registrationConfig/models';
 import { withSavedIdentifiers } from '../../utils/duplicatePatientView';
 import { DuplicateCheckFailedError } from '../../utils/duplicatesFoundError';
@@ -178,6 +179,12 @@ const PatientRegister = () => {
   const sections: RegistrationFormSection[] =
     registrationConfig?.registrationForm?.sections ?? [];
 
+  // The Profile is always drawn first by the page, so it is not a block of a section.
+  const getSectionBlocks = (section: RegistrationFormSection) =>
+    getBlocksForSection(registrationConfig, section.id).filter(
+      (block) => block.type !== 'profile',
+    );
+
   const isSectionCollapsible = (section: RegistrationFormSection): boolean => {
     // Default: all config sections are collapsible unless explicitly set to false.
     // The Profile section (always visible, hardcoded above) serves as the
@@ -185,13 +192,13 @@ const PatientRegister = () => {
     return section.collapsible !== false;
   };
 
-  const toggleSection = (sectionName: string) => {
+  const toggleSection = (sectionId: string) => {
     setExpandedSections((prev) => {
       const next = new Set(prev);
-      if (next.has(sectionName)) {
-        next.delete(sectionName);
+      if (next.has(sectionId)) {
+        next.delete(sectionId);
       } else {
-        next.add(sectionName);
+        next.add(sectionId);
       }
       return next;
     });
@@ -231,11 +238,11 @@ const PatientRegister = () => {
       const sectionsWithErrors = new Set<string>();
       sections.forEach((section) => {
         if (!isSectionCollapsible(section)) return;
-        const hasErrors = section.controls.some(
-          (control) => !(controlValidators[control.type]?.() ?? true),
+        const hasErrors = getSectionBlocks(section).some(
+          (block) => !(controlValidators[block.type]?.() ?? true),
         );
         if (hasErrors) {
-          sectionsWithErrors.add(section.name);
+          sectionsWithErrors.add(section.id);
         }
       });
 
@@ -433,17 +440,18 @@ const PatientRegister = () => {
           </div>
           {sections.map((section) => (
             <PatientRegisterSection
-              key={section.name}
+              key={section.id}
               section={section}
+              blocks={getSectionBlocks(section)}
               refs={refs}
               data={data}
               guards={guards}
               isCollapsible={isSectionCollapsible(section)}
               isExpanded={
                 !isSectionCollapsible(section) ||
-                expandedSections.has(section.name)
+                expandedSections.has(section.id)
               }
-              onToggle={() => toggleSection(section.name)}
+              onToggle={() => toggleSection(section.id)}
             />
           ))}
 
