@@ -35,12 +35,14 @@ interface TaskActionsProps {
   task: TaskViewModel;
   taskConfig: TaskConfig[];
   encounterUuids?: string[];
+  disableTaskActions?: boolean;
 }
 
 const TaskActions: React.FC<TaskActionsProps> = ({
   task,
   taskConfig,
   encounterUuids,
+  disableTaskActions = false,
 }) => {
   const { userPrivileges } = useUserPrivilege();
   const { t } = useTranslation();
@@ -81,9 +83,10 @@ const TaskActions: React.FC<TaskActionsProps> = ({
   }
 
   const getIsActionDisabled = (action: { type: string }): boolean =>
-    action.type === TaskActionType.EDIT_FORM
+    disableTaskActions ||
+    (action.type === TaskActionType.EDIT_FORM
       ? task.status !== 'completed'
-      : task.status !== READY_TASK_STATUS;
+      : task.status !== READY_TASK_STATUS);
 
   const handleActionClick = async (action: TaskAction) => {
     setIsLoading(true);

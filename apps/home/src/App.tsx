@@ -1,5 +1,5 @@
 import { initFontAwesome, Loading } from '@bahmni/design-system';
-import { initAppI18n } from '@bahmni/services';
+import { initAppI18n, initializeAuditListener } from '@bahmni/services';
 import {
   NotificationProvider,
   NotificationServiceComponent,
@@ -16,6 +16,13 @@ const queryClient = new QueryClient(queryClientConfig);
 
 export function App() {
   const [isInitialized, setIsInitialized] = useState(false);
+
+  // Without this, audit events dispatched in this app (e.g. the location
+  // page's USER_LOGIN_LOCATION_SUCCESS/FAILED) have no listener and are
+  // silently dropped — every other app wires this up the same way.
+  useEffect(() => {
+    return initializeAuditListener();
+  }, []);
 
   useEffect(() => {
     const initializeApp = async () => {

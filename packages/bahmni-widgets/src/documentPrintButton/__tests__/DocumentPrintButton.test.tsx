@@ -9,23 +9,19 @@ import { printViaIframe } from '../printViaIframe';
 
 jest.mock('@bahmni/design-system', () => ({
   ...jest.requireActual('@bahmni/design-system'),
-  ComboButton: ({
+  MenuButton: ({
     label,
-    onClick,
     children,
     disabled,
-    'data-testid': dataTestId,
+    testId,
   }: {
     label: string;
-    onClick?: () => void;
     children: React.ReactNode;
     disabled?: boolean;
-    'data-testid'?: string;
+    testId?: string;
   }) => (
-    <div data-testid={dataTestId}>
-      <button onClick={onClick} disabled={disabled}>
-        {label}
-      </button>
+    <div data-testid={testId}>
+      <button disabled={disabled}>{label}</button>
       {children}
     </div>
   ),
@@ -127,18 +123,19 @@ describe('DocumentPrintButton', () => {
       expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
     });
 
-    it('renders a ComboButton with primary action and additional options for multiple options', () => {
+    it('renders a Print menu button listing all options for multiple options', () => {
       render(
         <DocumentPrintButton
           printOptions={multipleOptions}
           renderContext={renderContext}
         />,
       );
+      expect(screen.getByText('PRINT')).toBeInTheDocument();
       expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
       expect(screen.getByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
     });
 
-    it('prints the first option when primary button is clicked with multiple options', async () => {
+    it('prints the selected option when a menu item is clicked', async () => {
       render(
         <DocumentPrintButton
           printOptions={multipleOptions}

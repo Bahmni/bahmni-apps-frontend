@@ -5,7 +5,7 @@ import { DocumentPrintButton } from '../DocumentPrintButton';
 import { printViaIframe } from '../printViaIframe';
 
 // Unlike DocumentPrintButton.test.tsx, @bahmni/design-system is NOT mocked here,
-// so the real Carbon ComboButton is exercised.
+// so the real Carbon MenuButton is exercised.
 jest.mock('@bahmni/services', () => ({
   renderAsHtml: jest.fn().mockResolvedValue('<html/>'),
   getUserPreferredLocale: jest.fn().mockReturnValue('en'),
@@ -32,33 +32,26 @@ const options = [
   { translationKey: 'PRINT_C', templateId: 'c' },
 ];
 
-describe('DocumentPrintButton with the real ComboButton', () => {
+describe('DocumentPrintButton with the real MenuButton', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('uses the first option as the primary action', async () => {
+  it('renders a single Print menu button instead of printing directly', () => {
     render(<DocumentPrintButton printOptions={options} renderContext={{}} />);
 
-    await userEvent.click(screen.getByText('PRINT_A'));
-
-    await waitFor(() =>
-      expect(renderAsHtml).toHaveBeenCalledWith(
-        expect.objectContaining({ templateId: 'a' }),
-      ),
-    );
-    expect(printViaIframe).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'PRINT' })).toBeInTheDocument();
+    expect(renderAsHtml).not.toHaveBeenCalled();
   });
 
-  it('lists the remaining options in order and prints the selected one', async () => {
+  it('lists every option in order and prints the selected one', async () => {
     render(<DocumentPrintButton printOptions={options} renderContext={{}} />);
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /additional actions/i }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'PRINT' }));
 
     const items = screen
       .getAllByRole('menuitem', { hidden: true })
       .map((i) => i.textContent);
-    expect(items).toEqual(['PRINT_B', 'PRINT_C']);
+    expect(items).toEqual(['PRINT_A', 'PRINT_B', 'PRINT_C']);
 
     await userEvent.click(screen.getByText('PRINT_C'));
     await waitFor(() =>
@@ -66,9 +59,10 @@ describe('DocumentPrintButton with the real ComboButton', () => {
         expect.objectContaining({ templateId: 'c' }),
       ),
     );
+    expect(printViaIframe).toHaveBeenCalledTimes(1);
   });
 
-  it('renders one button and no dropdown for a single option', () => {
+  it('renders one button and no menu for a single option', () => {
     render(
       <DocumentPrintButton
         printOptions={options.slice(0, 1)}
@@ -79,11 +73,11 @@ describe('DocumentPrintButton with the real ComboButton', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'PRINT_A' })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /additional actions/i }),
+      screen.queryByRole('button', { name: 'PRINT' }),
     ).not.toBeInTheDocument();
   });
 
-  it('disables the primary action and the dropdown trigger when disabled', async () => {
+  it('disables the menu button when disabled', async () => {
     render(
       <DocumentPrintButton
         printOptions={options}
@@ -92,14 +86,11 @@ describe('DocumentPrintButton with the real ComboButton', () => {
       />,
     );
 
-    const primary = screen.getByRole('button', { name: 'PRINT_A' });
-    const trigger = screen.getByRole('button', { name: /additional actions/i });
-    expect(primary).toBeDisabled();
+    const trigger = screen.getByRole('button', { name: 'PRINT' });
     expect(trigger).toBeDisabled();
 
-    // Clicking either disabled control must not start a print.
-    await userEvent.click(primary);
     await userEvent.click(trigger);
+    expect(screen.queryAllByRole('menuitem', { hidden: true })).toHaveLength(0);
     expect(renderAsHtml).not.toHaveBeenCalled();
   });
 });

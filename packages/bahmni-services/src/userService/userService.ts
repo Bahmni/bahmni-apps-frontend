@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import { get, post } from '../api';
+import { SESSION_REQUEST_TIMEOUT_MS } from '../authService/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
@@ -105,7 +106,9 @@ export const getAllowedDomains = async (): Promise<string[]> => {
  * @throws Error when API call fails
  */
 export const getAvailableLocations = async (): Promise<UserLocation[]> => {
-  const response = await get<LocationsResponse>(AVAILABLE_LOCATIONS_URL);
+  const response = await get<LocationsResponse>(AVAILABLE_LOCATIONS_URL, {
+    timeout: SESSION_REQUEST_TIMEOUT_MS,
+  });
   return response.results ?? [];
 };
 
@@ -144,7 +147,11 @@ export const saveUserLocation = async (
 export const updateSessionLocation = async (
   locationUuid: string,
 ): Promise<void> => {
-  await post(UPDATE_SESSION_LOCATION_URL, { sessionLocation: locationUuid });
+  await post(
+    UPDATE_SESSION_LOCATION_URL,
+    { sessionLocation: locationUuid },
+    { timeout: SESSION_REQUEST_TIMEOUT_MS },
+  );
 };
 
 export const encodeSearchCriteria = <T>(

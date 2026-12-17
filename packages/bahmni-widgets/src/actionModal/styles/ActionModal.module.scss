@@ -8,8 +8,8 @@
   }
 
   :global(.cds--list-box__menu) {
-    max-height: none;
-    overflow: visible;
+    max-height: 14rem;
+    overflow-y: auto;
   }
 
   :global(.cds--list-box__menu-item),
@@ -32,6 +32,10 @@
   gap: $spacing-05;
   padding: 0;
   min-height: $spacing-12 * 2;
+
+  &[data-warning='true'] {
+    min-height: $spacing-12 * 3;
+  }
 }
 
 .warningBanner {
