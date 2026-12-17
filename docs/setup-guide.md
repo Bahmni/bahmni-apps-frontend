@@ -15,10 +15,12 @@ Before you begin, ensure you have the following installed:
   - [Download Node.js](https://nodejs.org/en/download/)
   - Verify installation: `node --version`
 
-- **Yarn** (v1.22.x or later recommended)
+- **Yarn 4**, managed through [Corepack](https://yarnpkg.com/corepack)
 
-  - [Installation instructions](https://yarnpkg.com/getting-started/install)
-  - Verify installation: `yarn --version`
+  - Corepack ships with Node.js 22 and 24. On Node.js 25 or later it is no longer bundled: install it first with `npm install -g corepack`.
+  - Enable it once on your machine: `corepack enable`
+  - The exact Yarn version is pinned in the `packageManager` field of `package.json`. Corepack downloads it the first time you run `yarn` inside the repository, so do not install Yarn separately (for example with Homebrew or `npm install -g yarn`).
+  - Verify installation from the repository root: `yarn --version` should print `4.x`
 
 - **Docker** and **Docker Compose**
 
@@ -213,7 +215,9 @@ Husky is used to set up Git hooks that run automatically at specific points in t
 
 #### Setup
 
-Husky is automatically installed and configured when you run `yarn install` through the `prepare` script in package.json.
+Husky is automatically installed and configured when you run `yarn install`.
+
+Yarn 4 does not run the `prepare` script on install, and it does not run `pre`/`post` hooks around custom scripts. The root `package.json` therefore wires this up explicitly: its `postinstall` script runs `yarn prepare`, which runs `husky`. If the Git hooks are missing, run `yarn prepare` manually.
 
 The pre-commit hook is configured to run lint-staged, which runs linters and formatters on staged files.
 
