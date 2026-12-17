@@ -1,6 +1,5 @@
 import {
   DataTable,
-  TooltipIcon,
   Accordion,
   AccordionItem,
   Tag,
@@ -24,12 +23,9 @@ import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { Actions, useOrderActions } from '../orderActions';
+import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
-import {
-  getOrderTooltipData,
-  hasCancellationDetails,
-} from '../utils/Investigations';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -218,58 +214,6 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     }));
   }, [serviceRequests, t]);
 
-  const renderOrderTooltip = useCallback(
-    (request: ServiceRequestViewModel) => {
-      const details = cancellationDetailsByOrderId.get(request.id);
-      const cancellationData =
-        request.status === ServiceRequestStatus.Revoked &&
-        hasCancellationDetails(details)
-          ? details
-          : undefined;
-      const tooltipData = getOrderTooltipData(
-        request.note,
-        cancellationData,
-        t,
-      );
-      if (!tooltipData) return null;
-      const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
-
-      return (
-        <TooltipIcon
-          iconName="fa-file-lines"
-          content={
-            <span
-              className={styles.tooltipContent}
-              data-testid={`${request.id}-note-tooltip-content`}
-            >
-              {orderNote && (
-                <span className={styles.cancellationOrderNote}>
-                  {orderNote}
-                </span>
-              )}
-              {cancellationData && (
-                <>
-                  <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-                  {reasonAndNote.map(({ id, text }) => (
-                    <span key={id}>{text}</span>
-                  ))}
-                  {cancelledOnBy && (
-                    <span className={styles.cancellationFooter}>
-                      {cancelledOnBy}
-                    </span>
-                  )}
-                </>
-              )}
-            </span>
-          }
-          ariaLabel={t('ORDER_NOTE')}
-          testId={`${request.id}-note-tooltip`}
-        />
-      );
-    },
-    [cancellationDetailsByOrderId, t],
-  );
-
   const renderCell = useCallback(
     (request: ServiceRequestViewModel, cellId: string) => {
       switch (cellId) {
@@ -278,7 +222,14 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
             <>
               <p className={styles.requestName}>
                 <span>{request.testName}</span>
-                {renderOrderTooltip(request)}
+                <OrderNoteTooltip
+                  orderId={request.id}
+                  note={request.note}
+                  isCancelled={request.status === ServiceRequestStatus.Revoked}
+                  cancellationDetails={cancellationDetailsByOrderId.get(
+                    request.id,
+                  )}
+                />
               </p>
               {request.priority === 'stat' && (
                 <Tag type="red">{t('SERVICE_REQUEST_PRIORITY_URGENT')}</Tag>
@@ -321,7 +272,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, renderOrderTooltip, permittedActions, categoryName],
+    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
   );
 
   return (

@@ -7,7 +7,6 @@ import {
   Modal,
   StatusTag,
   Tag,
-  TooltipIcon,
 } from '@bahmni/design-system';
 import {
   shouldEnableEncounterFilter,
@@ -32,11 +31,10 @@ import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { Actions, useOrderActions } from '../orderActions';
+import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import {
   extractDiagnosticReportsFromBundle,
-  getOrderTooltipData,
-  hasCancellationDetails,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
 import AttachmentViewer from './AttachmentViewer';
@@ -228,54 +226,6 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     [t, hasActions],
   );
 
-  const renderOrderTooltip = useCallback(
-    (test: FormattedLabInvestigations) => {
-      const details = cancellationDetailsByOrderId.get(test.id);
-      const cancellationData =
-        test.status === ServiceRequestStatus.Revoked &&
-        hasCancellationDetails(details)
-          ? details
-          : undefined;
-      const tooltipData = getOrderTooltipData(test.note, cancellationData, t);
-      if (!tooltipData) return null;
-      const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
-
-      return (
-        <TooltipIcon
-          iconName="fa-file-lines"
-          content={
-            <span
-              className={styles.tooltipContent}
-              data-testid={`${test.id}-note-tooltip-content`}
-            >
-              {orderNote && (
-                <span className={styles.cancellationOrderNote}>
-                  {orderNote}
-                </span>
-              )}
-              {cancellationData && (
-                <>
-                  <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-                  {reasonAndNote.map(({ id, text }) => (
-                    <span key={id}>{text}</span>
-                  ))}
-                  {cancelledOnBy && (
-                    <span className={styles.cancellationFooter}>
-                      {cancelledOnBy}
-                    </span>
-                  )}
-                </>
-              )}
-            </span>
-          }
-          ariaLabel={t('ORDER_NOTE')}
-          testId={`${test.id}-note-tooltip`}
-        />
-      );
-    },
-    [cancellationDetailsByOrderId, t],
-  );
-
   const renderCell = useCallback(
     (test: FormattedLabInvestigations, cellId: string) => {
       const isCancelled = test.status === ServiceRequestStatus.Revoked;
@@ -291,7 +241,12 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                   {t(`LAB_TEST_${test.testType.toUpperCase()}`)}
                 </span>
               )}
-              {renderOrderTooltip(test)}
+              <OrderNoteTooltip
+                orderId={test.id}
+                note={test.note}
+                isCancelled={isCancelled}
+                cancellationDetails={cancellationDetailsByOrderId.get(test.id)}
+              />
               {test.priority === LabInvestigationPriority.stat && (
                 <Tag
                   type="red"
@@ -351,7 +306,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, renderOrderTooltip, permittedActions, categoryName],
+    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
   );
 
   if (hasError) {

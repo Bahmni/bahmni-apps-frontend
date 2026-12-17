@@ -35,20 +35,6 @@
   color: $red-50;
 }
 
-.tooltipContent {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-02;
-}
-
-.cancellationFooter {
-  margin-block-start: $spacing-04;
-}
-
-.cancellationOrderNote {
-  margin-block-end: $spacing-04;
-}
-
 .unknownStatus {
   color: $cool-gray-20;
 }
