@@ -44,6 +44,7 @@ import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
+import { getOrderTooltipData } from '../utils/orderTooltip';
 import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
 import {
@@ -431,26 +432,13 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
       investigation.status === 'revoked' && hasCancellationDetails(details)
         ? details
         : undefined;
-    const orderNote =
-      investigation.note !== cancellationData?.note
-        ? investigation.note
-        : undefined;
-    if (!orderNote && !cancellationData) return null;
-
-    const cancelledOn =
-      cancellationData?.cancelledOn &&
-      formatDateTime(cancellationData.cancelledOn, t).formattedResult;
-    const cancelledOnBy = [
-      cancelledOn,
-      cancellationData?.cancelledBy &&
-        `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const reasonAndNote = [
-      { id: 'reason', text: cancellationData?.reason },
-      { id: 'note', text: cancellationData?.note },
-    ].filter(({ text }) => text);
+    const tooltipData = getOrderTooltipData(
+      investigation.note,
+      cancellationData,
+      t,
+    );
+    if (!tooltipData) return null;
+    const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
 
     return (
       <TooltipIcon

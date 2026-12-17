@@ -26,6 +26,7 @@ import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
 import { hasCancellationDetails } from '../utils/cancelOrder';
+import { getOrderTooltipData } from '../utils/orderTooltip';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -218,24 +219,13 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
         hasCancellationDetails(details)
           ? details
           : undefined;
-      const orderNote =
-        request.note !== cancellationData?.note ? request.note : undefined;
-      if (!orderNote && !cancellationData) return null;
-
-      const cancelledOn =
-        cancellationData?.cancelledOn &&
-        formatDateTime(cancellationData.cancelledOn, t).formattedResult;
-      const cancelledOnBy = [
-        cancelledOn,
-        cancellationData?.cancelledBy &&
-          `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
-      ]
-        .filter(Boolean)
-        .join(' ');
-      const reasonAndNote = [
-        { id: 'reason', text: cancellationData?.reason },
-        { id: 'note', text: cancellationData?.note },
-      ].filter(({ text }) => text);
+      const tooltipData = getOrderTooltipData(
+        request.note,
+        cancellationData,
+        t,
+      );
+      if (!tooltipData) return null;
+      const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
 
       return (
         <TooltipIcon

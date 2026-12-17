@@ -5,11 +5,7 @@ import {
   Link,
   Modal,
 } from '@bahmni/design-system';
-import {
-  useTranslation,
-  getDiagnosticReportBundle,
-  formatDateTime,
-} from '@bahmni/services';
+import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import {
@@ -20,6 +16,7 @@ import {
   type CancellationDetails,
   hasCancellationDetails,
 } from '../utils/cancelOrder';
+import { getOrderTooltipData } from '../utils/orderTooltip';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';
@@ -149,24 +146,9 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
       isCancelled && hasCancellationDetails(cancellationDetails)
         ? cancellationDetails
         : undefined;
-    const orderNote =
-      test.note !== cancellationData?.note ? test.note : undefined;
-    if (!orderNote && !cancellationData) return null;
-
-    const cancelledOn =
-      cancellationData?.cancelledOn &&
-      formatDateTime(cancellationData.cancelledOn, t).formattedResult;
-    const cancelledOnBy = [
-      cancelledOn,
-      cancellationData?.cancelledBy &&
-        `${t('ORDER_CANCELLED_BY')} ${cancellationData.cancelledBy}`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const reasonAndNote = [
-      { id: 'reason', text: cancellationData?.reason },
-      { id: 'note', text: cancellationData?.note },
-    ].filter(({ text }) => text);
+    const tooltipData = getOrderTooltipData(test.note, cancellationData, t);
+    if (!tooltipData) return null;
+    const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
 
     return (
       <TooltipIcon
