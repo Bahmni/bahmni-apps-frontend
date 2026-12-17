@@ -1,2 +1,10 @@
-export { default as ProgramDetails, programsQueryKeys } from './ProgramDetails';
-export type { ProgramAction } from './model';
+export {
+  default as ProgramDetails,
+  programsQueryKeys,
+  fetchProgramDetailsForFields,
+} from './ProgramDetails';
+export type {
+  ProgramAction,
+  ProgramDetailsViewModel,
+  ProgramField,
+} from './model';
