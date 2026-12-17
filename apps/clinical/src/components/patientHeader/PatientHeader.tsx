@@ -6,7 +6,6 @@ import {
   resetEncounterSession,
 } from '@bahmni/services';
 import {
-  DocumentPrintButton,
   PatientDetails,
   useActivePractitioner,
   usePatientUUID,
@@ -19,6 +18,7 @@ import { usePatientVisit } from '../../hooks/usePatientVisit';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import ConsultationActionButton from './ConsultationActionButton';
 import DispositionActionButton from './DispositionActionButton';
+import PrintActionButton from './PrintActionButton';
 import styles from './styles/PatientHeader.module.scss';
 
 interface PatientHeaderProps {
@@ -155,18 +155,16 @@ const PatientHeader: React.FC<PatientHeaderProps> = ({
           isActionAreaVisible={isActionAreaVisible}
           isLoading={isLoading}
         />
+        <PrintActionButton
+          printOptions={printOptions}
+          renderContext={renderContext}
+          disabled={visitLoading}
+        />
         <ConsultationActionButton
           isActionAreaVisible={isActionAreaVisible}
           editActiveEncounter={editActiveEncounter}
           isLoading={isLoading}
           activeEncounter={activeEncounter}
-        />
-        <DocumentPrintButton
-          printOptions={printOptions}
-          renderContext={renderContext}
-          disabled={visitLoading}
-          data-testid="print-clinical-card"
-          size="md"
         />
       </div>
     </div>
