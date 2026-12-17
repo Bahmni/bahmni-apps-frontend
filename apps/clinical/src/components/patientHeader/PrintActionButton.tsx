@@ -15,22 +15,46 @@ import {
 } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import jsonata from 'jsonata';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { PROGRAM_UUID_SEARCH_PARAMS_KEY } from '../../pages/constant';
 import { useClinicalConfig } from '../../providers/clinicalConfig';
 import styles from './styles/PatientHeader.module.scss';
 
-// Compiled JSONata conditions, cached per expression string.
-const compiledConditions = new Map<string, jsonata.Expression>();
+interface ConditionInputs {
+  privilegedOptions: PrintOption[];
+  patient: unknown;
+  program: unknown;
+}
 
-const getCompiledCondition = (condition: string) => {
-  let compiled = compiledConditions.get(condition);
-  if (!compiled) {
-    compiled = jsonata(condition);
-    compiledConditions.set(condition, compiled);
-  }
-  return compiled;
+interface ConditionResult {
+  options: PrintOption[];
+  invalid: string[];
+}
+
+const evaluateConditions = async ({
+  privilegedOptions,
+  patient,
+  program,
+}: ConditionInputs): Promise<ConditionResult> => {
+  const invalid: string[] = [];
+  const matches = await Promise.all(
+    privilegedOptions.map(async (option) => {
+      if (!option.condition?.trim()) return true;
+      try {
+        return Boolean(
+          await jsonata(option.condition).evaluate({ patient, program }),
+        );
+      } catch {
+        invalid.push(option.templateId);
+        return false;
+      }
+    }),
+  );
+  return {
+    options: privilegedOptions.filter((_, i) => matches[i]),
+    invalid,
+  };
 };
 
 interface PrintActionButtonProps {
@@ -80,38 +104,27 @@ const PrintActionButton: React.FC<PrintActionButtonProps> = ({
     enabled: !!programUuid && needsEvaluation,
   });
 
-  const conditionKey = privilegedOptions
-    .map((option) => `${option.templateId}:${option.condition ?? ''}`)
-    .join('|');
-
   const isContextLoading = isPatientLoading || isProgramLoading;
-  const { data: result, isLoading: isEvaluating } = useQuery({
-    queryKey: ['printOptions', conditionKey, patientUUID, program],
-    queryFn: async () => {
-      const invalid: string[] = [];
-      const matches = await Promise.all(
-        privilegedOptions.map(async (option) => {
-          if (!option.condition?.trim()) return true;
-          try {
-            return Boolean(
-              await getCompiledCondition(option.condition).evaluate({
-                patient,
-                program,
-              }),
-            );
-          } catch {
-            invalid.push(option.templateId);
-            return false;
-          }
-        }),
-      );
-      return {
-        options: privilegedOptions.filter((_, i) => matches[i]),
-        invalid,
-      };
-    },
-    enabled: needsEvaluation && !isContextLoading,
-  });
+  const inputs = useMemo(
+    () => ({ privilegedOptions, patient, program }),
+    [privilegedOptions, patient, program],
+  );
+  const [evaluation, setEvaluation] = useState<
+    (ConditionResult & { inputs: ConditionInputs }) | undefined
+  >();
+
+  useEffect(() => {
+    if (!needsEvaluation || isContextLoading) return;
+    let cancelled = false;
+    evaluateConditions(inputs).then((result) => {
+      if (!cancelled) setEvaluation({ ...result, inputs });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsEvaluation, isContextLoading, inputs]);
+
+  const result = evaluation?.inputs === inputs ? evaluation : undefined;
 
   const notifiedRef = useRef(new Set<string>());
   useEffect(() => {
@@ -130,7 +143,7 @@ const PrintActionButton: React.FC<PrintActionButtonProps> = ({
     });
   }, [result, privilegedOptions, addNotification, t]);
 
-  if (needsEvaluation && (isContextLoading || isEvaluating)) {
+  if (needsEvaluation && (isContextLoading || !result)) {
     return (
       <SkeletonPlaceholder
         className={styles.printButtonSkeleton}
