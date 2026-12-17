@@ -30,7 +30,7 @@ import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, useOrderActions } from '../orderActions';
+import { Actions, useOrderActions, type OrderAction } from '../orderActions';
 import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import {
@@ -51,6 +51,18 @@ import {
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
+
+const getAvailableActions = (
+  actions: OrderAction[],
+  test: FormattedLabInvestigations,
+): OrderAction[] =>
+  actions.filter(
+    (action) =>
+      action.type !== 'cancel' ||
+      (test.status !== ServiceRequestStatus.Revoked &&
+        test.status !== ServiceRequestStatus.Completed &&
+        !test.reportIds?.length),
+  );
 
 const fetchLabInvestigations = async (
   patientUUID: string,
@@ -229,7 +241,6 @@ const LabInvestigation: React.FC<WidgetProps> = ({
   const renderCell = useCallback(
     (test: FormattedLabInvestigations, cellId: string) => {
       const isCancelled = test.status === ServiceRequestStatus.Revoked;
-      const hasProcessedReport = !!test.reportIds && test.reportIds.length > 0;
 
       switch (cellId) {
         case 'testName': {
@@ -290,13 +301,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
         case 'actions':
           return (
             <Actions
-              actions={permittedActions.filter(
-                (action) =>
-                  action.type !== 'cancel' ||
-                  (!isCancelled &&
-                    test.status !== ServiceRequestStatus.Completed &&
-                    !hasProcessedReport),
-              )}
+              actions={getAvailableActions(permittedActions, test)}
               orderId={test.id}
               serviceRequest={test.serviceRequest}
               categoryName={categoryName}

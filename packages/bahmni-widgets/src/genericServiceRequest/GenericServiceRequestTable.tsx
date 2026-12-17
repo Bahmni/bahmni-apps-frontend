@@ -22,7 +22,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, useOrderActions } from '../orderActions';
+import { Actions, useOrderActions, type OrderAction } from '../orderActions';
 import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
@@ -44,6 +44,17 @@ export const genericServiceRequestQueryKeys = (
   encounterUuids?: string[],
 ) =>
   ['genericServiceRequest', categoryUuid, patientUUID, encounterUuids] as const;
+
+const getAvailableActions = (
+  actions: OrderAction[],
+  request: ServiceRequestViewModel,
+): OrderAction[] =>
+  actions.filter(
+    (action) =>
+      action.type !== 'cancel' ||
+      (request.status !== ServiceRequestStatus.Completed &&
+        request.status !== ServiceRequestStatus.Revoked),
+  );
 
 const fetchServiceRequests = async (
   categoryUuid: string,
@@ -256,12 +267,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
         case 'actions':
           return (
             <Actions
-              actions={permittedActions.filter(
-                (action) =>
-                  action.type !== 'cancel' ||
-                  (request.status !== ServiceRequestStatus.Completed &&
-                    request.status !== ServiceRequestStatus.Revoked),
-              )}
+              actions={getAvailableActions(permittedActions, request)}
               orderId={request.id}
               serviceRequest={request.serviceRequest}
               categoryName={categoryName}
