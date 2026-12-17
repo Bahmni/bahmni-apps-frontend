@@ -712,4 +712,12 @@ describe('getConfiguredActions', () => {
       'dispense',
     ]);
   });
+
+  it('drops duplicate entries', () => {
+    expect(getConfiguredActions(['dispense', 'dispense'])).toEqual(['dispense'])
+  });
+
+  it('drops extra whitespaces', () => {
+    expect(getConfiguredActions(['  dispense ', ' record'])).toEqual(['dispense', 'record']);
+  })
 });

@@ -382,8 +382,9 @@ export const getMedicationActionLabelKey = (action: string): string =>
 
 export const getConfiguredActions = (value: unknown): string[] => {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (action): action is string =>
-      typeof action === 'string' && action.trim() !== '',
-  );
+  const actions = value
+    .filter((action): action is string => typeof action === 'string')
+    .map((action) => action.trim())
+    .filter((action) => action !== '');
+  return [...new Set(actions)];
 };
