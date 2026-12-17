@@ -1,7 +1,5 @@
 import {
   createMockRadiologyInvestigation,
-  mockRadiologyInvestigationsForFiltering,
-  mockRadiologyChainReplacement,
   createMockServiceRequestBundle,
   createMockServiceRequest,
   createMockImagingStudy,
