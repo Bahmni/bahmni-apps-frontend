@@ -193,10 +193,7 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
         }
       }, []);
 
-      const showActions =
-        isMedicationRequest &&
-        !entry.fhirResourceId &&
-        configuredActions.length > 0;
+      const showActions = isMedicationRequest && configuredActions.length > 0;
 
       const medicationName = display.split('(')[0];
       const medicationDetails = display.includes('(')

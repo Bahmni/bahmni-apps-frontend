@@ -224,7 +224,7 @@ describe('parseFhirToMedicationInputEntry', () => {
       createMockFhirMedRequest({
         extension: [
           { url, valueCode: 'dispense' },
-          { url, valueCode: ' record-administration ' },
+          { url, valueString: ' record-administration ' },
           { url, valueCode: 'dispense' },
           { url, valueCode: '' },
           { url: 'http://example.org/other', valueCode: 'ignored' },

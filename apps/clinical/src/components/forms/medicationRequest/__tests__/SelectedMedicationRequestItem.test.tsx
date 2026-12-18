@@ -934,15 +934,18 @@ describe('SelectedMedicationRequestItem', () => {
       );
     });
 
-    it('is not shown in edit mode', async () => {
+    it('is shown in edit mode with the actions of the order ticked', async () => {
       await act(async () => {
-        renderItem(['dispense'], {
+        renderItem(['record-administration', 'dispense'], {
           ...mockSelectedMedication,
           fhirResourceId: 'existing-order',
+          actions: ['dispense'],
         });
       });
 
-      expect(screen.queryByText('Action')).toBeNull();
+      expect(screen.getByText('Action')).toBeInTheDocument();
+      expect(screen.getByLabelText('dispense')).toBeChecked();
+      expect(screen.getByLabelText('record-administration')).not.toBeChecked();
     });
   });
 });

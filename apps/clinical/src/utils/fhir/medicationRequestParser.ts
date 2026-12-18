@@ -130,7 +130,7 @@ function extractFulfilmentActions(
     .filter(
       (extension) => extension.url === MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
     )
-    .map((extension) => extension.valueCode?.trim())
+    .map((extension) => (extension.valueCode ?? extension.valueString)?.trim())
     .filter((action): action is string => !!action);
   return [...new Set(actions)];
 }

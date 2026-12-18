@@ -772,6 +772,24 @@ describe('useMedicationRequestStore', () => {
       expect(store().hasEditChanges()).toBe(true);
     });
 
+    it('returns true only when the actions of an entry differ from the original', () => {
+      const entries = [
+        {
+          ...mockMedicationEntry,
+          id: 'edit-1',
+          fhirResourceId: 'fhir-1',
+          actions: ['dispense'],
+        },
+      ];
+      store().loadMedicationsForEdit(entries);
+
+      store().toggleAction('edit-1', 'record-administration');
+      expect(store().hasEditChanges()).toBe(true);
+
+      store().toggleAction('edit-1', 'record-administration');
+      expect(store().hasEditChanges()).toBe(false);
+    });
+
     it('returns true when a new item has been added', () => {
       const entries = [
         { ...mockMedicationEntry, id: 'edit-1', fhirResourceId: 'fhir-1' },

@@ -259,7 +259,15 @@ function hasMedicationChanged(
   if ((current.note ?? '') !== (original.note ?? '')) return true;
   if (current.medicationReason?.uuid !== original.medicationReason?.uuid)
     return true;
+  if (!haveSameActions(current.actions, original.actions)) return true;
   return false;
+}
+
+function haveSameActions(current: string[] = [], original: string[] = []) {
+  return (
+    current.length === original.length &&
+    current.every((action) => original.includes(action))
+  );
 }
 
 type FieldValidationConfig = {
