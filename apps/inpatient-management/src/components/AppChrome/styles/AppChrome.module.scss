@@ -1,5 +1,15 @@
 @use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/breakpoint" as *;
 
 .main {
-  padding: $spacing-05;
+  // The header is fixed (3rem) and BaseLayout only leaves 1rem above the content: start 3rem down so the
+  // page heading is not hidden under it (1rem of clearance).
+  padding: $spacing-09 $spacing-05 $spacing-05;
+  // The header rail is fixed over the page (every caller renders it): 3rem wide (icon-only) below the lg
+  // breakpoint, 16rem expanded from lg up (the widths and breakpoint Header and ActionAreaLayout use).
+  margin-inline-start: 3rem;
+
+  @include breakpoint(lg) {
+    margin-inline-start: 16rem;
+  }
 }
