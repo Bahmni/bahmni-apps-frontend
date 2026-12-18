@@ -1055,7 +1055,7 @@ describe('MedicationsTable', () => {
     });
   });
 
-  describe('status class mapping for all statuses', () => {
+  describe('status', () => {
     const setupFormattedMedWithStatus = (
       status: string,
       id = 'test-med-id',
@@ -1115,72 +1115,29 @@ describe('MedicationsTable', () => {
         expect(screen.getByText(expectedLabel)).toBeInTheDocument();
       },
     );
-  });
 
-  describe('status column', () => {
-    const mockOrders = (orders: Partial<MedicationRequest>[]) =>
+    it('keeps the given order until the status header is clicked, then sorts by status', async () => {
       mockUseQuery.mockReturnValue({
-        data: orders.map((order) => ({ ...mockMedications[0], ...order })),
+        data: [
+          { ...mockMedications[0], id: 'order-1', status: 'on-hold' },
+          { ...mockMedications[0], id: 'order-2', status: 'active' },
+        ],
         isLoading: false,
         isError: false,
         error: null,
         refetch: jest.fn(),
       } as any);
-
-    const getRowIds = () =>
-      screen
-        .getAllByTestId(/^table-row-/)
-        .map((row) => row.getAttribute('data-testid'));
-
-    it('shows active as In progress and completed as Completed', async () => {
-      mockOrders([
-        { id: 'active-order', status: 'active' as MedicationStatus },
-      ]);
-      mockGroupByDate.mockReturnValue([
-        {
-          date: '15/01/2024',
-          items: [
-            formatMedicationRequest({
-              ...mockMedications[0],
-              id: 'completed-order',
-              status: 'completed' as MedicationStatus,
-            }),
-          ],
-        },
-      ] as any);
-
-      render(<MedicationsTable />);
-      expect(screen.getByText('MEDICATIONS_STATUS_ACTIVE')).toBeInTheDocument();
-
-      await userEvent.click(
-        screen.getByRole('tab', { name: 'MEDICATIONS_TAB_ALL' }),
-      );
-      expect(
-        screen.getByText('MEDICATIONS_STATUS_COMPLETED'),
-      ).toBeInTheDocument();
-    });
-
-    it('keeps the given (date) order until a column is sorted', () => {
-      mockOrders([
-        { id: 'order-1', status: 'on-hold' as MedicationStatus },
-        { id: 'order-2', status: 'active' as MedicationStatus },
-      ]);
+      const getRowIds = () =>
+        screen
+          .getAllByTestId(/^table-row-/)
+          .map((row) => row.getAttribute('data-testid'));
 
       render(<MedicationsTable />);
 
       // Active orders are listed before scheduled ones by the table itself
       expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
-    });
 
-    it('sorts by status when the status header is clicked', async () => {
-      mockOrders([
-        { id: 'order-1', status: 'on-hold' as MedicationStatus },
-        { id: 'order-2', status: 'active' as MedicationStatus },
-      ]);
-
-      render(<MedicationsTable />);
       const statusHeader = screen.getAllByTestId('table-header-status')[0];
-
       await userEvent.click(statusHeader);
       expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
 
