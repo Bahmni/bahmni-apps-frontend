@@ -2,7 +2,7 @@ import type { BedLayoutItem, BedStatus } from '../../services/ward/models';
 
 /** Builds a fresh layout item per call (no shared mutable fixtures, R-28). */
 export const layoutItem = (
-  overrides: Partial<BedLayoutItem> = {},
+  overrides: Partial<BedLayoutItem>,
 ): BedLayoutItem => ({
   rowNumber: 1,
   columnNumber: 1,

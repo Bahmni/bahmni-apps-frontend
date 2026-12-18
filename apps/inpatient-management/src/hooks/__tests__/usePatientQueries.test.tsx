@@ -1,6 +1,6 @@
 import { getFormattedPatientById } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getBedByPatient } from '../../services/bed';
 import { usePatientBed } from '../usePatientBed';
@@ -36,5 +36,23 @@ describe('patient queries', () => {
     expect(demographics.result.current.fetchStatus).toBe('idle');
     expect(getBedByPatient).not.toHaveBeenCalled();
     expect(getFormattedPatientById).not.toHaveBeenCalled();
+  });
+
+  it('FR-DATA-036: the demographics come from the shared patient service once the uuid is known', async () => {
+    (getFormattedPatientById as jest.Mock).mockResolvedValue({
+      fullName: 'Test Patient',
+      identifier: 'ID-1',
+    });
+
+    const { result } = renderHook(() => usePatientDemographics('p1'), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(getFormattedPatientById).toHaveBeenCalledWith('p1');
+    expect(result.current.data).toEqual({
+      fullName: 'Test Patient',
+      identifier: 'ID-1',
+    });
   });
 });

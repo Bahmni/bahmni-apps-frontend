@@ -5,6 +5,27 @@ import {
 } from '../queryKeys';
 
 describe('inpatientKeys', () => {
+  it.each([
+    ['bedTags', inpatientKeys.bedTags(), ['inpatient', 'bedTags']],
+    [
+      'encounterConfig',
+      inpatientKeys.encounterConfig(),
+      ['inpatient', 'encounterConfig'],
+    ],
+    // Outside the `queue` prefix on purpose: a bed assignment must not refetch the queue definitions.
+    ['queueConfig', inpatientKeys.queueConfig(), ['inpatient', 'queueConfig']],
+    [
+      'adtNotesConcept',
+      inpatientKeys.adtNotesConcept('Adt Notes'),
+      ['inpatient', 'adtNotesConcept', 'Adt Notes'],
+    ],
+  ])(
+    'FR-DATA-029: the registry key %s is exactly the one the later specs rely on',
+    (_name, actual, expected) => {
+      expect(actual).toEqual(expected);
+    },
+  );
+
   it('FR-DATA-029: the patient bed key gains the visit only when one is given', () => {
     expect(inpatientKeys.patientBed('p1')).toEqual([
       'inpatient',
