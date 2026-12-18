@@ -36,7 +36,8 @@ jest.mock('@bahmni/services', () => ({
   getAllowedDomains: jest.fn(),
   renderAsHtml: jest.fn().mockResolvedValue('<html><body>card</body></html>'),
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: { documentName?: string }) =>
+      options?.documentName ? `Print ${options.documentName}` : key,
   }),
   BAHMNI_HOME_PATH: '/home',
   AUDIT_LOG_EVENT_DETAILS: {
@@ -1990,7 +1991,7 @@ describe('PatientRegister', () => {
         expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
       });
 
-      it('should show a single button with no dropdown when filtering leaves one option', async () => {
+      it('should show a direct "Print <document name>" button when filtering leaves one option', async () => {
         useRealPrintButton();
         const restricted = {
           ...SECOND_OPTION,
@@ -2004,7 +2005,7 @@ describe('PatientRegister', () => {
 
         expect(
           await screen.findByRole('button', {
-            name: PRINT_LABEL,
+            name: `Print ${PRINT_LABEL}`,
           }),
         ).toBeInTheDocument();
         expect(

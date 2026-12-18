@@ -34,7 +34,10 @@ jest.mock('@bahmni/services', () => ({
   renderAsHtml: jest.fn(),
   getUserPreferredLocale: jest.fn().mockReturnValue('en'),
   notificationService: { showError: jest.fn() },
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { documentName?: string }) =>
+      options?.documentName ?? key,
+  }),
   translate: (key: string) => key,
   getValidationMessage: jest.fn(),
   getUserLoginLocation: jest.fn(() => {
@@ -113,7 +116,7 @@ describe('DocumentPrintButton', () => {
   });
 
   describe('default (button) mode', () => {
-    it('renders a button with the option label for a single option', () => {
+    it('renders a direct button with the option name for a single option', () => {
       render(
         <DocumentPrintButton
           printOptions={singleOption}

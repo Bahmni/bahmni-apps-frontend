@@ -58,6 +58,7 @@ beforeAll(async () => {
           REGISTRATION_PRINT_REGISTRATION_CARD: 'Imprimir tarjeta de registro',
           FACILITY_PRINT_SECOND: 'Segunda opción',
           PRINT: 'Imprimir',
+          PRINT_DOCUMENT: 'Imprimir {{documentName}}',
           PRINT_MODAL_PREPARING_DOCUMENT: 'Preparando documento…',
           PRINT_DOCUMENT_ERROR_TITLE: 'No se puede imprimir',
           PRINT_DOCUMENT_ERROR_MESSAGE: 'No se pudo preparar el documento.',
@@ -108,7 +109,9 @@ describe('DocumentPrintButton translations (real i18n, locale es)', () => {
     );
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Imprimir tarjeta de registro' }),
+      screen.getByRole('button', {
+        name: 'Imprimir Imprimir tarjeta de registro',
+      }),
     );
 
     await waitFor(() =>

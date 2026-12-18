@@ -1,0 +1,11 @@
+.singlePrintButton {
+  max-inline-size: 20rem;
+}
+
+.singlePrintButtonLabel {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

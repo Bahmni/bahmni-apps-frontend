@@ -607,6 +607,7 @@
   "PRINT_MODAL_FETCH_ENCOUNTERS_ERROR": "No se pudieron cargar los encuentros. Inténtelo de nuevo.",
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Cargando encuentros…",
   "PRINT": "Imprimir",
+  "PRINT_DOCUMENT": "Imprimir {{documentName}}",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparando documento…",
   "PRINT_OPTION_INVALID_CONDITION_MESSAGE": "La opción de impresión \"{{templateId}}\" tiene una condición no válida y está oculta. Póngase en contacto con su administrador.",
   "PRINT_OPTION_INVALID_CONDITION_TITLE": "Condición de opción de impresión no válida",
