@@ -16,7 +16,7 @@ export const DURATION_UNIT_OPTIONS: DurationUnitOption[] = [
 ];
 
 export const MEDICATION_REQUEST_ACTIONS_EXTENSION_URL =
-  'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions';
+  'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions'; // NOSONAR
 
 export const FULFILMENT_ACTION_DISPENSE = 'dispense';
 
