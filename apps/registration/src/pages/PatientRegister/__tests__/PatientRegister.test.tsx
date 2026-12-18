@@ -36,8 +36,7 @@ jest.mock('@bahmni/services', () => ({
   getAllowedDomains: jest.fn(),
   renderAsHtml: jest.fn().mockResolvedValue('<html><body>card</body></html>'),
   useTranslation: () => ({
-    t: (key: string, options?: { documentName?: string }) =>
-      options?.documentName ? `Print ${options.documentName}` : key,
+    t: (key: string) => key,
   }),
   BAHMNI_HOME_PATH: '/home',
   AUDIT_LOG_EVENT_DETAILS: {
@@ -1959,7 +1958,7 @@ describe('PatientRegister', () => {
 
       // The real widget resolves labels through real i18n, so the shipped
       // English text is what the user sees; unknown keys fall back to the key.
-      const PRINT_LABEL = 'Print Registration Card';
+      const PRINT_LABEL = 'Registration Card';
 
       const SECOND_OPTION = {
         translationKey: 'SECOND_CARD',

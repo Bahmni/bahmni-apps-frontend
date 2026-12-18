@@ -55,7 +55,7 @@ beforeAll(async () => {
     resources: {
       es: {
         registration: {
-          REGISTRATION_PRINT_REGISTRATION_CARD: 'Imprimir tarjeta de registro',
+          REGISTRATION_PRINT_REGISTRATION_CARD: 'Tarjeta de registro',
           FACILITY_PRINT_SECOND: 'Segunda opción',
           PRINT: 'Imprimir',
           PRINT_DOCUMENT: 'Imprimir {{documentName}}',
@@ -66,7 +66,7 @@ beforeAll(async () => {
       },
       en: {
         registration: {
-          REGISTRATION_PRINT_REGISTRATION_CARD: 'Print Registration Card',
+          REGISTRATION_PRINT_REGISTRATION_CARD: 'Registration Card',
           FACILITY_PRINT_SECOND: 'Second Option',
           FACILITY_ENGLISH_ONLY: 'English only label',
           PRINT_DOCUMENT_ERROR_TITLE: 'Unable to print',
@@ -92,7 +92,7 @@ describe('DocumentPrintButton translations (real i18n, locale es)', () => {
       .getAllByRole('menuitem', { hidden: true })
       .map((i) => i.textContent);
     expect(labels).toEqual([
-      'Imprimir tarjeta de registro',
+      'Tarjeta de registro',
       'Segunda opción',
       'English only label',
       'FACILITY_UNDEFINED_KEY',
@@ -110,7 +110,7 @@ describe('DocumentPrintButton translations (real i18n, locale es)', () => {
 
     await userEvent.click(
       screen.getByRole('button', {
-        name: 'Imprimir Imprimir tarjeta de registro',
+        name: 'Imprimir Tarjeta de registro',
       }),
     );
 
