@@ -1,5 +1,6 @@
 import {
-  ExpandableDataTable,
+  DataTable,
+  type DataTableColumn,
   Accordion,
   AccordionItem,
   Tab,
@@ -82,20 +83,6 @@ const getMedicationStatusKey = (status: string): string => {
       return 'MEDICATIONS_STATUS_UNKNOWN';
   }
 };
-
-interface MedicationColumn {
-  key: string;
-  header: string;
-  enableSorting?: boolean;
-}
-
-const toTableColumnProps = (columns: MedicationColumn[]) => ({
-  headers: columns.map(({ key, header }) => ({ key, header })),
-  sortable: columns.map(({ key, enableSorting }) => ({
-    key,
-    sortable: !!enableSorting,
-  })),
-});
 
 const SORTABLE_COLUMNS = new Set([
   'name',
@@ -385,7 +372,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   );
 
   const { baseColumns, activeColumns } = useMemo(() => {
-    const base: MedicationColumn[] = [
+    const base: DataTableColumn<FormattedMedicationRequest>[] = [
       { key: 'name', header: t('MEDICATIONS_MEDICINE_NAME') },
       { key: 'dosage', header: t('MEDICATIONS_DOSAGE') },
       { key: 'instruction', header: t('MEDICATIONS_INSTRUCTIONS') },
@@ -424,6 +411,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     return {
       key: `expandable-${rows.map((row) => row.id).join(',')}`,
       props: {
+        shouldRowBeExpandable: () => true,
         renderExpandedContent: (row: FormattedMedicationRequest) => (
           <tr data-testid={`medication-tasks-${row.id}`}>
             <td className={styles.expandableContentSpacer} />
@@ -616,17 +604,17 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   const allColumns = showActionsInAll ? activeColumns : baseColumns;
 
   const renderFlatTable = (
-    columns: MedicationColumn[],
+    columns: DataTableColumn<FormattedMedicationRequest>[],
     rows: FormattedMedicationRequest[],
     emptyMessageKey: string,
     dataTestId: string,
   ) => {
     const expandable = getExpandableProps(rows, columns.length);
     return (
-      <ExpandableDataTable
+      <DataTable
         key={expandable.key}
         {...expandable.props}
-        {...toTableColumnProps(columns)}
+        columns={columns}
         ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
         rows={rows}
         loading={isLoading}
@@ -662,10 +650,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
               key={groupKey}
               className={styles.customAccordianItem}
             >
-              <ExpandableDataTable
+              <DataTable
                 key={expandable.key}
                 {...expandable.props}
-                {...toTableColumnProps(allColumns)}
+                columns={allColumns}
                 ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
                 rows={medications}
                 loading={isLoading}
