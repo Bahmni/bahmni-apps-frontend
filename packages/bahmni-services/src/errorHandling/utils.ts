@@ -58,6 +58,10 @@ export const ORDER_COMPLETED_ERROR_CODES = [
 ];
 export const ORDER_COMPLETED_ERROR_KEY = 'ERROR_ORDER_COMPLETED';
 
+export const isOrderStateError = (errorMessage: string): boolean =>
+  errorMessage === ORDER_CANCELLED_ERROR_KEY ||
+  errorMessage === ORDER_COMPLETED_ERROR_KEY;
+
 const isEocLockedOutcome = (outcome: FHIROperationOutcome): boolean =>
   Array.isArray(outcome.issue) &&
   outcome.issue.some((issue) =>

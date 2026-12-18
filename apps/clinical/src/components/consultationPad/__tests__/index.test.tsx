@@ -801,24 +801,34 @@ describe('ConsultationPad', () => {
       },
     );
 
-    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
-      'closes the consultation pad when the submit fails with %s',
-      async (key) => {
-        const onClose = jest.fn();
-        jest.mocked(submitConsultation).mockRejectedValue(new Error(key));
-        enableSubmit();
+    it('notifies entries of the submit error and lets them close the pad', async () => {
+      const onClose = jest.fn();
+      const onSubmitError = jest.fn((_error, { closePad }) => closePad());
+      jest
+        .mocked(getActiveEntries)
+        .mockReturnValue([
+          ...mockRegistry,
+          { ...makeMockEntry('cancelOrder'), onSubmitError },
+        ] as any);
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('SOME_ERROR_KEY'));
+      enableSubmit();
 
-        renderComponent({ onClose });
-        await userEvent.click(screen.getByTestId('primary-button'));
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
 
-        await waitFor(() => {
-          expect(mockAddNotification).toHaveBeenCalledWith(
-            expect.objectContaining({ type: 'error' }),
-          );
-          expect(onClose).toHaveBeenCalled();
-        });
-      },
-    );
+      await waitFor(() => {
+        expect(onSubmitError).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'SOME_ERROR_KEY' }),
+          { closePad: onClose },
+        );
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'error' }),
+        );
+        expect(onClose).toHaveBeenCalled();
+      });
+    });
 
     it('keeps the consultation pad open when the submit fails for any other reason', async () => {
       const onClose = jest.fn();

@@ -98,4 +98,27 @@ describe('observations index registration', () => {
       practitionerUUID: ctx.practitionerUUID,
     });
   });
+
+  describe('onSubmitError', () => {
+    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
+      'resets the store and closes the pad on %s',
+      (key) => {
+        const closePad = jest.fn();
+
+        getEntry().onSubmitError!(new Error(key), { closePad });
+
+        expect(mockReset).toHaveBeenCalled();
+        expect(closePad).toHaveBeenCalled();
+      },
+    );
+
+    it('ignores other errors', () => {
+      const closePad = jest.fn();
+
+      getEntry().onSubmitError!(new Error('Server error'), { closePad });
+
+      expect(mockReset).not.toHaveBeenCalled();
+      expect(closePad).not.toHaveBeenCalled();
+    });
+  });
 });
