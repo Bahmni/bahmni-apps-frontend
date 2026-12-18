@@ -20,6 +20,7 @@ import TaskViewResults from './views/TaskViewResults';
 interface TaskListProps extends WidgetProps {
   orderReference?: string;
   showEmptyStateMessage?: boolean;
+  disableTaskActions?: boolean;
   onTasksLoaded?: (hasTasks: boolean) => void;
 }
 
@@ -108,6 +109,7 @@ const TaskList: React.FC<TaskListProps> = ({
   encounterUuids,
   orderReference,
   showEmptyStateMessage = true,
+  disableTaskActions = false,
   onTasksLoaded,
 }) => {
   const { t } = useTranslation();
@@ -241,6 +243,7 @@ const TaskList: React.FC<TaskListProps> = ({
                 task={task}
                 taskConfig={taskListConfig.taskConfig}
                 encounterUuids={orderReference ? undefined : encounterUuids}
+                disableTaskActions={disableTaskActions}
               />
             )
           );
@@ -248,7 +251,13 @@ const TaskList: React.FC<TaskListProps> = ({
           return null;
       }
     },
-    [t, taskListConfig?.taskConfig, orderReference, encounterUuids],
+    [
+      t,
+      taskListConfig?.taskConfig,
+      orderReference,
+      encounterUuids,
+      disableTaskActions,
+    ],
   );
 
   if (emptyEncounterFilter) {

@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import type { Bundle, ServiceRequest } from 'fhir/r4';
 import {
   capitalize,
   encodeValue,
@@ -13,6 +14,7 @@ import {
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,
+  getServiceRequestsFromBundle,
   refreshQueries,
   parseQueryParams,
   formatUrl,
@@ -488,287 +490,111 @@ describe('common utility functions', () => {
   });
 
   describe('filterReplacementEntries', () => {
-    interface MockRadiologyItem {
+    interface MockItem {
       id: string;
       name: string;
       replaces?: string[];
     }
 
-    interface MockLabItem {
-      id: string;
-      testName: string;
-      replacements?: string[];
-    }
+    const replacesOf = (item: MockItem) => item.replaces;
 
-    interface MockGenericItem {
-      uuid: string;
-      title: string;
-      supersedes?: string[];
-    }
-
-    const runFilterTest = <T>(
-      items: T[],
-      idExtractor: (item: T) => string,
-      replacesExtractor: (item: T) => string[] | undefined,
-    ) => filterReplacementEntries(items, idExtractor, replacesExtractor);
-
-    it('should filter out both replacing and replaced entries for radiology investigations', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest' },
-        { id: 'rad-2', name: 'CT Scan', replaces: ['rad-1'] },
-        { id: 'rad-3', name: 'MRI Scan' },
-        { id: 'rad-4', name: 'Ultrasound', replaces: ['rad-3', 'rad-5'] },
-        { id: 'rad-5', name: 'Nuclear Scan' },
+    it('should drop the replacing entry and keep the entry it replaces', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'Cancelled order' },
+        { id: 'cancel-1', name: 'Cancellation', replaces: ['order-1'] },
+        { id: 'order-2', name: 'Other order' },
       ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
 
-      expect(result).toHaveLength(0);
-      expect(result.find((item) => item.id === 'rad-1')).toBeUndefined();
-      expect(result.find((item) => item.id === 'rad-2')).toBeUndefined();
-      expect(result.find((item) => item.id === 'rad-3')).toBeUndefined();
-      expect(result.find((item) => item.id === 'rad-4')).toBeUndefined();
-      expect(result.find((item) => item.id === 'rad-5')).toBeUndefined();
+      expect(filterReplacementEntries(items, replacesOf)).toEqual([
+        items[0],
+        items[2],
+      ]);
     });
 
-    it('should work with different object types and field names', () => {
-      const mockLabItems: MockLabItem[] = [
-        { id: 'lab-1', testName: 'Blood Test' },
+    it('should keep every item when none replaces another', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'First' },
+        { id: 'order-2', name: 'Second' },
+      ];
+
+      expect(filterReplacementEntries(items, replacesOf)).toEqual(items);
+    });
+
+    it('should keep items whose replaces is empty or missing', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'First', replaces: [] },
+        { id: 'order-2', name: 'Second', replaces: undefined },
+        { id: 'order-3', name: 'Third' },
+      ];
+
+      expect(filterReplacementEntries(items, replacesOf)).toEqual(items);
+    });
+
+    it('should drop an entry that replaces several others', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'First' },
+        { id: 'order-2', name: 'Second' },
         {
-          id: 'lab-2',
-          testName: 'Comprehensive Blood Panel',
-          replacements: ['lab-1'],
+          id: 'cancel-1',
+          name: 'Cancellation',
+          replaces: ['order-1', 'order-2'],
         },
-        { id: 'lab-3', testName: 'Urine Test' },
       ];
-      const result = runFilterTest(
-        mockLabItems,
-        (item) => item.id,
-        (item) => item.replacements,
-      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('lab-3');
-      expect(result[0].testName).toBe('Urine Test');
+      expect(filterReplacementEntries(items, replacesOf)).toEqual([
+        items[0],
+        items[1],
+      ]);
     });
 
-    it('should handle completely different field names and extractors', () => {
-      const mockGenericItems: MockGenericItem[] = [
-        { uuid: 'gen-1', title: 'Document A' },
-        { uuid: 'gen-2', title: 'Document B', supersedes: ['gen-1'] },
-        { uuid: 'gen-3', title: 'Document C' },
+    it('should drop every replacing entry in a chain and keep the rest', () => {
+      const items: MockItem[] = [
+        { id: 'a', name: 'Original' },
+        { id: 'b', name: 'Updated', replaces: ['a'] },
+        { id: 'c', name: 'Final', replaces: ['b'] },
+        { id: 'd', name: 'Independent' },
       ];
-      const result = runFilterTest(
-        mockGenericItems,
-        (item) => item.uuid,
-        (item) => item.supersedes,
-      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].uuid).toBe('gen-3');
-      expect(result[0].title).toBe('Document C');
-    });
-
-    it('should handle items with no replacement relationships', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest' },
-        { id: 'rad-2', name: 'CT Scan' },
-        { id: 'rad-3', name: 'MRI Scan' },
-      ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-
-      expect(result).toHaveLength(3);
-      expect(result).toEqual(mockItems);
-    });
-
-    it('should handle empty array', () => {
       expect(
-        runFilterTest(
-          [],
-          (item: MockRadiologyItem) => item.id,
-          (item: MockRadiologyItem) => item.replaces,
-        ),
-      ).toEqual([]);
+        filterReplacementEntries(items, replacesOf).map((item) => item.id),
+      ).toEqual(['a', 'd']);
     });
 
-    it('should handle null/undefined replacement fields', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest', replaces: undefined },
-        { id: 'rad-2', name: 'CT Scan', replaces: [] },
-        { id: 'rad-3', name: 'MRI Scan' },
+    it('should drop an entry whose replaced reference is not in the list', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'First' },
+        { id: 'cancel-1', name: 'Cancellation', replaces: ['order-99'] },
       ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
 
-      expect(result).toHaveLength(3);
-      expect(result).toEqual(mockItems);
+      expect(filterReplacementEntries(items, replacesOf)).toEqual([items[0]]);
     });
 
-    it('should handle complex replacement chains', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'Original Scan' },
-        { id: 'rad-2', name: 'Updated Scan', replaces: ['rad-1'] },
-        { id: 'rad-3', name: 'Final Scan', replaces: ['rad-2'] },
-        { id: 'rad-4', name: 'Independent Scan' },
+    it('should keep the original order of the remaining items', () => {
+      const items: MockItem[] = [
+        { id: 'order-1', name: 'First' },
+        { id: 'cancel-1', name: 'Cancellation', replaces: ['order-1'] },
+        { id: 'order-2', name: 'Second' },
+        { id: 'order-3', name: 'Third' },
       ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('rad-4');
-      expect(result[0].name).toBe('Independent Scan');
+      expect(
+        filterReplacementEntries(items, replacesOf).map((item) => item.id),
+      ).toEqual(['order-1', 'order-2', 'order-3']);
     });
 
-    it('should handle one item replacing multiple items', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Left Arm' },
-        { id: 'rad-2', name: 'X-Ray Right Arm' },
-        { id: 'rad-3', name: 'X-Ray Both Arms', replaces: ['rad-1', 'rad-2'] },
-        { id: 'rad-4', name: 'X-Ray Chest' },
+    it('should return an empty array for an empty list', () => {
+      expect(filterReplacementEntries<MockItem>([], replacesOf)).toEqual([]);
+    });
+
+    it('should work with another field name and reference objects', () => {
+      const items = [
+        { uuid: 'gen-1', supersedes: undefined },
+        { uuid: 'gen-2', supersedes: [{ reference: 'ServiceRequest/gen-1' }] },
       ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('rad-4');
-      expect(result[0].name).toBe('X-Ray Chest');
-    });
-
-    it('should handle multiple items with replacement relationships', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray v1' },
-        { id: 'rad-2', name: 'X-Ray v2', replaces: ['rad-1'] },
-        { id: 'rad-3', name: 'CT v1' },
-        { id: 'rad-4', name: 'CT v2', replaces: ['rad-3'] },
-        { id: 'rad-5', name: 'MRI Scan' },
-      ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('rad-5');
-      expect(result[0].name).toBe('MRI Scan');
-    });
-
-    it('should handle references to non-existent replaced items', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest' },
-        { id: 'rad-2', name: 'CT Scan', replaces: ['rad-99'] },
-        { id: 'rad-3', name: 'MRI Scan' },
-      ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-
-      expect(result).toHaveLength(2);
-      expect(result.find((item) => item.id === 'rad-1')).toBeDefined();
-      expect(result.find((item) => item.id === 'rad-2')).toBeUndefined();
-      expect(result.find((item) => item.id === 'rad-3')).toBeDefined();
-    });
-
-    it('should maintain original array order for non-filtered items', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest' },
-        { id: 'rad-2', name: 'CT Scan' },
-        { id: 'rad-3', name: 'MRI Scan', replaces: ['rad-99'] },
-        { id: 'rad-4', name: 'Ultrasound' },
-        { id: 'rad-5', name: 'Nuclear Scan' },
-      ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-
-      expect(result).toHaveLength(4);
-      expect(result[0].id).toBe('rad-1');
-      expect(result[1].id).toBe('rad-2');
-      expect(result[2].id).toBe('rad-4');
-      expect(result[3].id).toBe('rad-5');
-    });
-
-    it('should handle empty replacement arrays', () => {
-      const mockItems: MockRadiologyItem[] = [
-        { id: 'rad-1', name: 'X-Ray Chest', replaces: [] },
-        { id: 'rad-2', name: 'CT Scan', replaces: [] },
-        { id: 'rad-3', name: 'MRI Scan' },
-      ];
-      const result = runFilterTest(
-        mockItems,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-
-      expect(result).toHaveLength(3);
-      expect(result).toEqual(mockItems);
-    });
-
-    it('should be type-safe with different object types', () => {
-      interface CustomItem {
-        identifier: string;
-        description: string;
-        replacedItems?: string[];
-      }
-      const customItems: CustomItem[] = [
-        { identifier: 'item-1', description: 'First item' },
-        {
-          identifier: 'item-2',
-          description: 'Second item',
-          replacedItems: ['item-1'],
-        },
-        { identifier: 'item-3', description: 'Third item' },
-      ];
-      const result = runFilterTest(
-        customItems,
-        (item) => item.identifier,
-        (item) => item.replacedItems,
-      );
-
-      expect(result).toHaveLength(1);
-      expect(result[0].identifier).toBe('item-3');
-      expect(result[0].description).toBe('Third item');
-    });
-
-    it('should handle performance with large datasets', () => {
-      const largeDataset: MockRadiologyItem[] = Array.from(
-        { length: 1000 },
-        (_, i) => ({
-          id: `rad-${i}`,
-          name: `Investigation ${i}`,
-          replaces: i > 0 && i % 10 === 0 ? [`rad-${i - 1}`] : undefined,
-        }),
-      );
-      const startTime = performance.now();
-      const result = runFilterTest(
-        largeDataset,
-        (item) => item.id,
-        (item) => item.replaces,
-      );
-      const endTime = performance.now();
-
-      expect(result.length).toBeLessThan(largeDataset.length);
-      expect(endTime - startTime).toBeLessThan(100);
+      expect(
+        filterReplacementEntries(items, (item) => item.supersedes),
+      ).toEqual([items[0]]);
     });
   });
 
@@ -1545,5 +1371,78 @@ describe('Encode / Decode', () => {
     expect(Buffer.from(encodeValue('José'), 'base64').toString('utf8')).toBe(
       'José',
     );
+  });
+});
+
+const serviceRequest = (
+  id: string,
+  overrides: Partial<ServiceRequest> = {},
+): ServiceRequest => ({
+  resourceType: 'ServiceRequest',
+  id,
+  status: 'active',
+  intent: 'order',
+  subject: { reference: 'Patient/patient-1' },
+  ...overrides,
+});
+
+describe('getServiceRequestsFromBundle', () => {
+  it('returns every service request in the bundle, including cancellation records', () => {
+    const bundle: Bundle<ServiceRequest> = {
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [
+        { resource: serviceRequest('order-1') },
+        {
+          resource: serviceRequest('cancel-1', {
+            replaces: [{ reference: 'ServiceRequest/order-1' }],
+          }),
+        },
+      ],
+    };
+
+    expect(getServiceRequestsFromBundle(bundle).map((r) => r.id)).toEqual([
+      'order-1',
+      'cancel-1',
+    ]);
+  });
+
+  it('skips resources that are not service requests', () => {
+    const bundle: Bundle = {
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [
+        { resource: serviceRequest('order-1') },
+        {
+          resource: {
+            resourceType: 'ImagingStudy',
+            id: 'study-1',
+            status: 'available',
+            subject: { reference: 'Patient/patient-1' },
+          },
+        },
+        { fullUrl: 'entry-without-resource' },
+      ],
+    };
+
+    expect(getServiceRequestsFromBundle(bundle).map((r) => r.id)).toEqual([
+      'order-1',
+    ]);
+  });
+
+  it('returns an empty array when the bundle has no entries', () => {
+    expect(
+      getServiceRequestsFromBundle({
+        resourceType: 'Bundle',
+        type: 'searchset',
+      }),
+    ).toEqual([]);
+    expect(
+      getServiceRequestsFromBundle({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: [],
+      }),
+    ).toEqual([]);
   });
 });
