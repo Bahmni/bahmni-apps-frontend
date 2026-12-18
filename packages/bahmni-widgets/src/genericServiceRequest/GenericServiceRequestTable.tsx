@@ -22,7 +22,12 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, useOrderActions, type OrderAction } from '../orderActions';
+import {
+  Actions,
+  OrderActionType,
+  useOrderActions,
+  type OrderAction,
+} from '../orderActions';
 import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
@@ -51,7 +56,7 @@ const getAvailableActions = (
 ): OrderAction[] =>
   actions.filter(
     (action) =>
-      action.type !== 'cancel' ||
+      action.type !== OrderActionType.Cancel ||
       (request.status !== ServiceRequestStatus.Completed &&
         request.status !== ServiceRequestStatus.Revoked),
   );

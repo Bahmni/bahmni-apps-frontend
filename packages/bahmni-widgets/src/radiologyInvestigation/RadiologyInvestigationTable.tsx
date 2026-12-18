@@ -34,7 +34,7 @@ import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, useOrderActions } from '../orderActions';
+import { Actions, OrderActionType, useOrderActions } from '../orderActions';
 import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
@@ -404,7 +404,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   ) =>
     permittedActions.filter(
       (action) =>
-        action.type !== 'cancel' ||
+        action.type !== OrderActionType.Cancel ||
         isCancelAllowed(investigation, primaryInvestigation),
     );
 

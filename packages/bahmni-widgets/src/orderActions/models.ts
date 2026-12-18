@@ -1,3 +1,7 @@
+export enum OrderActionType {
+  Cancel = 'cancel',
+}
+
 export interface OrderAction {
   label: string;
   type: string;

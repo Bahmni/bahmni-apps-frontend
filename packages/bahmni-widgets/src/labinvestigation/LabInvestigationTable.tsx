@@ -30,7 +30,12 @@ import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, useOrderActions, type OrderAction } from '../orderActions';
+import {
+  Actions,
+  OrderActionType,
+  useOrderActions,
+  type OrderAction,
+} from '../orderActions';
 import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import {
@@ -58,7 +63,7 @@ const getAvailableActions = (
 ): OrderAction[] =>
   actions.filter(
     (action) =>
-      action.type !== 'cancel' ||
+      action.type !== OrderActionType.Cancel ||
       (test.status !== ServiceRequestStatus.Revoked &&
         test.status !== ServiceRequestStatus.Completed &&
         !test.reportIds?.length),

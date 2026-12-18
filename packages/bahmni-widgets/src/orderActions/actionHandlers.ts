@@ -1,13 +1,13 @@
 import { dispatchConsultationStart } from '@bahmni/services';
 import type { ServiceRequest } from 'fhir/r4';
-import type { OrderAction } from './models';
+import { type OrderAction, OrderActionType } from './models';
 
 export const handleOrderAction = (
   action: OrderAction,
   serviceRequest: ServiceRequest | undefined,
   categoryName: string,
 ): void => {
-  if (action.type !== 'cancel' || !serviceRequest) return;
+  if (action.type !== OrderActionType.Cancel || !serviceRequest) return;
   const orderToCancel: ServiceRequest = {
     ...serviceRequest,
     category: [{ text: categoryName }],
