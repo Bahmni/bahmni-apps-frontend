@@ -21,7 +21,6 @@ import {
   useSubscribeConsultationSaved,
   ConsultationSavedEventPayload,
   getPatientMedications,
-  getTasks,
   camelToScreamingSnakeCase,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
@@ -38,7 +37,6 @@ import { FormattedMedicationRequest, MedicationAction } from './models';
 import styles from './styles/MedicationsTable.module.scss';
 import {
   formatMedicationRequest,
-  getOrderIdsWithTasks,
   sortMedicationsByStatus,
   sortMedicationsByPriority,
   sortMedicationsByDateDistance,
@@ -271,19 +269,6 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     }
   }, [isError, error, addNotification]);
 
-  const { data: orderIdsWithTasksData, refetch: refetchTasks } = useQuery({
-    queryKey: ['medicationOrderTasks', patientUUID, encounterUuids],
-    enabled: showTasks && !!patientUUID && !emptyEncounterFilter,
-    queryFn: async () =>
-      getOrderIdsWithTasks(
-        await getTasks(patientUUID!, undefined, encounterUuids),
-      ),
-  });
-  const orderIdsWithTasks = useMemo(
-    () => new Set(orderIdsWithTasksData ?? []),
-    [orderIdsWithTasksData],
-  );
-
   useEffect(() => {
     if (configError) {
       addNotification({
@@ -302,10 +287,9 @@ const MedicationsTable: React.FC<WidgetProps> = ({
           payload.updatedResources.immunizationHistory)
       ) {
         refetch();
-        if (showTasks) refetchTasks();
       }
     },
-    [patientUUID, refetch, refetchTasks, showTasks],
+    [patientUUID, refetch],
   );
 
   const medications = data ?? [];
@@ -433,14 +417,14 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     rows: FormattedMedicationRequest[],
     columnCount: number,
   ) => {
-    const rowsWithTasks = rows.filter((row) => orderIdsWithTasks.has(row.id));
-    if (!showTasks || rowsWithTasks.length === 0) {
+    if (!showTasks || rows.length === 0) {
       return { key: 'default', props: {} };
     }
 
-    const props = {
-      renderExpandedContent: (row: FormattedMedicationRequest) =>
-        orderIdsWithTasks.has(row.id) && (
+    return {
+      key: `expandable-${rows.map((row) => row.id).join(',')}`,
+      props: {
+        renderExpandedContent: (row: FormattedMedicationRequest) => (
           <tr data-testid={`medication-tasks-${row.id}`}>
             <td className={styles.expandableContentSpacer} />
             <td colSpan={columnCount} className={styles.expandedContent}>
@@ -454,11 +438,8 @@ const MedicationsTable: React.FC<WidgetProps> = ({
             </td>
           </tr>
         ),
-      initialExpandedRows: rowsWithTasks.map((row) => row.id),
-    };
-    return {
-      key: `expandable-${rowsWithTasks.map((row) => row.id).join(',')}`,
-      props,
+        initialExpandedRows: rows.map((row) => row.id),
+      },
     };
   };
 

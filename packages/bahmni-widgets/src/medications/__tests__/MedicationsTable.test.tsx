@@ -1147,35 +1147,32 @@ describe('MedicationsTable', () => {
   });
 
   describe('tasks', () => {
-    const mockOrdersAndTasks = (orderIdsWithTasks: string[]) =>
-      mockUseQuery.mockImplementation(((options: { queryKey: unknown[] }) =>
-        options.queryKey[0] === 'medicationOrderTasks'
-          ? { data: orderIdsWithTasks }
-          : {
-              data: [
-                { ...mockMedications[0], id: 'order-1' },
-                { ...mockMedications[0], id: 'order-2' },
-              ],
-              isLoading: false,
-              isError: false,
-              error: null,
-              refetch: jest.fn(),
-            }) as any);
+    const mockOrders = () =>
+      mockUseQuery.mockReturnValue({
+        data: [
+          { ...mockMedications[0], id: 'order-1' },
+          { ...mockMedications[0], id: 'order-2' },
+        ],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
 
-    it('expands only the orders that have tasks when showTasks is on', () => {
-      mockOrdersAndTasks(['order-1']);
+    it('shows the tasks of every order when showTasks is on', () => {
+      mockOrders();
 
       render(<MedicationsTable config={{ showTasks: true }} />);
 
       expect(
         screen.getAllByRole('button', { name: /current row/i }),
-      ).toHaveLength(1);
+      ).toHaveLength(2);
       expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
-      expect(screen.queryByTestId('task-list-order-2')).not.toBeInTheDocument();
+      expect(screen.getByTestId('task-list-order-2')).toBeInTheDocument();
     });
 
     it('does not expand anything when showTasks is off', () => {
-      mockOrdersAndTasks(['order-1']);
+      mockOrders();
 
       render(<MedicationsTable />);
 
@@ -1183,17 +1180,6 @@ describe('MedicationsTable', () => {
       expect(
         screen.queryByRole('button', { name: /current row/i }),
       ).not.toBeInTheDocument();
-    });
-
-    it('looks unchanged when showTasks is on but no order has tasks', () => {
-      mockOrdersAndTasks([]);
-
-      render(<MedicationsTable config={{ showTasks: true }} />);
-
-      expect(
-        screen.queryByRole('button', { name: /current row/i }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByTestId('task-list-order-1')).not.toBeInTheDocument();
     });
   });
 

@@ -5,7 +5,6 @@ import {
   formatMedicationRequest,
   formatMedicationRequestDate,
   getMedicationStatusPriority,
-  getOrderIdsWithTasks,
   sortMedicationsByStatus,
   sortMedicationsByPriority,
   sortMedicationsByDateDistance,
@@ -829,41 +828,5 @@ describe('sortMedicationsByDateDistance', () => {
 
     const sorted = sortMedicationsByDateDistance([originalMed]);
     expect(sorted[0]).toEqual(originalMed);
-  });
-});
-
-describe('getOrderIdsWithTasks', () => {
-  const task = (...basedOn: string[]) => ({
-    resource: {
-      resourceType: 'Task',
-      basedOn: basedOn.map((reference) => ({ reference })),
-    },
-  });
-
-  it('returns the unique order ids referenced by the tasks', () => {
-    const bundle = {
-      resourceType: 'Bundle',
-      entry: [
-        task('MedicationRequest/order-1'),
-        task('MedicationRequest/order-1'),
-        task('MedicationRequest/order-2'),
-      ],
-    };
-
-    expect(getOrderIdsWithTasks(bundle as any)).toEqual(['order-1', 'order-2']);
-  });
-
-  it('ignores tasks without a basedOn reference', () => {
-    const bundle = {
-      resourceType: 'Bundle',
-      entry: [task(), { resource: { resourceType: 'Task' } }],
-    };
-
-    expect(getOrderIdsWithTasks(bundle as any)).toEqual([]);
-  });
-
-  it('returns an empty list for a missing or empty bundle', () => {
-    expect(getOrderIdsWithTasks(undefined)).toEqual([]);
-    expect(getOrderIdsWithTasks({ resourceType: 'Bundle' } as any)).toEqual([]);
   });
 });

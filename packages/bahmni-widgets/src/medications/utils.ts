@@ -1,6 +1,5 @@
 import { MedicationRequest } from '@bahmni/services';
 import { parseISO } from 'date-fns';
-import type { Bundle, Task } from 'fhir/r4';
 import { getPriorityByOrder } from '../../../bahmni-services/src/utils';
 import { MEDICATION_REQUEST_PRIORITY } from './constants';
 import { FormattedMedicationRequest } from './models';
@@ -209,15 +208,4 @@ export const sortMedicationsByDateDistance = (
     const bDate = parseISO(b.startDate);
     return bDate.getTime() - aDate.getTime();
   });
-};
-
-export const getOrderIdsWithTasks = (bundle?: Bundle<Task>): string[] => {
-  const orderIds = new Set<string>();
-  bundle?.entry?.forEach((entry) => {
-    entry.resource?.basedOn?.forEach((reference) => {
-      const orderId = reference.reference?.split('/').pop();
-      if (orderId) orderIds.add(orderId);
-    });
-  });
-  return [...orderIds];
 };
