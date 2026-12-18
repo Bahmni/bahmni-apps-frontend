@@ -1,0 +1,23 @@
+{
+  "BED_MANAGEMENT_KEY": "Gestión de camas",
+  "CONFIG_ERROR_NOT_FOUND": "Configuración no encontrada",
+  "CONFIG_ERROR_SCHEMA_VALIDATION_FAILED": "La configuración no coincide con el esquema requerido",
+  "CONFIG_ERROR_VALIDATION_FAILED": "Falló la validación de la configuración",
+  "ERROR_CONFIG_GENERIC_MESSAGE": "No se pudo cargar {{config}}. Por favor, intente actualizar la página.",
+  "ERROR_CONFIG_TITLE": "Error de {{config}}",
+  "INPATIENT_SHELL_ACCESS_DENIED_MESSAGE": "No tiene el privilegio app:adt necesario para usar Gestión de hospitalización. Contacte a su administrador.",
+  "INPATIENT_SHELL_ACCESS_DENIED_TITLE": "Acceso denegado",
+  "INPATIENT_SHELL_BREADCRUMB_APP": "Gestión de hospitalización",
+  "INPATIENT_SHELL_BREADCRUMB_HOME": "Inicio",
+  "INPATIENT_SHELL_ERROR_BOUNDARY_MESSAGE": "Algo salió mal al mostrar esta página.",
+  "INPATIENT_SHELL_NO_PROVIDER_TITLE": "Sin proveedor asignado",
+  "INPATIENT_SHELL_PRIVILEGE_CHECK_FAILED_MESSAGE": "No se pudieron cargar sus datos de acceso. Actualice la página o inténtelo más tarde.",
+  "INPATIENT_SHELL_PRIVILEGE_CHECK_FAILED_TITLE": "No se pudo verificar el acceso",
+  "INPATIENT_SHELL_RAIL_IPD_CARE": "Atención hospitalaria (IPD)",
+  "INPATIENT_SHELL_RAIL_WARD_MANAGEMENT": "Gestión de salas",
+  "INPATIENT_SHELL_RELOAD": "Recargar la página",
+  "INPATIENT_SHELL_SIDE_NAV_ARIA": "Navegación principal",
+  "INPATIENT_SHELL_TABS_ARIA": "Vistas de gestión de salas",
+  "INPATIENT_SHELL_TAB_PATIENT_QUEUES": "Colas de pacientes",
+  "YOU_HAVE_NOT_BEEN_SETUP_PROVIDER": "Usted no esta designado como Proveedor, por favor contacte el administrador"
+}

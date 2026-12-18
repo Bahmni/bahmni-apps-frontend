@@ -37,6 +37,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
     activeSideNavItemId = null,
     onSideNavItemClick = () => {},
     isRail = false,
+    sideNavAriaLabel,
     ariaLabel = 'Header',
     extraContent,
     userMenu,
@@ -113,7 +114,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
 
       return (
         <SideNav
-          aria-label={'SIDE_NAVIGATION'}
+          aria-label={sideNavAriaLabel ?? 'SIDE_NAVIGATION'}
           expanded={isSideNavExpanded && !isRail}
           isPersistent
           isRail={isRail || isMobile()}

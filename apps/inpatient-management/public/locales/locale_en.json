@@ -1,0 +1,23 @@
+{
+  "BED_MANAGEMENT_KEY": "Bed Management",
+  "CONFIG_ERROR_NOT_FOUND": "Configuration not found",
+  "CONFIG_ERROR_SCHEMA_VALIDATION_FAILED": "Configuration does not match required schema",
+  "CONFIG_ERROR_VALIDATION_FAILED": "Configuration validation failed",
+  "ERROR_CONFIG_GENERIC_MESSAGE": "Unable to load {{config}}. Please try refreshing the page.",
+  "ERROR_CONFIG_TITLE": "{{config}} Error",
+  "INPATIENT_SHELL_ACCESS_DENIED_MESSAGE": "You do not have the app:adt privilege required to use Inpatient Management. Contact your administrator.",
+  "INPATIENT_SHELL_ACCESS_DENIED_TITLE": "Access denied",
+  "INPATIENT_SHELL_BREADCRUMB_APP": "Inpatient Management",
+  "INPATIENT_SHELL_BREADCRUMB_HOME": "Home",
+  "INPATIENT_SHELL_ERROR_BOUNDARY_MESSAGE": "Something went wrong while displaying this page.",
+  "INPATIENT_SHELL_NO_PROVIDER_TITLE": "No provider assigned",
+  "INPATIENT_SHELL_PRIVILEGE_CHECK_FAILED_MESSAGE": "Your access details could not be loaded. Refresh the page or try again later.",
+  "INPATIENT_SHELL_PRIVILEGE_CHECK_FAILED_TITLE": "Could not verify access",
+  "INPATIENT_SHELL_RAIL_IPD_CARE": "IPD Care",
+  "INPATIENT_SHELL_RAIL_WARD_MANAGEMENT": "Ward Management",
+  "INPATIENT_SHELL_RELOAD": "Reload page",
+  "INPATIENT_SHELL_SIDE_NAV_ARIA": "Main navigation",
+  "INPATIENT_SHELL_TABS_ARIA": "Ward Management views",
+  "INPATIENT_SHELL_TAB_PATIENT_QUEUES": "Patient Queues",
+  "YOU_HAVE_NOT_BEEN_SETUP_PROVIDER": "You have not been setup as a Provider, please contact administrator."
+}
