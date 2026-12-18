@@ -851,7 +851,7 @@ describe('SelectedMedicationRequestItem', () => {
     });
   });
   describe('Action field', () => {
-    const NOTE = 'MEDICATION_ACTION_NOTE';
+    const NOTE = 'Note: actions needed to fulfill the order';
 
     const renderItem = (
       actions?: string[],

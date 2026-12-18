@@ -508,6 +508,7 @@
   "MEDICATION_INSTRUCTIONS_INPUT_LABEL": "Instrucciones",
   "MEDICATION_PRN": "PRN",
   "MEDICATION_ACTION_LABEL": "Acción",
+  "MEDICATION_ACTION_NOTE": "Nota: acciones necesarias para cumplir con el pedido",
   "MEDICATION_REQUEST_INPUT_CONTROL_DOSAGE_REQUIRED": "Por favor ingrese una dosis",
   "MEDICATION_REQUEST_INPUT_CONTROL_DOSAGE_UNIT_REQUIRED": "Por favor seleccione una unidad de dosis",
   "MEDICATION_REQUEST_INPUT_CONTROL_DURATION_REQUIRED": "Por favor ingrese una duración",
