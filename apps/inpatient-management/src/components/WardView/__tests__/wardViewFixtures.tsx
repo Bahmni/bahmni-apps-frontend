@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { INPATIENT_ROUTES } from '../../../constants/routes';
@@ -79,7 +79,11 @@ const LocationProbe = ({
   return null;
 };
 
-export const renderWardView = (url = BEDS, extra?: ReactNode) => {
+// Explicit return type: the library tsconfig compiles this helper too and cannot name the inferred testing-library type (TS2742).
+export const renderWardView = (
+  url = BEDS,
+  extra?: ReactNode,
+): RenderResult & { location: { current: string }; client: QueryClient } => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
