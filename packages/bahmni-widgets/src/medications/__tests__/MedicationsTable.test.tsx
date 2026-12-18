@@ -53,7 +53,6 @@ jest.mock('../utils', () => ({
   sortMedicationsByDateDistance: jest.fn(),
 }));
 
-// Orders whose (mocked) task list reports that it has no tasks.
 const mockOrdersWithoutTasks = new Set<string>();
 
 jest.mock('../../tasks/TaskList', () => {
