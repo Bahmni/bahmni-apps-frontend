@@ -26,7 +26,13 @@ const usedKeys = (sourceFiles = collectSourceFiles(SRC_DIR)): string[] => {
   sourceFiles.forEach((file) => {
     const source = fs.readFileSync(file, 'utf8');
     for (const match of source.matchAll(
-      /(?:\bt\(\s*['"]|Key="|\blabel:\s*['"])([A-Z0-9_]+)['"]/g,
+      /(?:\bt\(\s*['"]|Key="|\blabel:\s*['"]|\bmessageKey:\s*['"])([A-Z0-9_]+)['"]/g,
+    )) {
+      keys.add(match[1]);
+    }
+    // Message keys of the data layer are plain literals that a component later passes to `t()`.
+    for (const match of source.matchAll(
+      /['"](INPATIENT_DATA_[A-Z0-9_]+)['"]/g,
     )) {
       keys.add(match[1]);
     }
@@ -35,13 +41,21 @@ const usedKeys = (sourceFiles = collectSourceFiles(SRC_DIR)): string[] => {
 };
 
 describe('locale files', () => {
-  it('BM-SHELL-23: every translation key used in src exists in the en and es locale files', () => {
+  it('BM-SHELL-23 / BM-DATA-49: every translation key used in src, including the INPATIENT_DATA_ message keys of the data layer, exists in the en and es locale files', () => {
     const keys = usedKeys();
-    expect(keys.length).toBeGreaterThan(0);
-    keys.forEach((key) => {
-      expect(Object.keys(en)).toContain(key);
-      expect(Object.keys(es)).toContain(key);
-    });
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'INPATIENT_DATA_ERROR_FORBIDDEN',
+        'INPATIENT_DATA_ERROR_LOCATION_MISSING',
+      ]),
+    );
+    // Shared keys of the spec 002 error table that the data layer does not name itself.
+    [...keys, 'INPATIENT_DATA_RETRY', 'INPATIENT_DATA_ERROR_TITLE'].forEach(
+      (key) => {
+        expect(Object.keys(en)).toContain(key);
+        expect(Object.keys(es)).toContain(key);
+      },
+    );
   });
 
   it('BM-SHELL-23: every key the shared user menu uses exists in the en and es locale files (no raw keys in the header)', () => {
