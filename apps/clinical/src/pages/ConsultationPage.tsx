@@ -13,7 +13,6 @@ import {
   generateId,
   getFormattedPatientById,
   capitalize,
-  hasPrivilege,
   PATIENT_NOT_FOUND_ERROR_KEY,
   type ConsultationEventPayload,
   useSubscribeConsultationStart,
@@ -248,13 +247,6 @@ const ConsultationPage: React.FC = () => {
     };
   }, [filteredDashboardConfig]);
 
-  const filteredPrintOptions = useMemo(() => {
-    if (!currentDashboard?.printOptions || !userPrivileges) return [];
-    return currentDashboard.printOptions.filter((option) =>
-      hasPrivilege(userPrivileges, option.privileges),
-    );
-  }, [currentDashboard, userPrivileges]);
-
   const sidebarItems = useMemo(() => {
     if (!filteredDashboardConfig) return [];
     return getSidebarItems({ sections: normalSections }, t);
@@ -397,7 +389,7 @@ const ConsultationPage: React.FC = () => {
                 >
                   <PatientHeader
                     isActionAreaVisible={isActionAreaVisible}
-                    printOptions={filteredPrintOptions}
+                    printOptions={currentDashboard?.printOptions}
                   />
                   {renderContextInformation()}
                   {pinnedSection && (
