@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { Suspense } from 'react';
@@ -13,6 +14,16 @@ import { renderRoutes, routes } from '../index';
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   UserGlobalAction: () => <div data-testid="user-global-action-test-id" />,
+}));
+
+// The Bed Management page renders the Ward View, which reads the wards through the 002 hooks.
+jest.mock('../../services/ward', () => ({
+  getAdmissionLocations: jest.fn().mockResolvedValue([]),
+  getAdmissionLocationDetail: jest.fn(),
+}));
+jest.mock('../../services/bed', () => ({
+  getBedDetails: jest.fn().mockResolvedValue(null),
+  getBedByPatient: jest.fn().mockResolvedValue(null),
 }));
 
 jest.mock('../../providers/inpatientConfig', () => ({
@@ -39,17 +50,23 @@ const MOUNT = '/inpatient-management';
 
 const renderAt = (entry: string) =>
   render(
-    <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
-      <LocationDisplay />
-      <Suspense fallback={<div>loading</div>}>
-        <Routes>
-          <Route
-            path={`${MOUNT}/*`}
-            element={<Routes>{renderRoutes(routes)}</Routes>}
-          />
-        </Routes>
-      </Suspense>
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
+        <LocationDisplay />
+        <Suspense fallback={<div>loading</div>}>
+          <Routes>
+            <Route
+              path={`${MOUNT}/*`}
+              element={<Routes>{renderRoutes(routes)}</Routes>}
+            />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 const currentLocation = () => screen.getByTestId('location').textContent;

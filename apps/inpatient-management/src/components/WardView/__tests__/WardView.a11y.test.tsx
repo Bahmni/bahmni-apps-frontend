@@ -1,0 +1,114 @@
+import { screen } from '@testing-library/react';
+import { axe } from 'jest-axe';
+import { getBedByPatient, getBedDetails } from '../../../services/bed';
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+} from '../../../services/ward';
+import {
+  BEDS,
+  GENERAL,
+  WARDS,
+  failedRequest,
+  layout,
+  renderWardView,
+} from './wardViewFixtures';
+
+jest.mock('../../../services/ward', () => ({
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+}));
+jest.mock('../../../services/bed', () => ({
+  getBedDetails: jest.fn(),
+  getBedByPatient: jest.fn(),
+}));
+
+const mockGetWards = getAdmissionLocations as jest.Mock;
+const mockGetDetail = getAdmissionLocationDetail as jest.Mock;
+const mockGetBed = getBedDetails as jest.Mock;
+const mockGetPatientBed = getBedByPatient as jest.Mock;
+
+beforeEach(() => {
+  mockGetWards.mockResolvedValue(WARDS);
+  mockGetDetail.mockResolvedValue(GENERAL);
+  mockGetBed.mockReset();
+  mockGetPatientBed.mockReset();
+});
+
+afterEach(() => {
+  mockGetWards.mockReset();
+  mockGetDetail.mockReset();
+});
+
+const SKELETON_TEST_ID = /^ward-skeleton-.+-test-id$/;
+const SERVER_TEXT =
+  'The server could not complete the request. Please try again.';
+const FORBIDDEN_TEXT =
+  'You do not have permission to view this information. Contact your administrator.';
+const NO_ROOMS = layout('W-GEN', 'General Ward', []);
+
+describe('WardView: accessibility of every state', () => {
+  it.each([
+    [
+      'loading',
+      async () => mockGetWards.mockReturnValue(new Promise(() => undefined)),
+      SKELETON_TEST_ID,
+    ],
+    [
+      'no ward chosen',
+      async () => undefined,
+      'Select a ward to see its rooms.',
+    ],
+    [
+      'no wards',
+      async () => mockGetWards.mockResolvedValue([]),
+      'No wards are available.',
+    ],
+    [
+      'ward without rooms',
+      async () => mockGetDetail.mockResolvedValue(NO_ROOMS),
+      'This ward has no rooms with beds.',
+    ],
+    ['unknown ward', async () => undefined, 'The selected ward was not found.'],
+    [
+      'unknown room',
+      async () => undefined,
+      'The selected room was not found in this ward.',
+    ],
+    [
+      'forbidden',
+      async () => mockGetWards.mockRejectedValue(failedRequest(403)),
+      FORBIDDEN_TEXT,
+    ],
+    [
+      'error',
+      async () => mockGetDetail.mockRejectedValue(failedRequest(500)),
+      SERVER_TEXT,
+    ],
+    ['success', async () => undefined, 'General Ward Room-1'],
+  ])(
+    'BM-WARD-32: the %s state has no accessibility violations',
+    async (state, arrange, marker) => {
+      await arrange();
+      const urls: Record<string, string> = {
+        'no ward chosen': BEDS,
+        'ward without rooms': `${BEDS}?ward=W-GEN`,
+        'unknown ward': `${BEDS}?ward=unknown-uuid`,
+        'unknown room': `${BEDS}?ward=W-GEN&room=Nope`,
+        error: `${BEDS}?ward=W-GEN`,
+        success: `${BEDS}?ward=W-GEN&room=General+Ward+Room-1`,
+      };
+      const { container } = renderWardView(urls[state] ?? BEDS);
+
+      if (marker === SKELETON_TEST_ID) {
+        await screen.findAllByTestId(marker);
+      } else if (state === 'success') {
+        await screen.findByRole('button', { name: new RegExp(marker) });
+      } else {
+        await screen.findByText(marker);
+      }
+
+      expect(await axe(container)).toHaveNoViolations();
+    },
+  );
+});

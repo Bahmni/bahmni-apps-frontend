@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
+import { WardView } from '../components/WardView';
 
-/** Placeholder of the Bed Management tab and its bed/patient routes; replaced by spec 004. */
+/** Bed Management tab and its bed/patient routes: the Ward View of spec 003; the bed grid and panels are spec 004. */
 export const BedManagementPage = () => {
   const { bedId, patientUuid } = useParams();
 
@@ -10,6 +11,8 @@ export const BedManagementPage = () => {
       data-testid="inpatient-beds-page-test-id"
       data-bed-id={bedId}
       data-patient-uuid={patientUuid}
-    />
+    >
+      <WardView />
+    </section>
   );
 };

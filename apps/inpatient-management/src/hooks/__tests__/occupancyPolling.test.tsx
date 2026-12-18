@@ -52,7 +52,7 @@ afterEach(() => jest.useRealTimers());
 
 describe('occupancy queries', () => {
   it.each(cases)(
-    'BM-DATA-46: %s refetches every 30 seconds while the tab is visible',
+    'BM-WARD-23, BM-DATA-46: %s refetches every 30 seconds while the tab is visible',
     async (_name, useHook, service, response) => {
       jest.useFakeTimers();
       const mockService = service;

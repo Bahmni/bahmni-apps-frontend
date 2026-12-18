@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe('useWards', () => {
-  it('BM-DATA-64: wards come back sorted by name, numerically aware, whatever the API order', async () => {
+  it('DEF-WARD-06 / BM-WARD-45, BM-DATA-64: wards come back sorted by name, numerically aware, whatever the API order', async () => {
     mockGetWards.mockResolvedValue(
       ['Pediatric Ward', 'Emergency', 'General Ward', 'Ward 10', 'Ward 2'].map(
         ward,
@@ -79,7 +79,7 @@ describe('useWards', () => {
     expect(mockGetWards).toHaveBeenCalledTimes(2);
   });
 
-  it('BM-DATA-46: a refocus within 30 s does not refetch, a refocus after a hidden (paused) tab went stale does, then the 30 s interval runs again', async () => {
+  it('BM-WARD-23, BM-DATA-46: a refocus within 30 s does not refetch, a refocus after a hidden (paused) tab went stale does, then the 30 s interval runs again', async () => {
     jest.useFakeTimers();
     mockGetWards.mockResolvedValue([ward('A')]);
     const { wrapper } = setup();
