@@ -2,6 +2,7 @@ import { getUserLoginLocation } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MAX_QUERY_RETRIES } from '../../constants/data';
 import { mapInpatientError } from '../../domain/errors';
 import { getQueueRows } from '../../services/queue';
 import { useQueueRows } from '../useQueueRows';
@@ -60,6 +61,24 @@ describe('useQueueRows', () => {
       'locationMissing',
     );
     expect(mockGetQueueRows).not.toHaveBeenCalled();
+  });
+
+  it('FR-DATA-024: a failed request is retried up to MAX_QUERY_RETRIES times and then surfaces the error', async () => {
+    mockLoginLocation.mockReturnValue({ uuid: 'L1', name: 'Ward' });
+    mockGetQueueRows.mockRejectedValue(new Error('server error'));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    });
+    const retryingWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useQueueRows(definition), {
+      wrapper: retryingWrapper,
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mockGetQueueRows).toHaveBeenCalledTimes(1 + MAX_QUERY_RETRIES);
   });
 
   it('FR-DATA-024: without a queue definition nothing is fetched', () => {
