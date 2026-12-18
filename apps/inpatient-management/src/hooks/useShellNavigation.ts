@@ -10,7 +10,12 @@ import {
   WARD_MANAGEMENT_ITEM_ID,
 } from '../constants/app';
 import { INPATIENT_ROUTES } from '../constants/routes';
-import { getSelectedTabId, isSafeNavigationTarget } from '../domain/navigation';
+import {
+  getSelectedTabId,
+  isSafeNavigationTarget,
+  toAppPath,
+  toRoutePath,
+} from '../domain/navigation';
 import { useInpatientConfig } from '../providers/inpatientConfig';
 
 const TAB_PATHS = [INPATIENT_ROUTES.queues, INPATIENT_ROUTES.beds] as const;
@@ -49,7 +54,7 @@ const useSideNavItems = (): HeaderSideNavItem[] => {
 };
 
 const useSideNavItemClick = (): ((itemId: string) => void) => {
-  const { pathname } = useLocation();
+  const pathname = toRoutePath(useLocation().pathname);
   const navigate = useNavigate();
 
   return useCallback(
@@ -58,7 +63,7 @@ const useSideNavItemClick = (): ((itemId: string) => void) => {
         pathname === INPATIENT_ROUTES.wardManagement ||
         pathname.startsWith(`${INPATIENT_ROUTES.wardManagement}/`);
       if (itemId === WARD_MANAGEMENT_ITEM_ID && !isInsideWardManagement) {
-        navigate(INPATIENT_ROUTES.queues);
+        navigate(toAppPath(INPATIENT_ROUTES.queues));
         return;
       }
       if (
@@ -77,7 +82,7 @@ const useTabNavigation = (): Pick<
   ShellNavigation,
   'selectedTabIndex' | 'handleTabChange'
 > => {
-  const { pathname } = useLocation();
+  const pathname = toRoutePath(useLocation().pathname);
   const navigate = useNavigate();
   const selectedTabIndex =
     getSelectedTabId(pathname) === 'bed-management' ? 1 : 0;
@@ -85,7 +90,7 @@ const useTabNavigation = (): Pick<
   const handleTabChange = useCallback(
     ({ selectedIndex }: { selectedIndex: number }) => {
       if (selectedIndex !== selectedTabIndex) {
-        navigate(TAB_PATHS[selectedIndex]);
+        navigate(toAppPath(TAB_PATHS[selectedIndex]));
       }
     },
     [navigate, selectedTabIndex],

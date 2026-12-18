@@ -1,6 +1,16 @@
 import { INPATIENT_SEARCH_PARAMS } from './app';
 
-/** Router paths (relative to `/inpatient-management`); the browser URL adds the app prefix. */
+/**
+ * Path the distro mounts the app at (`distro/src/app/app.tsx`). React Router resolves a navigation target that
+ * starts with `/` from the router root, not from this mount, so every `navigate()` / `<Navigate>` target MUST be
+ * built with `toAppPath` (domain/navigation.ts). Same convention as the registration and appointments apps.
+ */
+export const INPATIENT_APP_BASE_PATH = '/inpatient-management';
+
+/**
+ * Route patterns for `<Route path>`, relative to the mount (`INPATIENT_APP_BASE_PATH`). Do not pass them
+ * to `navigate()` directly: wrap them in `toAppPath`.
+ */
 export const INPATIENT_ROUTES = {
   root: '/',
   wardManagement: '/ward-management',

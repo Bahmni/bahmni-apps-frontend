@@ -3,7 +3,7 @@ import { useActivePractitioner, useUserPrivilege } from '@bahmni/widgets';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import esTranslations from '../../public/locales/locale_es.json';
 import App from '../App';
 import { BAHMNI_INPATIENT_MANAGEMENT_NAMESPACE } from '../constants/app';
@@ -39,10 +39,15 @@ jest.mock('@tanstack/react-query-devtools', () => ({
   ReactQueryDevtools: () => null,
 }));
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 const renderApp = (entry = '/') =>
   render(
-    <MemoryRouter initialEntries={[entry]}>
-      <App />
+    <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
+      <Routes>
+        <Route path={`${MOUNT}/*`} element={<App />} />
+      </Routes>
     </MemoryRouter>,
   );
 

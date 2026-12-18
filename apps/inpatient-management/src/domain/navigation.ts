@@ -1,6 +1,25 @@
-import { INPATIENT_ROUTES } from '../constants/routes';
+import { INPATIENT_APP_BASE_PATH, INPATIENT_ROUTES } from '../constants/routes';
 
 export type ShellTabId = 'patient-queues' | 'bed-management';
+
+/**
+ * Router path (incl. the mount) for a route pattern or a mount-relative path, e.g.
+ * `/ward-management/queues?x=1` -> `/inpatient-management/ward-management/queues?x=1`; `/` -> the mount itself.
+ */
+export const toAppPath = (routePath: string): string =>
+  routePath === '/'
+    ? INPATIENT_APP_BASE_PATH
+    : `${INPATIENT_APP_BASE_PATH}${routePath}`;
+
+/** Inverse of `toAppPath` for a router pathname: `/inpatient-management/ward-management/beds` -> `/ward-management/beds`. */
+export const toRoutePath = (pathname: string): string => {
+  if (pathname === INPATIENT_APP_BASE_PATH) {
+    return '/';
+  }
+  return pathname.startsWith(`${INPATIENT_APP_BASE_PATH}/`)
+    ? pathname.slice(INPATIENT_APP_BASE_PATH.length)
+    : pathname;
+};
 
 const matchesSection = (pathname: string, section: string): boolean =>
   pathname === section || pathname.startsWith(`${section}/`);

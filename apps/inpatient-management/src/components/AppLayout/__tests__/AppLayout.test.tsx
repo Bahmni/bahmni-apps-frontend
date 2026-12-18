@@ -64,25 +64,35 @@ const ViewModeConsumer = ({ label }: { label: string }) => {
   );
 };
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 const renderLayout = (entry = '/ward-management/queues') =>
   render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={[`${MOUNT}${entry}`]}>
       <LocationDisplay />
       <Routes>
-        <Route element={<AppLayout />}>
-          <Route
-            path="/ward-management/queues"
-            element={<ViewModeConsumer label="queues" />}
-          />
-          <Route
-            path="/ward-management/beds"
-            element={<ViewModeConsumer label="beds" />}
-          />
-          <Route
-            path="/ward-management/beds/patient/:patientUuid"
-            element={<ViewModeConsumer label="patient" />}
-          />
-        </Route>
+        <Route
+          path={`${MOUNT}/*`}
+          element={
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route
+                  path="/ward-management/queues"
+                  element={<ViewModeConsumer label="queues" />}
+                />
+                <Route
+                  path="/ward-management/beds"
+                  element={<ViewModeConsumer label="beds" />}
+                />
+                <Route
+                  path="/ward-management/beds/patient/:patientUuid"
+                  element={<ViewModeConsumer label="patient" />}
+                />
+              </Route>
+            </Routes>
+          }
+        />
       </Routes>
       <BackButton />
     </MemoryRouter>,
@@ -106,7 +116,7 @@ describe('AppLayout', () => {
     bedTab.focus();
     await user.keyboard('{Enter}');
 
-    expect(currentLocation()).toBe('/ward-management/beds');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/beds`);
     expect(screen.getByRole('tab', { name: 'Bed Management' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -114,7 +124,7 @@ describe('AppLayout', () => {
 
     await user.click(screen.getByRole('button', { name: 'history-back' }));
 
-    expect(currentLocation()).toBe('/ward-management/queues');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
     expect(screen.getByRole('tab', { name: 'Patient Queues' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -126,10 +136,10 @@ describe('AppLayout', () => {
     renderLayout('/ward-management/beds?ward=W1&room=Room-1');
 
     await user.click(screen.getByRole('tab', { name: 'Patient Queues' }));
-    expect(currentLocation()).toBe('/ward-management/queues');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
 
     await user.click(screen.getByRole('tab', { name: 'Bed Management' }));
-    expect(currentLocation()).toBe('/ward-management/beds');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/beds`);
   });
 
   it('BM-SHELL-07: activating the already selected tab leaves the URL and history unchanged', async () => {
@@ -139,7 +149,7 @@ describe('AppLayout', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Bed Management' }));
 
-    expect(currentLocation()).toBe('/ward-management/beds?ward=W1');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/beds?ward=W1`);
     expect(locationKey()).toBe(before);
   });
 
@@ -149,27 +159,34 @@ describe('AppLayout', () => {
 
     fireEvent.click(screen.getByTestId('sidenav-item-ward-management'));
 
-    expect(currentLocation()).toBe('/ward-management/beds?ward=W1');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/beds?ward=W1`);
     expect(locationKey()).toBe(before);
   });
 
   it('FR-SHELL-009: the Ward Management rail item navigates to /ward-management/queues from outside /ward-management/*', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/elsewhere']}>
+      <MemoryRouter initialEntries={[`${MOUNT}/elsewhere`]}>
         <LocationDisplay />
         <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="/elsewhere" element={<div />} />
-            <Route path="/ward-management/queues" element={<div />} />
-          </Route>
+          <Route
+            path={`${MOUNT}/*`}
+            element={
+              <Routes>
+                <Route element={<AppLayout />}>
+                  <Route path="/elsewhere" element={<div />} />
+                  <Route path="/ward-management/queues" element={<div />} />
+                </Route>
+              </Routes>
+            }
+          />
         </Routes>
       </MemoryRouter>,
     );
 
     await user.click(screen.getByTestId('sidenav-item-ward-management'));
 
-    expect(currentLocation()).toBe('/ward-management/queues');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
   });
 
   it('BM-SHELL-20: the IPD Care rail item is shown when enableIPDFeature is true', () => {
