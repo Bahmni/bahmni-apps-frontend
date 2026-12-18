@@ -19,5 +19,13 @@
   "INPATIENT_SHELL_SIDE_NAV_ARIA": "Main navigation",
   "INPATIENT_SHELL_TABS_ARIA": "Ward Management views",
   "INPATIENT_SHELL_TAB_PATIENT_QUEUES": "Patient Queues",
+  "LOGIN_LOCATION_LABEL": "Login location: {{name}}",
+  "USER_CHANGE_PASSWORD_GLOBAL_ACTION": "Change Password",
+  "USER_GLOBAL_ACTION_BUTTON": "User menu",
+  "USER_GLOBAL_ACTION_ERROR_TITLE": "Action failed",
+  "USER_GLOBAL_ACTION_GREETING": "Hi, {{name}}",
+  "USER_GLOBAL_ACTION_LOADING": "Loading user menu",
+  "USER_GLOBAL_ACTION_MENU": "User actions",
+  "USER_LOGOUT_GLOBAL_ACTION": "Logout",
   "YOU_HAVE_NOT_BEEN_SETUP_PROVIDER": "You have not been setup as a Provider, please contact administrator."
 }
