@@ -2,7 +2,7 @@ import { countRoomBeds, groupBedsIntoRooms, sortByName } from '../rooms';
 import { emptyCell, layoutItem } from './factories';
 
 describe('groupBedsIntoRooms and countRoomBeds', () => {
-  it('BM-DATA-09: each room counts its beds, its available beds and occupied = total - available', () => {
+  it('BM-WARD-37, BM-DATA-09: each room counts its beds, its available beds and occupied = total - available', () => {
     const rooms = groupBedsIntoRooms([
       layoutItem({ bedId: 1, roomName: 'Room-1', status: 'AVAILABLE' }),
       layoutItem({ bedId: 2, roomName: 'Room-1', status: 'OCCUPIED' }),
@@ -22,7 +22,7 @@ describe('groupBedsIntoRooms and countRoomBeds', () => {
     ]);
   });
 
-  it('DEF-DATA-01 / BM-DATA-10: empty layout cells never count as beds, and a room of only empty cells is listed with 0 beds', () => {
+  it('DEF-WARD-13 / DEF-DATA-01 / BM-DATA-10: empty layout cells never count as beds, and a room of only empty cells is listed with 0 beds', () => {
     const items = [
       layoutItem({ bedId: 1, status: 'AVAILABLE' }),
       layoutItem({ bedId: 2, status: 'OCCUPIED' }),
@@ -42,7 +42,7 @@ describe('groupBedsIntoRooms and countRoomBeds', () => {
     expect(rooms[0].beds).toHaveLength(1);
   });
 
-  it('BM-DATA-11: rooms are sorted by name, numeric and case-insensitive, whatever the insertion order', () => {
+  it('BM-WARD-45, BM-DATA-11: rooms are sorted by name, numeric and case-insensitive, whatever the insertion order', () => {
     const rooms = groupBedsIntoRooms(
       ['10', '2', 'Room-B', 'Room-A'].map((roomName, index) =>
         layoutItem({ bedId: index + 1, roomName }),

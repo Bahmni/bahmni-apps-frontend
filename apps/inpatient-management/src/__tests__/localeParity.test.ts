@@ -21,6 +21,11 @@ const USER_MENU_DIR = path.resolve(
   '../../../packages/bahmni-widgets/src/userGlobalAction',
 );
 
+/** A key is present when it exists itself or both i18next plural variants (`_one`, `_other`) exist. */
+const hasKey = (locale: string[], key: string): boolean =>
+  locale.includes(key) ||
+  (locale.includes(`${key}_one`) && locale.includes(`${key}_other`));
+
 const usedKeys = (sourceFiles = collectSourceFiles(SRC_DIR)): string[] => {
   const keys = new Set<string>();
   sourceFiles.forEach((file) => {
@@ -52,8 +57,8 @@ describe('locale files', () => {
     // Shared keys of the spec 002 error table that the data layer does not name itself.
     [...keys, 'INPATIENT_DATA_RETRY', 'INPATIENT_DATA_ERROR_TITLE'].forEach(
       (key) => {
-        expect(Object.keys(en)).toContain(key);
-        expect(Object.keys(es)).toContain(key);
+        expect(hasKey(Object.keys(en), key)).toBe(true);
+        expect(hasKey(Object.keys(es), key)).toBe(true);
       },
     );
   });
