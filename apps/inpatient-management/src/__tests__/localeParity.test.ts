@@ -1,0 +1,56 @@
+import fs from 'fs';
+import path from 'path';
+import en from '../../public/locales/locale_en.json';
+import es from '../../public/locales/locale_es.json';
+
+const SRC_DIR = path.resolve(__dirname, '..');
+
+const collectSourceFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return entry.name === '__tests__' ? [] : collectSourceFiles(fullPath);
+    }
+    return /\.(ts|tsx)$/.test(entry.name) ? [fullPath] : [];
+  });
+
+const usedKeys = (): string[] => {
+  const keys = new Set<string>();
+  collectSourceFiles(SRC_DIR).forEach((file) => {
+    const source = fs.readFileSync(file, 'utf8');
+    for (const match of source.matchAll(
+      /(?:\bt\(\s*['"]|Key=")([A-Z0-9_]+)['"]/g,
+    )) {
+      keys.add(match[1]);
+    }
+  });
+  return [...keys];
+};
+
+describe('locale files', () => {
+  it('BM-SHELL-23: every translation key used in src exists in the en and es locale files', () => {
+    const keys = usedKeys();
+    expect(keys.length).toBeGreaterThan(0);
+    keys.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
+  });
+
+  it('BM-SHELL-34: en and es have identical, sorted key sets and every Spanish text differs from the English one', () => {
+    const enKeys = Object.keys(en);
+    const esKeys = Object.keys(es);
+    expect(esKeys).toEqual(enKeys);
+    expect([...enKeys].sort()).toEqual(enKeys);
+    [
+      'CONFIG_ERROR_NOT_FOUND',
+      'CONFIG_ERROR_VALIDATION_FAILED',
+      'CONFIG_ERROR_SCHEMA_VALIDATION_FAILED',
+    ].forEach((key) => expect(enKeys).toContain(key));
+    enKeys.forEach((key) => {
+      const spanish = (es as Record<string, string>)[key];
+      expect(spanish.trim()).not.toBe('');
+      expect(spanish).not.toBe((en as Record<string, string>)[key]);
+    });
+  });
+});

@@ -1,0 +1,12 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.fallback {
+  @include type-style("body-compact-01");
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $spacing-05;
+  padding: $spacing-05;
+}
