@@ -1,4 +1,5 @@
 import {
+  dispatchConsultationStart,
   filterReplacementEntries,
   groupByDate,
   getFormattedError,
@@ -8,10 +9,12 @@ import {
   getCancellationRecord,
   useSubscribeConsultationSaved,
   formatDateTime,
+  type UserPrivilege,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ServiceRequest } from 'fhir/r4';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
@@ -20,6 +23,7 @@ import {
   emptyTasksBundle,
 } from '../../tasks/__tests__/__mocks__/taskListMocks';
 import TaskList from '../../tasks/TaskList';
+import { UserPrivilegeContext } from '../../userPrivileges/UserPrivilegeContext';
 import type { CancellationDetails } from '../../utils/Investigations';
 import GenericServiceRequestTable from '../GenericServiceRequestTable';
 import { ServiceRequestViewModel } from '../models';
@@ -33,6 +37,7 @@ expect.extend(toHaveNoViolations);
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
+  dispatchConsultationStart: jest.fn(),
   groupByDate: jest.fn(),
   filterReplacementEntries: jest.fn(),
   formatDateTime: jest.fn(() => ({
@@ -1832,6 +1837,117 @@ describe('GenericServiceRequestTable', () => {
         await waitFor(() => {
           expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
         });
+      });
+    });
+  });
+
+  describe('cancel action', () => {
+    const CANCEL_ACTION = {
+      label: 'CANCEL_ACTION_LABEL',
+      type: 'cancel',
+      encounterType: 'Consultation',
+      requiredPrivilege: ['app:clinical:cancelOrder'],
+    };
+    const CANCEL_PRIVILEGE = [
+      { name: 'app:clinical:cancelOrder' },
+    ] as UserPrivilege[];
+
+    const fhirRequest = (id: string) =>
+      ({
+        resourceType: 'ServiceRequest',
+        id,
+        status: 'active',
+        intent: 'order',
+        subject: { reference: 'Patient/patient-123' },
+      }) as ServiceRequest;
+    const row = (id: string, status: string): ServiceRequestViewModel => ({
+      id,
+      testName: `Order ${id}`,
+      priority: 'routine',
+      orderedBy: 'Dr. Test',
+      orderedDate: '2023-12-01T10:30:00.000Z',
+      status,
+      serviceRequest: fhirRequest(id),
+    });
+
+    const renderWithPrivileges = (privileges: UserPrivilege[] | null) => {
+      const Wrapper = createWrapper();
+      return render(
+        <UserPrivilegeContext.Provider
+          value={{
+            userPrivileges: privileges,
+            setUserPrivileges: jest.fn(),
+            isLoading: false,
+            setIsLoading: jest.fn(),
+            error: null,
+            setError: jest.fn(),
+          }}
+        >
+          <Wrapper>
+            <GenericServiceRequestTable
+              config={{
+                orderType: 'Examination Order',
+                actions: [CANCEL_ACTION],
+              }}
+            />
+          </Wrapper>
+        </UserPrivilegeContext.Provider>,
+      );
+    };
+
+    beforeEach(() => {
+      mockGroupByDate.mockReturnValue([
+        {
+          date: '2023-12-01',
+          items: [
+            row('open-1', 'active'),
+            row('done-1', 'completed'),
+            row('cancelled-1', 'revoked'),
+          ],
+        },
+      ]);
+    });
+
+    it('shows the Actions column and a Cancel item only for an order that is neither completed nor cancelled', async () => {
+      renderWithPrivileges(CANCEL_PRIVILEGE);
+
+      expect(await screen.findByText('ACTIONS')).toBeInTheDocument();
+      expect(screen.getByTestId('open-1-actions-menu')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('done-1-actions-menu'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('cancelled-1-actions-menu'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides the Actions column without the cancel privilege', async () => {
+      renderWithPrivileges([]);
+
+      await screen.findByText('Order open-1');
+      expect(screen.queryByText('ACTIONS')).not.toBeInTheDocument();
+    });
+
+    it('opens the cancel panel for the order when Cancel is chosen', async () => {
+      renderWithPrivileges(CANCEL_PRIVILEGE);
+
+      await userEvent.click(await screen.findByTestId('open-1-actions-menu'));
+      await userEvent.click(await screen.findByTestId('open-1-action-cancel'));
+
+      expect(dispatchConsultationStart).toHaveBeenCalledWith({
+        context: {
+          encounterType: 'Consultation',
+          stoppedOrderReasonConceptSet: undefined,
+        },
+        action: {
+          type: 'delete',
+          resources: [
+            {
+              ...fhirRequest('open-1'),
+              category: [{ text: 'Examination Order' }],
+            },
+          ],
+        },
       });
     });
   });

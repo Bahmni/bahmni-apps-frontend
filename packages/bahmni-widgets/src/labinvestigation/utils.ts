@@ -102,6 +102,7 @@ export function formatLabInvestigations(
       note,
       status: labTest.status.toLowerCase(),
       ...(cancellationDetails && { cancellationDetails }),
+      serviceRequest: labTest,
     };
   });
 }

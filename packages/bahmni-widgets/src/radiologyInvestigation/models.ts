@@ -25,10 +25,3 @@ export interface RadiologyInvestigationViewModel {
   readonly cancellationDetails?: CancellationDetails;
   readonly serviceRequest?: ServiceRequest;
 }
-
-export interface RadiologyOrderAction {
-  label: string;
-  type: string;
-  encounterType: string;
-  requiredPrivilege?: string[];
-}

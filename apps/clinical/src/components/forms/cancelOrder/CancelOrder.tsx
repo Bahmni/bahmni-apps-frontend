@@ -85,9 +85,11 @@ const CancelOrder: React.FC<CancelOrderProps> = React.memo(
     });
 
     const conceptSetUuid =
+      encounterSessionStartContext?.context?.stoppedOrderReasonConceptSet ??
       (inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
         | string
-        | undefined) ?? STOP_REASON_VALUESET_TITLE;
+        | undefined) ??
+      STOP_REASON_VALUESET_TITLE;
 
     const { data: conceptStopReasons } = useQuery({
       queryKey: ['stopReasons', conceptSetUuid],

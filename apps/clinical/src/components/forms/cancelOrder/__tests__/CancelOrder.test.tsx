@@ -129,11 +129,12 @@ const mockQueries = (
 interface SetupOptions {
   store?: Record<string, unknown>;
   inputControlConfig?: object;
+  startContext?: object;
 }
 
 const mountForm = async (
   resource: object,
-  { store = {}, inputControlConfig }: SetupOptions = {},
+  { store = {}, inputControlConfig, startContext }: SetupOptions = {},
 ) => {
   const storeMock = makeStoreMock(store);
   mockUseCancelOrderStore.mockReturnValue(storeMock as any);
@@ -141,6 +142,7 @@ const mountForm = async (
     <CancelOrder
       encounterSessionStartContext={
         {
+          context: startContext,
           action: { type: 'delete', resources: [res] },
         } as ConsultationEventPayload
       }
@@ -298,6 +300,21 @@ describe('CancelOrder', () => {
       expect(mockUseQuery).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: ['stopReasons', 'Stopped Order Reason'],
+        }),
+      );
+    });
+
+    it('prefers the concept set of the action over the one of the control config', async () => {
+      await mountOrderForm({
+        startContext: { stoppedOrderReasonConceptSet: 'Action Stop Reasons' },
+        inputControlConfig: {
+          metadata: { stoppedOrderReasonConceptSet: 'Custom Stop Reasons' },
+        },
+      });
+
+      expect(mockUseQuery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queryKey: ['stopReasons', 'Action Stop Reasons'],
         }),
       );
     });

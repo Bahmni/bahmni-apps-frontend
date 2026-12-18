@@ -140,6 +140,68 @@ describe('cancelOrder input control', () => {
     expect(control!.handledResourceTypes).toEqual(['ServiceRequest']);
     expect(control!.handledActionTypes).toEqual(['delete']);
   });
+
+  describe('onSubmitError', () => {
+    const cancelOrderControl = () =>
+      getRegisteredInputControls().find((c) => c.key === 'cancelOrder')!;
+
+    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
+      'resets the store and closes the pad on %s',
+      (key) => {
+        const closePad = jest.fn();
+        useCancelOrderStore.getState().setOrderToCancel({
+          resourceType: 'ServiceRequest',
+          id: 'sr-1',
+          status: 'active',
+          intent: 'order',
+          subject: { reference: 'Patient/p-1' },
+        });
+
+        cancelOrderControl().onSubmitError!(new Error(key), { closePad });
+
+        expect(useCancelOrderStore.getState().orderToCancel).toBeNull();
+        expect(closePad).toHaveBeenCalled();
+      },
+    );
+
+    it('ignores other errors', () => {
+      const closePad = jest.fn();
+
+      cancelOrderControl().onSubmitError!(new Error('Server error'), {
+        closePad,
+      });
+
+      expect(closePad).not.toHaveBeenCalled();
+    });
+  });
+
+  it('onSubmitSuccess dispatches a CANCEL_ORDER audit event naming the cancelled order', () => {
+    jest.clearAllMocks();
+    useCancelOrderStore.getState().setOrderToCancel({
+      resourceType: 'ServiceRequest',
+      id: 'order-1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p-1' },
+      code: { text: 'Physical Examination' },
+    });
+
+    getCancelOrderControl()!.onSubmitSuccess!({
+      patientUUID: 'patient-1',
+      encounterTypeName: 'Consultation',
+      updatedConcepts: new Map(),
+    });
+
+    expect(mockDispatchAuditEvent).toHaveBeenCalledWith({
+      eventType: 'CANCEL_ORDER',
+      patientUuid: 'patient-1',
+      messageParams: {
+        orderUuid: 'order-1',
+        orderName: 'Physical Examination',
+      },
+    });
+    useCancelOrderStore.getState().reset();
+  });
 });
 
 describe('cancelVaccination input control', () => {

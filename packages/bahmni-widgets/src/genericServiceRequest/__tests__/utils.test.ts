@@ -87,6 +87,7 @@ describe('mapServiceRequest', () => {
       orderedBy: 'Dr. Smith',
       orderedDate: '2026-12-01T10:00:00.000Z',
       status: 'revoked',
+      serviceRequest: order({ status: 'revoked' }),
     });
   });
 

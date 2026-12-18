@@ -122,6 +122,9 @@ export {
   getValidationMessage,
   PATIENT_NOT_FOUND_ERROR_KEY,
   EOC_LOCKED_ERROR_KEY,
+  ORDER_CANCELLED_ERROR_KEY,
+  ORDER_COMPLETED_ERROR_KEY,
+  isOrderStateError,
 } from './errorHandling';
 export type { ErrorKind } from './errorHandling';
 export {

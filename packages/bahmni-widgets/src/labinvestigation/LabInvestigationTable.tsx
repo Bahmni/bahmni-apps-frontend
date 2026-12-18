@@ -2,6 +2,11 @@ import {
   Accordion,
   AccordionItem,
   CodeSnippetSkeleton,
+  DataTable,
+  Link,
+  Modal,
+  StatusTag,
+  Tag,
 } from '@bahmni/design-system';
 import {
   shouldEnableEncounterFilter,
@@ -11,21 +16,39 @@ import {
   getLabInvestigationsBundle,
   getDiagnosticReports,
   useSubscribeConsultationSaved,
+  formatDateTime,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useEffect, useState } from 'react';
 
+import {
+  ServiceRequestStatus,
+  STATUS_TRANSLATION_MAP,
+} from '../genericServiceRequest/models';
+import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
+import {
+  Actions,
+  OrderActionType,
+  useOrderActions,
+  type OrderAction,
+} from '../orderActions';
+import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { WidgetProps } from '../registry/model';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
-import LabInvestigationItem from './LabInvestigationItem';
-import { FormattedLabInvestigations, LabInvestigationsByDate } from './models';
+import AttachmentViewer from './AttachmentViewer';
+import LabTestResults from './LabTestResults';
+import {
+  FormattedLabInvestigations,
+  LabInvestigationPriority,
+  LabInvestigationsByDate,
+} from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import {
   formatLabInvestigations,
@@ -33,6 +56,18 @@ import {
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
+
+const getAvailableActions = (
+  actions: OrderAction[],
+  test: FormattedLabInvestigations,
+): OrderAction[] =>
+  actions.filter(
+    (action) =>
+      action.type !== OrderActionType.Cancel ||
+      (test.status !== ServiceRequestStatus.Revoked &&
+        test.status !== ServiceRequestStatus.Completed &&
+        !test.reportIds?.length),
+  );
 
 const fetchLabInvestigations = async (
   patientUUID: string,
@@ -53,7 +88,7 @@ const fetchLabInvestigations = async (
   return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
 };
 
-const LabInvestigation: React.FC<WidgetProps> = ({
+const LabInvestigationTable: React.FC<WidgetProps> = ({
   config,
   encounterUuids,
   episodeOfCareUuids,
@@ -63,6 +98,9 @@ const LabInvestigation: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const categoryName = config?.orderType as string;
   const numberOfVisits = config?.numberOfVisits as number;
+  const { permittedActions, hasActions } = useOrderActions(config);
+  const [attachmentsTest, setAttachmentsTest] =
+    useState<FormattedLabInvestigations>();
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
     new Set([0]),
   );
@@ -193,6 +231,94 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     }));
   }, [sortedLabInvestigations, diagnosticReports]);
 
+  const headers = useMemo(
+    () => [
+      { key: 'testName', header: t('SERVICE_REQUEST_TEST_NAME') },
+      { key: 'results', header: t('LAB_TEST_RESULT') },
+      { key: 'orderedBy', header: t('SERVICE_REQUEST_ORDERED_BY') },
+      { key: 'orderedOn', header: t('SERVICE_REQUEST_ORDERED_ON') },
+      { key: 'status', header: t('SERVICE_REQUEST_ORDERED_STATUS') },
+      ...(hasActions ? [{ key: 'actions', header: t('ACTIONS') }] : []),
+    ],
+    [t, hasActions],
+  );
+
+  const renderCell = useCallback(
+    (test: FormattedLabInvestigations, cellId: string) => {
+      const isCancelled = test.status === ServiceRequestStatus.Revoked;
+
+      switch (cellId) {
+        case 'testName': {
+          return (
+            <div className={styles.labTestInfo}>
+              <span>{test.testName}</span>
+              {test.testType === 'Panel' && (
+                <span className={styles.testDetails}>
+                  {t(`LAB_TEST_${test.testType.toUpperCase()}`)}
+                </span>
+              )}
+              <OrderNoteTooltip
+                orderId={test.id}
+                note={test.note}
+                isCancelled={isCancelled}
+                cancellationDetails={cancellationDetailsByOrderId.get(test.id)}
+              />
+              {test.priority === LabInvestigationPriority.stat && (
+                <Tag
+                  type="red"
+                  data-testid={`lab-test-priority-${test.priority}`}
+                >
+                  {t(`LAB_TEST_${test.priority.toUpperCase()}`)}
+                </Tag>
+              )}
+            </div>
+          );
+        }
+        case 'results':
+          return test.attachments && test.attachments.length > 0 ? (
+            <Link
+              onClick={() => setAttachmentsTest(test)}
+              className={styles.viewAttachmentsLink}
+            >
+              {t('LAB_TEST_VIEW_ATTACHMENT', {
+                count: test.attachments.length,
+              })}
+            </Link>
+          ) : (
+            '--'
+          );
+        case 'orderedBy':
+          return test.orderedBy;
+        case 'orderedOn':
+          return test.orderedDate
+            ? formatDateTime(test.orderedDate, t, true).formattedResult
+            : '-';
+        case 'status':
+          return (
+            <StatusTag
+              label={t(
+                STATUS_TRANSLATION_MAP[test.status as ServiceRequestStatus],
+              )}
+              dotClassName={getStatusDotClassName(test.status, styles)}
+              testId={`${test.id}-status`}
+            />
+          );
+        case 'actions':
+          return (
+            <Actions
+              actions={getAvailableActions(permittedActions, test)}
+              orderId={test.id}
+              serviceRequest={test.serviceRequest}
+              categoryName={categoryName}
+            />
+          );
+        default:
+          return null;
+      }
+    },
+    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
+  );
+
   if (hasError) {
     return (
       <div className={styles.labInvestigationTableBodyError}>
@@ -242,25 +368,63 @@ const LabInvestigation: React.FC<WidgetProps> = ({
               }}
               title={group.date}
             >
-              {group.tests?.map((test) => (
-                <LabInvestigationItem
-                  key={test.id ?? `${group.date}-${test.testName}`}
-                  test={test}
-                  cancellationDetails={cancellationDetailsByOrderId.get(
-                    test.id,
-                  )}
-                  isOpen={openAccordionIndices.has(index)}
-                  hasProcessedReport={
-                    !!test.reportIds && test.reportIds.length > 0
-                  }
-                />
-              ))}
+              <DataTable
+                columns={headers}
+                rows={group.tests}
+                ariaLabel={t('SERVICE_REQUEST_HEADING')}
+                dataTestId={`lab-investigation-table-${group.date}`}
+                emptyStateMessage={t('LAB_TEST_UNAVAILABLE')}
+                renderCell={renderCell}
+                shouldRowBeExpandable={(test) =>
+                  test.status !== ServiceRequestStatus.Revoked ||
+                  !!test.reportIds?.length
+                }
+                renderExpandedContent={(test) => (
+                  <tr>
+                    <td className={styles.expandableContentSpacer} />
+                    <td
+                      colSpan={headers.length}
+                      className={styles.expandedContent}
+                    >
+                      <LabTestResults test={test} />
+                    </td>
+                  </tr>
+                )}
+                className={styles.labInvestigationTable}
+              />
             </AccordionItem>
           ),
         )}
       </Accordion>
+      {attachmentsTest?.attachments && (
+        <Modal
+          open
+          onRequestClose={() => setAttachmentsTest(undefined)}
+          passiveModal
+          modalHeading={t('LAB_TEST_VIEW_ATTACHMENT', {
+            count: attachmentsTest.attachments.length,
+          })}
+          testId="attachments-modal"
+          size="lg"
+          id="modalIdForActionAreaLayout"
+          portalId={'main-display-area'}
+        >
+          <Modal.Body>
+            <div className={styles.attachmentsContainer}>
+              {attachmentsTest.attachments.map((attachment, index) => (
+                <AttachmentViewer
+                  key={attachment.id || index}
+                  attachment={attachment}
+                  index={index + 1}
+                  totalCount={attachmentsTest.attachments!.length}
+                />
+              ))}
+            </div>
+          </Modal.Body>
+        </Modal>
+      )}
     </div>
   );
 };
 
-export default LabInvestigation;
+export default LabInvestigationTable;

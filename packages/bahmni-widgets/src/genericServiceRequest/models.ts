@@ -1,3 +1,5 @@
+import type { ServiceRequest } from 'fhir/r4';
+
 import type { CancellationDetails } from '../utils/Investigations';
 
 export enum ServiceRequestStatus {
@@ -24,4 +26,5 @@ export interface ServiceRequestViewModel {
   replaces?: string[];
   note?: string;
   cancellationDetails?: CancellationDetails;
+  serviceRequest?: ServiceRequest;
 }

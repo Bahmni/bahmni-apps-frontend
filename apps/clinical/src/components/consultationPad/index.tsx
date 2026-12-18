@@ -578,6 +578,9 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
         type: 'error',
         timeout: 5000,
       });
+      activeEntries.forEach((entry) =>
+        entry.onSubmitError?.(new Error(errorMessage), { closePad: onClose }),
+      );
     } finally {
       setIsSubmitting(false);
     }
