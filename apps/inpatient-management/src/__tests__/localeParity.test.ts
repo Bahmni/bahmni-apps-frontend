@@ -14,12 +14,19 @@ const collectSourceFiles = (dir: string): string[] =>
     return /\.(ts|tsx)$/.test(entry.name) ? [fullPath] : [];
   });
 
-const usedKeys = (): string[] => {
+// The shared user menu (header) translates with the host app's namespace, so this app must ship its keys,
+// like admin, registration and appointments do. The app tests mock the widget, so check its source here.
+const USER_MENU_DIR = path.resolve(
+  SRC_DIR,
+  '../../../packages/bahmni-widgets/src/userGlobalAction',
+);
+
+const usedKeys = (sourceFiles = collectSourceFiles(SRC_DIR)): string[] => {
   const keys = new Set<string>();
-  collectSourceFiles(SRC_DIR).forEach((file) => {
+  sourceFiles.forEach((file) => {
     const source = fs.readFileSync(file, 'utf8');
     for (const match of source.matchAll(
-      /(?:\bt\(\s*['"]|Key=")([A-Z0-9_]+)['"]/g,
+      /(?:\bt\(\s*['"]|Key="|\blabel:\s*['"])([A-Z0-9_]+)['"]/g,
     )) {
       keys.add(match[1]);
     }
@@ -31,6 +38,20 @@ describe('locale files', () => {
   it('BM-SHELL-23: every translation key used in src exists in the en and es locale files', () => {
     const keys = usedKeys();
     expect(keys.length).toBeGreaterThan(0);
+    keys.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
+  });
+
+  it('BM-SHELL-23: every key the shared user menu uses exists in the en and es locale files (no raw keys in the header)', () => {
+    const keys = usedKeys(collectSourceFiles(USER_MENU_DIR));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'USER_GLOBAL_ACTION_BUTTON',
+        'USER_LOGOUT_GLOBAL_ACTION',
+      ]),
+    );
     keys.forEach((key) => {
       expect(Object.keys(en)).toContain(key);
       expect(Object.keys(es)).toContain(key);
