@@ -1146,7 +1146,6 @@ describe('MedicationsTable', () => {
 
       render(<MedicationsTable />);
 
-      // Active orders are listed before scheduled ones by the table itself
       expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
 
       const statusHeader = screen.getAllByTestId('table-header-status')[0];

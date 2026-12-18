@@ -125,7 +125,7 @@ const TaskList: React.FC<TaskListProps> = ({
     encounterUuids,
   );
 
-  const { data, isLoading, isFetched, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['tasks', patientUuid, orderReference, encounterUuids],
     queryFn: () =>
       fetchAndTransformTasks(
@@ -178,9 +178,9 @@ const TaskList: React.FC<TaskListProps> = ({
   }, [data, taskTypes, showOnlyLeafTasks]);
 
   useEffect(() => {
-    if (!isFetched) return;
+    if (!data) return;
     onTasksLoaded?.(filteredTasks.length > 0);
-  }, [isFetched, filteredTasks.length, onTasksLoaded]);
+  }, [data, filteredTasks.length, onTasksLoaded]);
 
   const columns = useMemo(() => {
     const baseColumns = [
