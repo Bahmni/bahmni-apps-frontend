@@ -19,10 +19,7 @@ import {
   PersonAttributesData,
   AdditionalIdentifiersData,
 } from '../models/patient';
-import {
-  DuplicateCheckFailedError,
-  DuplicatesFoundError,
-} from '../utils/duplicatesFoundError';
+import { DuplicateCheckFailedError } from '../utils/duplicatesFoundError';
 import { buildFhirPatient } from '../utils/fhirPatientMapper';
 import { buildRelatedPersonPayload } from '../utils/patientDataConverter';
 import { useIdentifierTypes } from './useAdditionalIdentifiers';
@@ -83,7 +80,8 @@ export const useUpdatePatient = () => {
 
       if (formData.checkDuplicates) {
         const duplicates = await formData.checkDuplicates(payload);
-        if (duplicates.length > 0) throw new DuplicatesFoundError();
+
+        if (duplicates.length > 0) return { blockedByDuplicates: duplicates };
       }
 
       const patient = await updateFhirPatient<Patient>(
@@ -119,6 +117,7 @@ export const useUpdatePatient = () => {
       return patient;
     },
     onSuccess: (response, variables) => {
+      if (response && 'blockedByDuplicates' in response) return;
       addNotification({
         title: t('NOTIFICATION_SUCCESS_TITLE'),
         message: t('NOTIFICATION_PATIENT_UPDATED_SUCCESSFULLY'),
@@ -155,11 +154,7 @@ export const useUpdatePatient = () => {
       }
     },
     onError: (error) => {
-      if (
-        error instanceof DuplicatesFoundError ||
-        error instanceof DuplicateCheckFailedError
-      )
-        return;
+      if (error instanceof DuplicateCheckFailedError) return;
       const message = (
         error instanceof Error ? error.message : String(error)
       ).replace(TRAILING_BRACKETED_SUFFIX, '');

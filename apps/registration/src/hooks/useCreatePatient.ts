@@ -20,10 +20,7 @@ import {
   PersonAttributesData,
   AdditionalIdentifiersData,
 } from '../models/patient';
-import {
-  DuplicateCheckFailedError,
-  DuplicatesFoundError,
-} from '../utils/duplicatesFoundError';
+import { DuplicateCheckFailedError } from '../utils/duplicatesFoundError';
 import { buildFhirPatient } from '../utils/fhirPatientMapper';
 import { buildRelatedPersonPayload } from '../utils/patientDataConverter';
 import { useIdentifierTypes } from './useAdditionalIdentifiers';
@@ -82,7 +79,8 @@ export const useCreatePatient = () => {
         const duplicates = await formData.checkDuplicates(
           buildPayload(formData.profile),
         );
-        if (duplicates.length > 0) throw new DuplicatesFoundError();
+
+        if (duplicates.length > 0) return { blockedByDuplicates: duplicates };
       }
 
       let identifierValue: string | undefined;
@@ -119,6 +117,7 @@ export const useCreatePatient = () => {
       return patient;
     },
     onSuccess: async (response) => {
+      if (response && 'blockedByDuplicates' in response) return;
       addNotification({
         title: t('NOTIFICATION_SUCCESS_TITLE'),
         message: t('NOTIFICATION_PATIENT_SAVED_SUCCESSFULLY'),
@@ -150,11 +149,7 @@ export const useCreatePatient = () => {
       }
     },
     onError: (error) => {
-      if (
-        error instanceof DuplicatesFoundError ||
-        error instanceof DuplicateCheckFailedError
-      )
-        return;
+      if (error instanceof DuplicateCheckFailedError) return;
       addNotification({
         type: 'error',
         title: t(
