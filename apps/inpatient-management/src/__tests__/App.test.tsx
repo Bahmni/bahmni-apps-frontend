@@ -8,7 +8,7 @@ import {
 import { useActivePractitioner, useUserPrivilege } from '@bahmni/widgets';
 import { render, screen } from '@testing-library/react';
 import { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import App from '../App';
 
 jest.mock('@bahmni/services', () => ({
@@ -44,10 +44,15 @@ jest.mock('@tanstack/react-query-devtools', () => ({
   ReactQueryDevtools: () => null,
 }));
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 const renderApp = (entry = '/') =>
   render(
-    <MemoryRouter initialEntries={[entry]}>
-      <App />
+    <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
+      <Routes>
+        <Route path={`${MOUNT}/*`} element={<App />} />
+      </Routes>
     </MemoryRouter>,
   );
 

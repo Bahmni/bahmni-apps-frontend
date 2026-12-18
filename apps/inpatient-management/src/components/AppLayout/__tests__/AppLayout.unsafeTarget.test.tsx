@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { AppLayout } from '../AppLayout';
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   UserGlobalAction: () => <div data-testid="user-global-action-test-id" />,
@@ -42,11 +45,18 @@ describe('AppLayout IPD Care with an unsafe target', () => {
   it('BM-SHELL-21: a target outside this origin never reaches location.assign', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/ward-management/queues']}>
+      <MemoryRouter initialEntries={[`${MOUNT}/ward-management/queues`]}>
         <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="/ward-management/queues" element={<div />} />
-          </Route>
+          <Route
+            path={`${MOUNT}/*`}
+            element={
+              <Routes>
+                <Route element={<AppLayout />}>
+                  <Route path="/ward-management/queues" element={<div />} />
+                </Route>
+              </Routes>
+            }
+          />
         </Routes>
       </MemoryRouter>,
     );

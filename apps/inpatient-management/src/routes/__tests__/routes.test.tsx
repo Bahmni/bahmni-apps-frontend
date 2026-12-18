@@ -3,6 +3,7 @@ import { axe } from 'jest-axe';
 import { Suspense } from 'react';
 import {
   MemoryRouter,
+  Route,
   Routes,
   useLocation,
   useNavigationType,
@@ -33,25 +34,35 @@ const LocationDisplay = () => {
   );
 };
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 const renderAt = (entry: string) =>
   render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
       <LocationDisplay />
       <Suspense fallback={<div>loading</div>}>
-        <Routes>{renderRoutes(routes)}</Routes>
+        <Routes>
+          <Route
+            path={`${MOUNT}/*`}
+            element={<Routes>{renderRoutes(routes)}</Routes>}
+          />
+        </Routes>
       </Suspense>
     </MemoryRouter>,
   );
 
+const currentLocation = () => screen.getByTestId('location').textContent;
+
 describe('routes', () => {
-  it('BM-SHELL-03: entering at / replaces the entry with /ward-management/queues and renders the queues page', async () => {
+  it('BM-SHELL-03: entering at /inpatient-management replaces the entry with /inpatient-management/ward-management/queues and renders the queues page', async () => {
     renderAt('/');
 
     expect(
       await screen.findByTestId('inpatient-queues-page-test-id'),
     ).toBeInTheDocument();
     const location = screen.getByTestId('location');
-    expect(location).toHaveTextContent('/ward-management/queues');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
     expect(location).toHaveAttribute('data-navigation-type', 'REPLACE');
     expect(screen.getByRole('tab', { name: 'Patient Queues' })).toHaveAttribute(
       'aria-selected',
@@ -59,26 +70,26 @@ describe('routes', () => {
     );
   });
 
-  it('BM-SHELL-04: /ward-management?x=1 redirects to /ward-management/queues?x=1 keeping the query string', async () => {
+  it('BM-SHELL-04: /inpatient-management/ward-management?x=1 redirects to .../ward-management/queues?x=1 keeping the query string', async () => {
     renderAt('/ward-management?x=1');
 
     expect(
       await screen.findByTestId('inpatient-queues-page-test-id'),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/ward-management/queues?x=1',
-    );
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues?x=1`);
   });
 
-  it('BM-SHELL-05: an unknown URL lands on /ward-management/queues with the entry replaced and the query kept', async () => {
+  it('BM-SHELL-05: an unknown URL under /inpatient-management lands on .../ward-management/queues with the entry replaced and the query kept', async () => {
     renderAt('/does/not/exist?x=1');
 
     expect(
       await screen.findByTestId('inpatient-queues-page-test-id'),
     ).toBeInTheDocument();
-    const location = screen.getByTestId('location');
-    expect(location).toHaveTextContent('/ward-management/queues?x=1');
-    expect(location).toHaveAttribute('data-navigation-type', 'REPLACE');
+    expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues?x=1`);
+    expect(screen.getByTestId('location')).toHaveAttribute(
+      'data-navigation-type',
+      'REPLACE',
+    );
   });
 
   it('BM-SHELL-08: the bed deep link renders the beds route with bedId 9 and the search params intact', async () => {
@@ -86,8 +97,8 @@ describe('routes', () => {
 
     const page = await screen.findByTestId('inpatient-beds-page-test-id');
     expect(page).toHaveAttribute('data-bed-id', '9');
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/ward-management/beds/bed/9?ward=W1&room=Room-1',
+    expect(currentLocation()).toBe(
+      `${MOUNT}/ward-management/beds/bed/9?ward=W1&room=Room-1`,
     );
   });
 

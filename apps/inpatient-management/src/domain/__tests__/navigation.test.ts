@@ -1,4 +1,30 @@
-import { getSelectedTabId, isSafeNavigationTarget } from '../navigation';
+import {
+  getSelectedTabId,
+  isSafeNavigationTarget,
+  toAppPath,
+  toRoutePath,
+} from '../navigation';
+
+describe('toAppPath / toRoutePath', () => {
+  it.each([
+    ['/', '/inpatient-management'],
+    ['/ward-management/queues', '/inpatient-management/ward-management/queues'],
+    [
+      '/ward-management/beds/bed/9',
+      '/inpatient-management/ward-management/beds/bed/9',
+    ],
+  ])('BM-SHELL-03: %s maps to the mounted path %s and back', (route, app) => {
+    expect(toAppPath(route)).toBe(app);
+    expect(toRoutePath(app)).toBe(route);
+  });
+
+  it('BM-SHELL-03: a pathname outside the mount is returned unchanged', () => {
+    expect(toRoutePath('/other/place')).toBe('/other/place');
+    expect(toRoutePath('/inpatient-managementX/ward-management')).toBe(
+      '/inpatient-managementX/ward-management',
+    );
+  });
+});
 
 describe('getSelectedTabId', () => {
   it.each([

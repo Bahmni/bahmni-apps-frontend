@@ -48,25 +48,35 @@ const ViewModeConsumer = ({ label }: { label: string }) => {
   );
 };
 
+// The distro mounts the app at /inpatient-management/* (distro/src/app/app.tsx); the tests mount it the same way.
+const MOUNT = '/inpatient-management';
+
 const renderLayout = (entry = '/ward-management/queues') =>
   render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={[`${MOUNT}${entry}`]}>
       <LocationDisplay />
       <Routes>
-        <Route element={<AppLayout />}>
-          <Route
-            path="/ward-management/queues"
-            element={<ViewModeConsumer label="queues" />}
-          />
-          <Route
-            path="/ward-management/beds"
-            element={<ViewModeConsumer label="beds" />}
-          />
-          <Route
-            path="/ward-management/beds/patient/:patientUuid"
-            element={<ViewModeConsumer label="patient" />}
-          />
-        </Route>
+        <Route
+          path={`${MOUNT}/*`}
+          element={
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route
+                  path="/ward-management/queues"
+                  element={<ViewModeConsumer label="queues" />}
+                />
+                <Route
+                  path="/ward-management/beds"
+                  element={<ViewModeConsumer label="beds" />}
+                />
+                <Route
+                  path="/ward-management/beds/patient/:patientUuid"
+                  element={<ViewModeConsumer label="patient" />}
+                />
+              </Route>
+            </Routes>
+          }
+        />
       </Routes>
     </MemoryRouter>,
   );
@@ -113,7 +123,7 @@ describe('AppLayout hand-offs and responsive behaviour', () => {
       expect(assign).toHaveBeenCalledWith(
         '/bahmni/bedmanagement/#/home/careViewDashboard',
       );
-      expect(currentLocation()).toBe('/ward-management/queues');
+      expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
       expect(locationKey()).toBe(before);
     });
 
@@ -143,11 +153,18 @@ describe('AppLayout hand-offs and responsive behaviour', () => {
     };
 
     render(
-      <MemoryRouter initialEntries={['/ward-management/queues']}>
+      <MemoryRouter initialEntries={[`${MOUNT}/ward-management/queues`]}>
         <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="/ward-management/queues" element={<Boom />} />
-          </Route>
+          <Route
+            path={`${MOUNT}/*`}
+            element={
+              <Routes>
+                <Route element={<AppLayout />}>
+                  <Route path="/ward-management/queues" element={<Boom />} />
+                </Route>
+              </Routes>
+            }
+          />
         </Routes>
       </MemoryRouter>,
     );
