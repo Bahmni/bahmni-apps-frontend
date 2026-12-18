@@ -2,7 +2,10 @@ import {
   MedicationRequest as FhirMedicationRequest,
   Medication,
 } from 'fhir/r4';
-import { DURATION_UNIT_OPTIONS } from '../../constants/medications';
+import {
+  DURATION_UNIT_OPTIONS,
+  MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
+} from '../../constants/medications';
 import { Concept } from '../../models/encounterConcepts';
 import {
   DurationUnitOption,
@@ -92,6 +95,8 @@ export function parseFhirToMedicationInputEntry(
 
   const resourceId = fhirMedRequest.id ?? crypto.randomUUID();
 
+  const actions = extractFulfilmentActions(fhirMedRequest);
+
   return {
     id: resourceId,
     fhirResourceId: fhirMedRequest.id ?? undefined,
@@ -113,9 +118,21 @@ export function parseFhirToMedicationInputEntry(
     note,
     medicationReason,
     errors: {},
-    actions: [],
+    actions,
     hasBeenValidated: false,
   };
+}
+
+function extractFulfilmentActions(
+  fhirMedRequest: FhirMedicationRequest,
+): string[] {
+  const actions = (fhirMedRequest.extension ?? [])
+    .filter(
+      (extension) => extension.url === MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
+    )
+    .map((extension) => extension.valueCode?.trim())
+    .filter((action): action is string => !!action);
+  return [...new Set(actions)];
 }
 
 function buildMedicationResource(

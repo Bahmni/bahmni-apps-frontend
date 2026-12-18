@@ -217,6 +217,34 @@ describe('parseFhirToMedicationInputEntry', () => {
     expect(result.medication.id).toBe('contained-med');
   });
 
+  it('reads the fulfilment actions from the extensions', () => {
+    const url =
+      'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions';
+    const result = parseFhirToMedicationInputEntry(
+      createMockFhirMedRequest({
+        extension: [
+          { url, valueCode: 'dispense' },
+          { url, valueCode: ' record-administration ' },
+          { url, valueCode: 'dispense' },
+          { url, valueCode: '' },
+          { url: 'http://example.org/other', valueCode: 'ignored' },
+        ],
+      }),
+      mockConfig,
+    );
+
+    expect(result.actions).toEqual(['dispense', 'record-administration']);
+  });
+
+  it('has no actions when the MedicationRequest has no extensions', () => {
+    const result = parseFhirToMedicationInputEntry(
+      createMockFhirMedRequest(),
+      mockConfig,
+    );
+
+    expect(result.actions).toEqual([]);
+  });
+
   it('parses start date from boundsPeriod', () => {
     const fhirMed = createMockFhirMedRequest();
     const result = parseFhirToMedicationInputEntry(fhirMed, mockConfig);
