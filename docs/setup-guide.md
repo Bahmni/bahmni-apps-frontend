@@ -10,7 +10,7 @@ Bahmni Apps Frontend is a React TypeScript monorepo application for Bahmni's mod
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** (v22.x or later recommended)
+- **Node.js** (v22.22 or later recommended)
 
   - [Download Node.js](https://nodejs.org/en/download/)
   - Verify installation: `node --version`
