@@ -7,7 +7,7 @@ import {
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
@@ -53,12 +53,25 @@ jest.mock('../utils', () => ({
   sortMedicationsByDateDistance: jest.fn(),
 }));
 
-jest.mock('../../tasks/TaskList', () => ({
-  __esModule: true,
-  default: ({ orderReference }: { orderReference: string }) => (
-    <div data-testid={`task-list-${orderReference}`} />
-  ),
-}));
+// Orders whose (mocked) task list reports that it has no tasks.
+const mockOrdersWithoutTasks = new Set<string>();
+
+jest.mock('../../tasks/TaskList', () => {
+  const MockTaskList = ({
+    orderReference,
+    onTasksLoaded,
+  }: {
+    orderReference: string;
+    onTasksLoaded?: (hasTasks: boolean) => void;
+  }) => {
+    const { useEffect } = jest.requireActual('react');
+    useEffect(() => {
+      onTasksLoaded?.(!mockOrdersWithoutTasks.has(orderReference));
+    }, [orderReference, onTasksLoaded]);
+    return <div data-testid={`task-list-${orderReference}`} />;
+  };
+  return { __esModule: true, default: MockTaskList };
+});
 
 jest.mock('react-router', () => ({
   useParams: jest.fn(),
@@ -1147,6 +1160,8 @@ describe('MedicationsTable', () => {
   });
 
   describe('tasks', () => {
+    beforeEach(() => mockOrdersWithoutTasks.clear());
+
     const mockOrders = () =>
       mockUseQuery.mockReturnValue({
         data: [
@@ -1169,6 +1184,21 @@ describe('MedicationsTable', () => {
       ).toHaveLength(2);
       expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
       expect(screen.getByTestId('task-list-order-2')).toBeInTheDocument();
+    });
+
+    it('drops the expand control and the row of an order without tasks', async () => {
+      mockOrdersWithoutTasks.add('order-2');
+      mockOrders();
+
+      render(<MedicationsTable config={{ showTasks: true }} />);
+
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole('button', { name: /current row/i }),
+        ).toHaveLength(1),
+      );
+      expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('task-list-order-2')).not.toBeInTheDocument();
     });
 
     it('does not expand anything when showTasks is off', () => {

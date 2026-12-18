@@ -231,6 +231,19 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
 
+  const [ordersWithoutTasks, setOrdersWithoutTasks] = useState<Set<string>>(
+    new Set(),
+  );
+  const handleTasksLoaded = (orderId: string, hasTasks: boolean) => {
+    setOrdersWithoutTasks((previous) => {
+      if (previous.has(orderId) === !hasTasks) return previous;
+      const next = new Set(previous);
+      if (hasTasks) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  };
+
   const emptyEncounterFilter = shouldEnableEncounterFilter(
     episodeOfCareUuids,
     encounterUuids,
@@ -244,6 +257,12 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     queryFn: () =>
       getPatientMedications(patientUUID!, code, encounterUuids!, true),
   });
+
+  useEffect(() => {
+    setOrdersWithoutTasks((previous) =>
+      previous.size === 0 ? previous : new Set(),
+    );
+  }, [data]);
 
   // Handle errors with notifications
   useEffect(() => {
@@ -411,21 +430,26 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     return {
       key: `expandable-${rows.map((row) => row.id).join(',')}`,
       props: {
-        shouldRowBeExpandable: () => true,
-        renderExpandedContent: (row: FormattedMedicationRequest) => (
-          <tr data-testid={`medication-tasks-${row.id}`}>
-            <td className={styles.expandableContentSpacer} />
-            <td colSpan={columnCount} className={styles.expandedContent}>
-              <TaskList
-                config={tasksControlConfig}
-                episodeOfCareUuids={episodeOfCareUuids}
-                encounterUuids={encounterUuids}
-                orderReference={row.id}
-                showEmptyStateMessage={false}
-              />
-            </td>
-          </tr>
-        ),
+        shouldRowBeExpandable: (row: FormattedMedicationRequest) =>
+          !ordersWithoutTasks.has(row.id),
+        renderExpandedContent: (row: FormattedMedicationRequest) =>
+          ordersWithoutTasks.has(row.id) ? null : (
+            <tr data-testid={`medication-tasks-${row.id}`}>
+              <td className={styles.expandableContentSpacer} />
+              <td colSpan={columnCount} className={styles.expandedContent}>
+                <TaskList
+                  config={tasksControlConfig}
+                  episodeOfCareUuids={episodeOfCareUuids}
+                  encounterUuids={encounterUuids}
+                  orderReference={row.id}
+                  showEmptyStateMessage={false}
+                  onTasksLoaded={(hasTasks) =>
+                    handleTasksLoaded(row.id, hasTasks)
+                  }
+                />
+              </td>
+            </tr>
+          ),
         initialExpandedRows: rows.map((row) => row.id),
       },
     };

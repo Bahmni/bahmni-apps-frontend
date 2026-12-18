@@ -9,7 +9,7 @@ import {
 } from '@bahmni/services';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Task } from 'fhir/r4';
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useEffect } from 'react';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { WidgetProps } from '../registry';
 import TaskActions from './actions/TaskActions';
@@ -20,6 +20,7 @@ import TaskViewResults from './views/TaskViewResults';
 interface TaskListProps extends WidgetProps {
   orderReference?: string;
   showEmptyStateMessage?: boolean;
+  onTasksLoaded?: (hasTasks: boolean) => void;
 }
 
 const mapTaskToViewModel = (
@@ -107,6 +108,7 @@ const TaskList: React.FC<TaskListProps> = ({
   encounterUuids,
   orderReference,
   showEmptyStateMessage = true,
+  onTasksLoaded,
 }) => {
   const { t } = useTranslation();
   const patientUuid = usePatientUUID();
@@ -121,7 +123,7 @@ const TaskList: React.FC<TaskListProps> = ({
     encounterUuids,
   );
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isFetched, error, refetch } = useQuery({
     queryKey: ['tasks', patientUuid, orderReference, encounterUuids],
     queryFn: () =>
       fetchAndTransformTasks(
@@ -172,6 +174,11 @@ const TaskList: React.FC<TaskListProps> = ({
 
     return tasks;
   }, [data, taskTypes, showOnlyLeafTasks]);
+
+  useEffect(() => {
+    if (!isFetched) return;
+    onTasksLoaded?.(filteredTasks.length > 0);
+  }, [isFetched, filteredTasks.length, onTasksLoaded]);
 
   const columns = useMemo(() => {
     const baseColumns = [
