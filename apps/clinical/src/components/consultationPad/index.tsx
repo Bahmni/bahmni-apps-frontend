@@ -447,6 +447,17 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
       return;
     }
 
+    const notifySaved = (
+      patientUUID: string,
+      updatedResources: ReturnType<typeof captureUpdatedResources>,
+      updatedConcepts: Map<string, string>,
+    ) =>
+      dispatchConsultationSaved({
+        patientUUID,
+        updatedResources,
+        updatedConcepts,
+      });
+
     try {
       setIsSubmitting(true);
 
@@ -456,16 +467,22 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
 
       // Skip bundle submission if all data was handled by direct submit
       if (directSubmitEntries.length > 0 && bundleEntries.length === 0) {
-        for (const entry of directSubmitEntries) {
-          await entry.onDirectSubmit!();
-        }
-
         const updatedResources = captureUpdatedResources(activeEntries);
-        dispatchConsultationSaved({
-          patientUUID: useEncounterDetailsStore.getState().patientUUID ?? '',
-          updatedResources,
-          updatedConcepts: new Map(),
-        });
+
+        try {
+          for (const entry of directSubmitEntries) {
+            await entry.onDirectSubmit!();
+          }
+        } finally {
+          // A direct-submit entry can save several records (e.g. non-coded
+          // allergies), so a failure may still leave some persisted. Always
+          // refresh the widgets; an extra refetch is harmless if nothing saved.
+          notifySaved(
+            useEncounterDetailsStore.getState().patientUUID ?? '',
+            updatedResources,
+            new Map(),
+          );
+        }
 
         addNotification({
           title: t('CONSULTATION_SUBMITTED_SUCCESS_TITLE'),
@@ -493,6 +510,9 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
         messageParams: { encounterType: result.encounterTypeName },
       });
 
+      // Capture before onSubmitSuccess, which can mark entries as saved
+      const updatedResources = captureUpdatedResources(activeEntries);
+
       bundleEntries.forEach((entry) => entry.onSubmitSuccess?.(result));
       bundleEntries.forEach((entry) => {
         const warning = entry.getSubmissionWarning?.();
@@ -504,15 +524,6 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
             timeout: 8000,
           });
         }
-      });
-
-      // Capture resource state and notify before any reset below, same as
-      // the original single-phase flow.
-      const updatedResources = captureUpdatedResources(activeEntries);
-      dispatchConsultationSaved({
-        patientUUID: result.patientUUID,
-        updatedResources,
-        updatedConcepts: result.updatedConcepts,
       });
 
       // The bundle is fully persisted at this point. Reset entries that only
@@ -543,6 +554,12 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
           timeout: 5000,
         });
         return;
+      } finally {
+        notifySaved(
+          result.patientUUID,
+          updatedResources,
+          result.updatedConcepts,
+        );
       }
 
       addNotification({
