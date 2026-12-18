@@ -1,0 +1,41 @@
+import { DEFAULT_BED_TAG_COLOR } from '../constants/data';
+import type { ColorForTag } from '../providers/inpatientConfig/models';
+import type { BedTagMap } from '../services/bedTag/models';
+
+const MULTI_TAG_KEY = 'MULTITAG_KEY';
+const MULTI_TAG_LABEL = 'MultiTag';
+const MULTI_TAG_MIN_TAGS = 2;
+
+/**
+ * Colour of a bed by its tags (legacy rule, FR-DATA-008): none for an untagged bed; the MultiTag entry for
+ * two or more tags; the entry whose English name equals the tag name for one tag (the last match wins, as
+ * the legacy loop overwrote); the default colour otherwise. `translateEn` resolves a key in the ENGLISH
+ * bundle whatever the UI language (DEF-DATA-23). Pure: nothing is written to the tags.
+ */
+export const resolveBedTagColor = (
+  bedTagMaps: BedTagMap[],
+  colorForTags: ColorForTag[],
+  translateEn: (key: string) => string,
+): string | undefined => {
+  if (bedTagMaps.length === 0) return undefined;
+  let color: string | undefined;
+  colorForTags.forEach((entry) => {
+    const isMatch =
+      bedTagMaps.length >= MULTI_TAG_MIN_TAGS
+        ? entry.name === MULTI_TAG_KEY ||
+          translateEn(entry.name) === MULTI_TAG_LABEL
+        : translateEn(entry.name) === bedTagMaps[0].bedTag.name;
+    if (isMatch) color = entry.color;
+  });
+  return color ?? DEFAULT_BED_TAG_COLOR;
+};
+
+const tagNameCollator = new Intl.Collator('en', { sensitivity: 'base' });
+
+/** Tag maps sorted by tag name, then id, for display: the server returns an unordered Set (FR-DATA-009). */
+export const sortTagMapsByName = (bedTagMaps: BedTagMap[]): BedTagMap[] =>
+  [...bedTagMaps].sort(
+    (a, b) =>
+      tagNameCollator.compare(a.bedTag.name, b.bedTag.name) ||
+      a.bedTag.id - b.bedTag.id,
+  );
