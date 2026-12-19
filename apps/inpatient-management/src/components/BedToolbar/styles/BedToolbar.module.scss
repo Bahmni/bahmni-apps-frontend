@@ -1,3 +1,4 @@
+@use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 
 .toolbar {
@@ -6,5 +7,5 @@
   gap: $spacing-03;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--cds-layer-01);
+  background-color: $layer-01;
 }
