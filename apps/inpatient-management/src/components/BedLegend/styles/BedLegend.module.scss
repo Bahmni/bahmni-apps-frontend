@@ -1,3 +1,4 @@
+@use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type" as *;
 
@@ -11,8 +12,8 @@
   margin: 0;
   padding: $spacing-03 $spacing-05;
   list-style: none;
-  background-color: var(--cds-layer-01);
-  border-block-end: 1px solid var(--cds-border-subtle-01);
+  background-color: $layer-01;
+  border-block-end: 1px solid $border-subtle-01;
 }
 
 .item {
@@ -29,23 +30,23 @@
 }
 
 .available {
-  border-color: var(--cds-support-success);
-  background-color: var(--cds-background);
+  border-color: $support-success;
+  background-color: $background;
 }
 
 .occupied {
-  border-color: var(--cds-support-success);
-  background-color: var(--cds-support-success);
+  border-color: $support-success;
+  background-color: $support-success;
 }
 
 .selected {
-  border-color: var(--cds-border-interactive);
-  outline: 2px solid var(--cds-border-interactive);
+  border-color: $border-interactive;
+  outline: 2px solid $border-interactive;
   outline-offset: 1px;
 }
 
 .current {
-  border: 2px dashed var(--cds-border-strong-01);
+  border: 2px dashed $border-strong-01;
 }
 
 .tag {

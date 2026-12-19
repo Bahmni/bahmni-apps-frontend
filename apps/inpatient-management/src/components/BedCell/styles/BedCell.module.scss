@@ -1,3 +1,4 @@
+@use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type" as *;
 
@@ -14,32 +15,29 @@
   block-size: auto;
   min-block-size: $bed-min-height;
   padding: $spacing-03;
-  color: var(--cds-text-primary);
+  color: $text-primary;
   border: 2px solid transparent;
   border-radius: 0;
-  background-color: var(--cds-layer-01);
+  background-color: $layer-01;
   align-items: flex-start;
 
   &:hover {
-    background-color: var(--cds-layer-hover-01);
+    background-color: $layer-hover-01;
   }
 }
 
 .available .button {
-  border-color: var(--cds-support-success);
+  border-color: $support-success;
 }
 
 .occupied .button {
-  color: var(--cds-text-on-color);
-  border-color: var(--cds-support-success);
-  background-color: var(--cds-support-success);
+  color: $text-on-color;
+  border-color: $support-success;
+  background-color: $support-success;
 
   &:hover {
-    background-color: var(--cds-support-success);
-    background-image: linear-gradient(
-      var(--cds-background-hover),
-      var(--cds-background-hover)
-    );
+    background-color: $support-success;
+    background-image: linear-gradient($background-hover, $background-hover);
   }
 }
 
@@ -50,19 +48,16 @@
 
   &:hover {
     background-color: var(--bed-tag-color);
-    background-image: linear-gradient(
-      var(--cds-background-hover),
-      var(--cds-background-hover)
-    );
+    background-image: linear-gradient($background-hover, $background-hover);
   }
 }
 
 .toneDark .button {
-  color: var(--cds-text-primary);
+  color: $text-primary;
 }
 
 .toneLight .button {
-  color: var(--cds-text-on-color);
+  color: $text-on-color;
 }
 
 // Tagged occupied bed: the occupied fill stays and the tag colour is a 6 px marker beside the content (DEF-BED-28).
@@ -76,17 +71,17 @@
 
 // Selected: 3 px ring. Current: dashed outline. Both can be drawn on the same bed (DEF-BED-05).
 .selected .button {
-  outline: 3px solid var(--cds-border-interactive);
+  outline: 3px solid $border-interactive;
   outline-offset: 3px;
 }
 
 .current .button {
   border-style: dashed;
-  border-color: var(--cds-border-strong-01);
+  border-color: $border-strong-01;
 }
 
 .selected.current .button {
-  outline: 3px solid var(--cds-border-interactive);
+  outline: 3px solid $border-interactive;
   outline-offset: 3px;
 }
 
