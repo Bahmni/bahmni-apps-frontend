@@ -28,7 +28,7 @@ describe('useRoomPatientList', () => {
     ['wardPatients', undefined],
     ['wardPatients', ''],
   ])(
-    'DEF-DATA-10 / BM-DATA-34: handler %p and room %p do not fetch',
+    'DEF-DATA-10 / DEF-BED-10 / BM-BED-29 / BM-DATA-34: handler %p and room %p do not fetch',
     (handler, roomName) => {
       const { result } = renderHook(
         () => useRoomPatientList(handler, roomName),

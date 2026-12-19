@@ -1,0 +1,117 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+@use "dimensions" as *;
+
+.cell {
+  inline-size: $bed-width;
+  min-block-size: $bed-min-height;
+}
+
+// `.cell .button` (two classes) outranks the single-class `.cds--btn` block size and padding of the Carbon button.
+.cell .button {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: $bed-min-height;
+  padding: $spacing-03;
+  color: var(--cds-text-primary);
+  border: 2px solid transparent;
+  border-radius: 0;
+  background-color: var(--cds-layer-01);
+  align-items: flex-start;
+
+  &:hover {
+    background-color: var(--cds-layer-hover-01);
+  }
+}
+
+.available .button {
+  border-color: var(--cds-support-success);
+}
+
+.occupied .button {
+  color: var(--cds-text-on-color);
+  border-color: var(--cds-support-success);
+  background-color: var(--cds-support-success);
+
+  &:hover {
+    background-color: var(--cds-support-success);
+    background-image: linear-gradient(
+      var(--cds-background-hover),
+      var(--cds-background-hover)
+    );
+  }
+}
+
+// Tagged available bed: the configured colour (or the legacy grey) fills the cell; the text tone keeps it readable.
+.taggedFill .button {
+  border-color: transparent;
+  background-color: var(--bed-tag-color);
+
+  &:hover {
+    background-color: var(--bed-tag-color);
+    background-image: linear-gradient(
+      var(--cds-background-hover),
+      var(--cds-background-hover)
+    );
+  }
+}
+
+.toneDark .button {
+  color: var(--cds-text-primary);
+}
+
+.toneLight .button {
+  color: var(--cds-text-on-color);
+}
+
+// Tagged occupied bed: the occupied fill stays and the tag colour is a 6 px marker beside the content (DEF-BED-28).
+.tagMarker {
+  flex: 0 0 auto;
+  align-self: stretch;
+  inline-size: 6px;
+  margin-inline-end: $spacing-03;
+  background-color: var(--bed-tag-color);
+}
+
+// Selected: 3 px ring. Current: dashed outline. Both can be drawn on the same bed (DEF-BED-05).
+.selected .button {
+  outline: 3px solid var(--cds-border-interactive);
+  outline-offset: 3px;
+}
+
+.current .button {
+  border-style: dashed;
+  border-color: var(--cds-border-strong-01);
+}
+
+.selected.current .button {
+  outline: 3px solid var(--cds-border-interactive);
+  outline-offset: 3px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+  text-align: start;
+  min-inline-size: 0;
+}
+
+.heading {
+  @include type-style("heading-compact-01");
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-02;
+}
+
+.number {
+  overflow-wrap: anywhere;
+}
+
+.status {
+  @include type-style("label-01");
+
+  overflow-wrap: anywhere;
+}

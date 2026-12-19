@@ -14,6 +14,8 @@ import classnames from 'classnames';
 import React, { useEffect, useMemo, useState } from 'react';
 import styles from './styles/SortableDataTable.module.scss';
 
+export type SortableDataTableSortDirection = 'ASC' | 'DESC' | 'NONE';
+
 export interface SortableDataTableProps<T> {
   headers: DataTableHeader[];
   rows: T[];
@@ -30,6 +32,24 @@ export interface SortableDataTableProps<T> {
   onPageChange?: (page: number, pageSize: number) => void;
   totalItems?: number;
   page?: number;
+  /**
+   * Compares two cell values (forwarded to the Carbon `DataTable`); lets a caller order empty values last in both
+   * directions. `NONE` restores the original row order and does not call it.
+   */
+  sortRow?: (
+    a: unknown,
+    b: unknown,
+    context: {
+      sortDirection: SortableDataTableSortDirection;
+      key: string;
+      locale: string;
+    },
+  ) => number;
+  /** Called whenever the user changes the sort: the column key and the new direction (`NONE` on the third click). */
+  onSortChange?: (
+    key: string,
+    direction: SortableDataTableSortDirection,
+  ) => void;
 }
 
 export const SortableDataTable = <T extends { id: string }>({
@@ -49,6 +69,8 @@ export const SortableDataTable = <T extends { id: string }>({
   onPageChange,
   totalItems,
   page,
+  sortRow,
+  onSortChange,
 }: SortableDataTableProps<T>) => {
   const [currentPage, setCurrentPage] = useState(1);
   // 0 is safe when pageSize is undefined — internalPageSize is never used
@@ -126,7 +148,13 @@ export const SortableDataTable = <T extends { id: string }>({
       className={classnames(className, styles.sortableDataTableBody)}
       data-testid={dataTestId}
     >
-      <DataTable rows={rows} headers={headers} isSortable size="md">
+      <DataTable
+        rows={rows}
+        headers={headers}
+        isSortable
+        size="md"
+        sortRow={sortRow}
+      >
         {({
           rows: tableRows,
           headers: tableHeaders,
@@ -151,6 +179,22 @@ export const SortableDataTable = <T extends { id: string }>({
                       isSortable:
                         sortable.find((s) => s.key === header.key)?.sortable ??
                         false,
+                      onClick: onSortChange
+                        ? (
+                            _event: unknown,
+                            sort?: {
+                              sortHeaderKey: string;
+                              sortDirection: SortableDataTableSortDirection;
+                            },
+                          ) => {
+                            if (sort) {
+                              onSortChange(
+                                sort.sortHeaderKey,
+                                sort.sortDirection,
+                              );
+                            }
+                          }
+                        : undefined,
                     });
                     return (
                       <TableHeader

@@ -1,0 +1,35 @@
+@use "@carbon/react/scss/spacing" as *;
+
+// Two columns from 1024 px (panel 320 px + fluid content), one column below; nothing is wider than the viewport.
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $spacing-05;
+  min-inline-size: 0;
+
+  @media (min-width: 64rem) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  min-inline-size: 0;
+  grid-column: 1 / -1;
+
+  @media (min-width: 64rem) {
+    grid-column: 2;
+  }
+}
+
+// Above the Ward View below 1024 px (the accordion), left column from 1024 px.
+.panel {
+  min-inline-size: 0;
+  grid-column: 1 / -1;
+
+  @media (min-width: 64rem) {
+    grid-column: 1;
+  }
+}
