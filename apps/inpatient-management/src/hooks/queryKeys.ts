@@ -28,6 +28,8 @@ export const inpatientKeys = {
   queue: (definitionId: string): QueryKey => [ROOT, 'queue', definitionId],
   // Deliberately outside the `queue` prefix: bed assignment must not refetch the queue definitions.
   queueConfig: (): QueryKey => [ROOT, 'queueConfig'],
+  // The primary identifier type name of the "All" search placeholder (spec 005).
+  identifierTypes: (): QueryKey => [ROOT, 'identifierTypes'],
   adtNotesConcept: (conceptName: string): QueryKey => [
     ROOT,
     'adtNotesConcept',

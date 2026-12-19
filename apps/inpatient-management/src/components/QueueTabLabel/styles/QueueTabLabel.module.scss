@@ -1,0 +1,11 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+
+.count {
+  margin-inline-start: $spacing-02;
+}
+
+// The count is text ("(!)"), so the failure is not carried by colour alone.
+.countError {
+  color: $support-error;
+}

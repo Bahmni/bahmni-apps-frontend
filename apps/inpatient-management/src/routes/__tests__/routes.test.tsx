@@ -39,6 +39,12 @@ jest.mock('@bahmni/services', () => ({
   getBedsByPatient: jest.fn().mockResolvedValue([]),
 }));
 
+// The Patient Queues page reads the queue definitions (spec 005); no queue is configured here, the page only has to render.
+jest.mock('../../services/queueConfig', () => ({
+  ...jest.requireActual('../../services/queueConfig'),
+  getQueueExtensions: jest.fn().mockResolvedValue({}),
+}));
+
 jest.mock('../../providers/inpatientConfig', () => ({
   useInpatientConfig: () => ({
     inpatientConfig: { enableIPDFeature: false },
