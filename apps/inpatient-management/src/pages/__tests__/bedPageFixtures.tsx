@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import i18n from 'i18next';
 import type { ReactNode } from 'react';
 import esTranslations from '../../../public/locales/locale_es.json';
@@ -111,7 +112,10 @@ export const setTestLanguage = async (language: 'en' | 'es'): Promise<void> => {
       true,
     );
   }
-  await i18n.changeLanguage(language);
+  // Inside `act`: mounted components re-render when the language changes.
+  await act(async () => {
+    await i18n.changeLanguage(language);
+  });
 };
 
 /** The 16 columns the LIVE demo SQL handler returned (spec 004 E13). */

@@ -1,12 +1,13 @@
 import { getConfig, initAppI18n } from '@bahmni/services';
 import { useActivePractitioner, useUserPrivilege } from '@bahmni/widgets';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import esTranslations from '../../public/locales/locale_es.json';
 import App from '../App';
 import { BAHMNI_INPATIENT_MANAGEMENT_NAMESPACE } from '../constants/app';
+import { flushUpdates } from './settle';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -93,7 +94,11 @@ describe('App language and title', () => {
   });
 
   afterEach(async () => {
-    await i18n.changeLanguage('en');
+    // The tree is still mounted here: let its pending updates land, and switch the language, inside `act`.
+    await flushUpdates();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
     document.title = originalTitle;
   });
 

@@ -3,6 +3,7 @@ import { useUserPrivilege } from '@bahmni/widgets';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { flushUpdates, settleQueries } from '../../__tests__/settle';
 import { failedRequest } from '../../components/WardView/__tests__/wardViewFixtures';
 import { TABLET_QUERY } from '../../constants/bed';
 import { buildBedsPath } from '../../constants/routes';
@@ -82,9 +83,10 @@ afterEach(() => jest.clearAllMocks());
 
 describe('BedManagementPage accessibility', () => {
   it('BM-BED-43: the grid, legend and a patient with a selected bed have no violations', async () => {
-    const { container } = renderBedPage(`${PATIENT}&bed=7`);
+    const { container, client } = renderBedPage(`${PATIENT}&bed=7`);
     await screen.findByRole('button', { name: /Bed G7/ });
     await screen.findByText('Jane Doe');
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -92,29 +94,33 @@ describe('BedManagementPage accessibility', () => {
     serve([
       occupiedBed(2, patientRef('P1'), { roomName: 'R', occupantCount: 2 }),
     ]);
-    const { container } = renderBedPage(`${PATIENT}&bed=2`);
+    const { container, client } = renderBedPage(`${PATIENT}&bed=2`);
     await screen.findByText('More than one patient is assigned to this bed.');
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('BM-BED-43: a room without beds has no violations', async () => {
     serve([emptyCell(1, 1, 'R')]);
-    const { container } = renderBedPage(PATIENT);
+    const { container, client } = renderBedPage(PATIENT);
     await screen.findByText('This room has no beds.');
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('BM-BED-43: the loading state has no violations', async () => {
     mockDetail.mockReturnValue(new Promise(() => undefined));
-    const { container } = renderBedPage(PATIENT);
+    const { container, client } = renderBedPage(PATIENT);
     await screen.findByTestId('ward-detail-skeleton-test-id');
+    await settleQueries(client, 1);
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('BM-BED-43: the error state has no violations', async () => {
     mockDetail.mockRejectedValue(failedRequest(500));
-    const { container } = renderBedPage(PATIENT);
+    const { container, client } = renderBedPage(PATIENT);
     await screen.findByTestId('ward-detail-error-test-id');
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -128,6 +134,7 @@ describe('BedManagementPage accessibility', () => {
       config: HANDLER,
     });
     await screen.findByRole('table');
+    await settleQueries(withRows.client);
     expect(await axe(withRows.container)).toHaveNoViolations();
     withRows.unmount();
 
@@ -137,12 +144,14 @@ describe('BedManagementPage accessibility', () => {
       config: HANDLER,
     });
     await screen.findByText('There are no patients in this room.');
+    await settleQueries(empty.client);
     expect(await axe(empty.container)).toHaveNoViolations();
   });
 
   it('BM-BED-43: the empty details panel has no violations', async () => {
-    const { container } = renderBedPage(toAppPath(buildBedsPath()));
+    const { container, client } = renderBedPage(toAppPath(buildBedsPath()));
     await screen.findByText('Select a bed to see its details.');
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -152,6 +161,8 @@ describe('BedManagementPage accessibility', () => {
     );
     const loading = renderBedPage(PATIENT);
     await screen.findByTestId('bed-panel-skeleton-test-id');
+    await settleQueries(loading.client, 1);
+    await flushUpdates();
     expect(await axe(loading.container)).toHaveNoViolations();
     loading.unmount();
 
@@ -160,6 +171,8 @@ describe('BedManagementPage accessibility', () => {
     );
     const failed = renderBedPage(PATIENT);
     await screen.findByTestId('bed-panel-error-test-id');
+    await settleQueries(failed.client);
+    await flushUpdates();
     expect(await axe(failed.container)).toHaveNoViolations();
     failed.unmount();
 
@@ -167,6 +180,8 @@ describe('BedManagementPage accessibility', () => {
       `${toAppPath('/ward-management/beds/bed')}/abc`,
     );
     await screen.findByText('The link is not valid.');
+    await settleQueries(invalid.client);
+    await flushUpdates();
     expect(await axe(invalid.container)).toHaveNoViolations();
   });
 
@@ -178,7 +193,7 @@ describe('BedManagementPage accessibility', () => {
         bedTagMaps: [tagMap('Isolation', 2)],
       }),
     ]);
-    const { container } = renderBedPage(PATIENT, {
+    const { container, client } = renderBedPage(PATIENT, {
       config: {
         colorForTags: [
           { name: 'LOST_KEY', color: '#ff0000' },
@@ -187,6 +202,7 @@ describe('BedManagementPage accessibility', () => {
       },
     });
     await screen.findByRole('button', { name: /Tags: Lost/ });
+    await settleQueries(client);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -199,9 +215,10 @@ describe('BedManagementPage accessibility', () => {
       removeEventListener: jest.fn(),
     })) as unknown as typeof window.matchMedia;
     try {
-      const { container } = renderBedPage(`${PATIENT}&bed=7`);
+      const { container, client } = renderBedPage(`${PATIENT}&bed=7`);
       await screen.findByRole('button', { name: 'Patient and bed details' });
       await screen.findByText('Jane Doe');
+      await settleQueries(client);
       expect(await axe(container)).toHaveNoViolations();
     } finally {
       window.matchMedia = original;
@@ -215,6 +232,7 @@ describe('BedManagementPage accessibility', () => {
       config: HANDLER,
     });
     await screen.findByTestId('bed-list-test-id-skeleton');
+    await settleQueries(loading.client, 1);
     expect(await axe(loading.container)).toHaveNoViolations();
     loading.unmount();
 
@@ -224,11 +242,13 @@ describe('BedManagementPage accessibility', () => {
       config: HANDLER,
     });
     await screen.findByRole('button', { name: 'Retry' });
+    await settleQueries(failed.client);
     expect(await axe(failed.container)).toHaveNoViolations();
     failed.unmount();
 
     const unconfigured = renderBedPage(PATIENT, { extra: <ListMode /> });
     await screen.findByText('The list view is not configured.');
+    await settleQueries(unconfigured.client);
     expect(await axe(unconfigured.container)).toHaveNoViolations();
     unconfigured.unmount();
 
@@ -244,6 +264,7 @@ describe('BedManagementPage accessibility', () => {
       config: HANDLER,
     });
     await userEvent.click(await screen.findByRole('button', { name: /Name/ }));
+    await settleQueries(sorted.client);
     expect(await axe(sorted.container)).toHaveNoViolations();
   });
 });
