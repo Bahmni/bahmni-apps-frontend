@@ -5,6 +5,18 @@ import es from '../../public/locales/locale_es.json';
 
 const SRC_DIR = path.resolve(__dirname, '..');
 
+// The legacy queue tab and search keys: read dynamically from config `translationKey`, so the source scan cannot see them.
+const QUEUE_LEGACY_I18N_KEYS = [
+  'MODULE_LABEL_ADMITTED_KEY',
+  'MODULE_LABEL_ALL_KEY',
+  'MODULE_LABEL_TO_ADMIT_KEY',
+  'MODULE_LABEL_TO_DISCHARGE_KEY',
+  'MODULE_LABEL_TO_TRANSFER_KEY',
+  'NO_RESULTS_FOUND',
+  'SEARCH_KEY',
+  'SEARCH_NAME_PLACEHOLDER_KEY',
+];
+
 const collectSourceFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
@@ -68,6 +80,13 @@ describe('locale files', () => {
         expect(hasKey(Object.keys(es), key)).toBe(true);
       },
     );
+  });
+
+  it('BM-QUEUE-50: the legacy queue keys of QUEUE_LEGACY_I18N_KEYS exist in locale_en.json and locale_es.json', () => {
+    QUEUE_LEGACY_I18N_KEYS.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
   });
 
   it('BM-SHELL-23: every key the shared user menu uses exists in the en and es locale files (no raw keys in the header)', () => {

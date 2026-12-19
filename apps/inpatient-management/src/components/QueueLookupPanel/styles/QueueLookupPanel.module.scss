@@ -1,0 +1,36 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  min-inline-size: 0;
+}
+
+.scopeNote {
+  @include type-style("helper-text-01");
+
+  color: $text-secondary;
+}
+
+.message {
+  @include type-style("body-compact-01");
+
+  color: $text-secondary;
+  text-align: center;
+}
+
+// Same grid as the tiles, so the skeletons do not move when the rows arrive.
+.skeletons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: $spacing-05;
+  min-inline-size: 0;
+}
+
+.skeleton {
+  inline-size: 100%;
+  block-size: 4.5rem;
+}

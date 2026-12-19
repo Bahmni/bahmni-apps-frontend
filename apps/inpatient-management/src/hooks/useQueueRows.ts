@@ -40,5 +40,7 @@ export const useQueueRows = (definition: QueueDefinition | undefined) => {
       !(error instanceof InpatientDataError) &&
       failureCount < MAX_QUERY_RETRIES,
     ...OCCUPANCY_QUERY_OPTIONS,
+    // Set here, not left to the app client: a queue refreshes on mount and selection only (DEF-QUEUE-03, BM-QUEUE-46); no `refetchInterval` is ever set.
+    refetchOnWindowFocus: false,
   });
 };
