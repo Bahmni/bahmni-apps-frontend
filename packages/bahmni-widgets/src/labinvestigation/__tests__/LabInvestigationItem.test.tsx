@@ -1,9 +1,10 @@
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bundle } from 'fhir/r4';
 
+import type { CancellationDetails } from '../../utils/Investigations';
 import LabInvestigationItem from '../LabInvestigationItem';
 import {
   FormattedLabInvestigations,
@@ -38,6 +39,7 @@ describe('LabInvestigationItem', () => {
     formattedDate: '05/08/2025',
     result: undefined,
     testType: 'Individual',
+    status: 'active',
   };
 
   const renderWithQueryClient = (component: React.ReactElement) => {
@@ -76,6 +78,10 @@ describe('LabInvestigationItem', () => {
           LAB_TEST_ACTIONS: 'Actions',
           LAB_TEST_VIEW_ATTACHMENT: 'View Attachment (2)',
           LAB_TEST_ERROR_LOADING: 'Error loading results',
+          REVOKED_STATUS: 'Cancelled',
+          ORDER_CANCELLATION_NOTE: 'Cancellation note:',
+          ORDER_CANCELLED_BY: 'by',
+          ORDER_NOTE: 'Order note',
         };
         return translations[key] || key;
       }) as any,
@@ -241,6 +247,187 @@ describe('LabInvestigationItem', () => {
     );
 
     expect(screen.getByText('Results Pending ....')).toBeInTheDocument();
+  });
+
+  const openTooltipLines = async (testId = 'test-123') => {
+    await userEvent.click(
+      within(screen.getByTestId(`${testId}-note-tooltip`)).getByRole('button'),
+    );
+    return Array.from(
+      (await screen.findByTestId(`${testId}-note-tooltip-content`)).children,
+    ).map((line) => line.textContent);
+  };
+
+  describe('cancelled order', () => {
+    const cancelledTest: FormattedLabInvestigations = {
+      ...baseLabTest,
+      status: 'revoked',
+    };
+    const details = {
+      reason: 'Order got cancelled',
+      cancelledBy: 'Sarah Johnson',
+      cancelledOn: '2025-05-09T09:00:00+00:00',
+    };
+
+    it('shows Cancelled instead of results pending when open and there is no report', () => {
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={cancelledTest}
+          isOpen
+          hasProcessedReport={false}
+        />,
+      );
+
+      expect(screen.getByText('Cancelled')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Results Pending ....'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('still shows the results that were captured before the order was cancelled', async () => {
+      mockGetDiagnosticReportBundle.mockResolvedValue({
+        resourceType: 'Bundle',
+        type: 'collection',
+        entry: [
+          {
+            resource: {
+              resourceType: 'DiagnosticReport',
+              id: 'report-1',
+              status: 'final',
+              code: { text: 'CBC' },
+            },
+          },
+          {
+            resource: {
+              resourceType: 'Observation',
+              id: 'obs-1',
+              status: 'final',
+              code: { text: 'Hemoglobin' },
+              valueQuantity: { value: 14.5, unit: 'g/dL' },
+            },
+          },
+        ],
+      } as Bundle);
+
+      renderWithQueryClient(
+        <LabInvestigationItem
+          test={{ ...cancelledTest, reportIds: ['report-1'] }}
+          isOpen
+          hasProcessedReport
+        />,
+      );
+
+      expect(await screen.findByText('Hemoglobin')).toBeInTheDocument();
+      expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
+    });
+
+    describe('order tooltip', () => {
+      const cancellationBlock = [
+        'Cancellation note:',
+        'Order got cancelled',
+        expect.stringMatching(/by Sarah Johnson$/),
+      ];
+      const orderNote = 'please prepare patient';
+
+      const shownScenarios = [
+        {
+          name: 'the cancellation details of a cancelled order',
+          cancelled: true,
+          details,
+          expected: cancellationBlock,
+        },
+        {
+          name: 'the order note above the cancellation details of a cancelled order',
+          cancelled: true,
+          note: orderNote,
+          details,
+          expected: [orderNote, ...cancellationBlock],
+        },
+        {
+          name: 'the note once when the order note is the cancellation note',
+          cancelled: true,
+          note: 'patient moved away',
+          details: { ...details, note: 'patient moved away' },
+          expected: [
+            'Cancellation note:',
+            'Order got cancelled',
+            'patient moved away',
+            expect.stringMatching(/by Sarah Johnson$/),
+          ],
+        },
+        {
+          name: 'only the order note when the cancellation details are empty',
+          cancelled: true,
+          note: orderNote,
+          details: {},
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note when a cancelled order has no cancellation details',
+          cancelled: true,
+          note: orderNote,
+          expected: [orderNote],
+        },
+        {
+          name: 'only the order note for an order that is not cancelled',
+          cancelled: false,
+          note: orderNote,
+          details,
+          expected: [orderNote],
+        },
+      ];
+
+      const hiddenScenarios = [
+        {
+          name: 'no tooltip for a cancelled order without a note or cancellation details',
+          cancelled: true,
+          details: {},
+        },
+        {
+          name: 'no tooltip for an order that is not cancelled and has no note',
+          cancelled: false,
+          details,
+        },
+      ];
+
+      const renderScenario = (scenario: {
+        cancelled: boolean;
+        note?: string;
+        details?: CancellationDetails;
+      }) =>
+        renderWithQueryClient(
+          <LabInvestigationItem
+            test={{
+              ...(scenario.cancelled ? cancelledTest : baseLabTest),
+              note: scenario.note,
+            }}
+            cancellationDetails={scenario.details}
+            isOpen={false}
+            hasProcessedReport={false}
+          />,
+        );
+
+      it.each(shownScenarios)('shows $name', async (scenario) => {
+        renderScenario(scenario);
+
+        const tooltip = screen.getByTestId('test-123-note-tooltip');
+        expect(
+          screen.getByText('Complete Blood Count').parentElement,
+        ).toContainElement(tooltip);
+        expect(
+          within(tooltip).getByLabelText('Order note'),
+        ).toBeInTheDocument();
+        expect(await openTooltipLines()).toEqual(scenario.expected);
+      });
+
+      it.each(hiddenScenarios)('shows $name', (scenario) => {
+        renderScenario(scenario);
+
+        expect(
+          screen.queryByTestId('test-123-note-tooltip'),
+        ).not.toBeInTheDocument();
+      });
+    });
   });
 
   it('shows loading skeleton then results when data is fetched', async () => {

@@ -1,6 +1,10 @@
-import { getPriorityByOrder, filterReplacementEntries } from '@bahmni/services';
-import type { Bundle, BundleEntry, ServiceRequest } from 'fhir/r4';
+import {
+  getPriorityByOrder,
+  getServiceRequestsFromBundle,
+} from '@bahmni/services';
+import type { Bundle, ServiceRequest } from 'fhir/r4';
 
+import { getCancellationDetailsByReplacedId } from '../utils/Investigations';
 import { ServiceRequestStatus, ServiceRequestViewModel } from './models';
 
 export const getStatusDotClassName = (
@@ -54,23 +58,6 @@ export const sortServiceRequestsByPriority = (
 };
 
 /**
- * Filters out service requests that have replacement relationships
- * Removes both the replacing entry (has replaces field) and the replaced entries (referenced in replaces)
- * This prevents duplicate entries from showing in the UI where one request replaces another
- * @param requests - Array of formatted service requests
- * @returns Filtered array without replacement-related entries
- */
-export const filterServiceRequestReplacementEntries = (
-  requests: ServiceRequestViewModel[],
-): ServiceRequestViewModel[] => {
-  return filterReplacementEntries(
-    requests,
-    (request) => request.id,
-    (request) => request.replaces,
-  );
-};
-
-/**
  * Formats FHIR service requests into a more user-friendly format
  * @param bundle - The FHIR bundle to format
  * @returns An array of formatted service request view model objects
@@ -78,10 +65,9 @@ export const filterServiceRequestReplacementEntries = (
 export function mapServiceRequest(
   bundle: Bundle<ServiceRequest>,
 ): ServiceRequestViewModel[] {
-  const orders =
-    bundle.entry?.map(
-      (entry: BundleEntry<ServiceRequest>) => entry.resource as ServiceRequest,
-    ) ?? [];
+  const orders = getServiceRequestsFromBundle(bundle);
+  const cancellationDetailsByOrderId =
+    getCancellationDetailsByReplacedId(orders);
 
   return orders.map((order: ServiceRequest) => {
     const orderedDate = order.occurrencePeriod?.start as string;
@@ -94,6 +80,9 @@ export function mapServiceRequest(
       .filter((id: string) => id.length > 0);
 
     const note = order.note?.[0]?.text;
+    const cancellationDetails = cancellationDetailsByOrderId.get(
+      order.id as string,
+    );
 
     return {
       id: order.id as string,
@@ -104,6 +93,7 @@ export function mapServiceRequest(
       status: order.status!.toLowerCase(),
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(note && { note }),
+      ...(cancellationDetails && { cancellationDetails }),
     };
   });
 }
