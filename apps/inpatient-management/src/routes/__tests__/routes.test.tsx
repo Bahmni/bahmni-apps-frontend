@@ -14,6 +14,18 @@ import { renderRoutes, routes } from '../index';
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   UserGlobalAction: () => <div data-testid="user-global-action-test-id" />,
+  // The details panel of the Bed Management page reads the user's privileges (Edit Bed Tags, spec 004).
+  useUserPrivilege: () => ({ userPrivileges: [] }),
+}));
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getFormattedPatientById: jest.fn().mockResolvedValue({
+    id: 'abc-uuid',
+    fullName: 'Name',
+    identifier: 'ID',
+    gender: 'female',
+    birthDate: '1990-01-01',
+  }),
 }));
 
 // The Bed Management page renders the Ward View, which reads the wards through the 002 hooks.

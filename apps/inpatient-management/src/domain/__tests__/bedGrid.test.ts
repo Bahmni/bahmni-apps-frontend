@@ -2,7 +2,7 @@ import { buildBedGrid } from '../bedGrid';
 import { emptyCell, layoutItem } from './factories';
 
 describe('buildBedGrid', () => {
-  it('BM-DATA-01: a 2x2 layout has explicit empty cells and only an AVAILABLE bed is available', () => {
+  it('BM-DATA-01 / DEF-BED-22: a 2x2 layout has explicit empty cells and only an AVAILABLE bed is available', () => {
     const grid = buildBedGrid([
       layoutItem({
         rowNumber: 1,
@@ -62,7 +62,7 @@ describe('buildBedGrid', () => {
     ]);
   });
 
-  it('BM-DATA-57: legacy case, beds at (1,1) and (2,2) give a 2x2 grid with empties at (1,2) and (2,1)', () => {
+  it('BM-DATA-57 / BM-BED-02: legacy case, beds at (1,1) and (2,2) give a 2x2 grid with empties at (1,2) and (2,1)', () => {
     const grid = buildBedGrid([
       layoutItem({ rowNumber: 1, columnNumber: 1, bedId: 1 }),
       layoutItem({ rowNumber: 2, columnNumber: 2, bedId: 2 }),

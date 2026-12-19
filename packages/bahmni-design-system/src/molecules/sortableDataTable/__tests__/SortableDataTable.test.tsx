@@ -777,4 +777,70 @@ describe('SortableDataTable', () => {
       expect(onPageChange).not.toHaveBeenCalledWith(1, expect.any(Number));
     });
   });
+
+  describe('sortRow and onSortChange', () => {
+    const valueHeaders: DataTableHeader[] = [
+      { key: 'value', header: 'Value' },
+      { key: 'other', header: 'Other' },
+    ];
+    const valueRows = ['3', '', '1', '2'].map((value, index) => ({
+      id: `row-${index}`,
+      value,
+      other: `o${index}`,
+    }));
+    const emptyLast = (
+      a: unknown,
+      b: unknown,
+      ctx: { sortDirection: 'ASC' | 'DESC' | 'NONE' },
+    ) => {
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+      const ascending = String(a).localeCompare(String(b));
+      return ctx.sortDirection === 'DESC' ? -ascending : ascending;
+    };
+    const renderTable = (props = {}) =>
+      render(
+        <SortableDataTable
+          headers={valueHeaders}
+          rows={valueRows}
+          ariaLabel="Values"
+          {...props}
+        />,
+      );
+    const shown = () =>
+      screen
+        .getAllByTestId(/^table-cell-row-\d+-value$/)
+        .map((cell) => cell.textContent);
+
+    it('DEF-BED-09, BM-BED-32: a sortRow comparator orders the rows, empty values last in both directions, and a third click restores the original order', async () => {
+      renderTable({ sortRow: emptyLast });
+      const header = screen.getByRole('button', { name: /Value/ });
+
+      await userEvent.click(header);
+      expect(shown()).toEqual(['1', '2', '3', '']);
+      await userEvent.click(header);
+      expect(shown()).toEqual(['3', '2', '1', '']);
+      await userEvent.click(header);
+      expect(shown()).toEqual(['3', '', '1', '2']);
+    });
+
+    it('DEF-BED-09, BM-BED-32: onSortChange reports the column key and ASC, DESC, NONE for the same column and the new key for another column', async () => {
+      const onSortChange = jest.fn();
+      renderTable({ onSortChange });
+      const header = screen.getByRole('button', { name: /Value/ });
+
+      await userEvent.click(header);
+      await userEvent.click(header);
+      await userEvent.click(header);
+      await userEvent.click(screen.getByRole('button', { name: /Other/ }));
+
+      expect(onSortChange.mock.calls).toEqual([
+        ['value', 'ASC'],
+        ['value', 'DESC'],
+        ['value', 'NONE'],
+        ['other', 'ASC'],
+      ]);
+    });
+  });
 });

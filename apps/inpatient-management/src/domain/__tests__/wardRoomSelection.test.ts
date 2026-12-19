@@ -147,12 +147,12 @@ describe('deriveBedWardContext', () => {
 });
 
 describe('buildBedsSearch', () => {
-  it('BM-WARD-08: a ward change removes room and bed', () => {
+  it('BM-WARD-08 / BM-BED-18: a ward change removes room and bed', () => {
     const current = new URLSearchParams('?ward=W1&room=Room-1&bed=7');
     expect(buildBedsSearch(current, { ward: 'W2' })).toBe('?ward=W2');
   });
 
-  it('BM-WARD-09, BM-WARD-40: a room change keeps the ward and removes bed', () => {
+  it('BM-WARD-09, BM-WARD-40, BM-BED-18: a room change keeps the ward and removes bed', () => {
     const current = new URLSearchParams('?ward=W&room=R&bed=7');
     expect(buildBedsSearch(current, { ward: 'W', room: 'R2' })).toBe(
       '?ward=W&room=R2',

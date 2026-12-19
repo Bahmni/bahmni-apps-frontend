@@ -216,3 +216,34 @@ export const WithCustomClassName: Story = {
     className: 'my-custom-table',
   },
 };
+
+// Empty values last in both directions (used by the bed list of inpatient management).
+const emptyLastSortRow = (
+  a: unknown,
+  b: unknown,
+  context: { sortDirection: 'ASC' | 'DESC' | 'NONE' },
+) => {
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  const ascending = String(a).localeCompare(String(b));
+  return context.sortDirection === 'DESC' ? -ascending : ascending;
+};
+
+export const WithSortRow: Story = {
+  args: {
+    headers,
+    rows,
+    ariaLabel: 'Table with a custom sort comparator',
+    renderCell,
+    sortRow: emptyLastSortRow,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The optional `sortRow` prop replaces the default comparison (here: empty values last in both directions) and `onSortChange` reports the column key and the new direction (`ASC`, `DESC`, `NONE`).',
+      },
+    },
+  },
+};

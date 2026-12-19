@@ -1,0 +1,29 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+// The table scrolls inside this container (both axes) and never widens the page (DEF-BED-11, FR-BED-029); the
+// header stays visible while the rows scroll (position: sticky is not a fixed position).
+.list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: $spacing-04;
+  min-block-size: 0;
+  min-inline-size: 0;
+  max-block-size: 100%;
+  overflow: auto;
+  background-color: var(--cds-background);
+
+  // `.cds--data-table` is the Carbon table element; its header cells stay in view while the container scrolls.
+  :global(.cds--data-table) thead th {
+    position: sticky;
+    inset-block-start: 0;
+  }
+}
+
+.message {
+  @include type-style("body-compact-01");
+
+  padding: $spacing-05;
+  color: var(--cds-text-secondary);
+}
