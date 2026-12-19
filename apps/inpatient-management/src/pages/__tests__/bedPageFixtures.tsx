@@ -1,13 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, type RenderResult } from '@testing-library/react';
 import i18n from 'i18next';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
 import esTranslations from '../../../public/locales/locale_es.json';
 import { BAHMNI_INPATIENT_MANAGEMENT_NAMESPACE } from '../../constants/app';
 import { layoutItem } from '../../domain/__tests__/factories';
 import { buildBedGrid } from '../../domain/bedGrid';
-import { BedViewModeProvider } from '../../providers/bedViewMode';
 import { InpatientConfigContext } from '../../providers/inpatientConfig/context';
 import type {
   InpatientConfig,
@@ -102,31 +98,6 @@ export const ConfigProvider = ({
       {children}
     </InpatientConfigContext.Provider>
   );
-};
-
-interface RenderOptions {
-  route?: string;
-  config?: Partial<InpatientConfig>;
-}
-
-/** Renders `ui` with a fresh query client (`retry: false`), router, view-mode provider and config. */
-export const renderWithProviders = (
-  ui: ReactNode,
-  { route = '/', config }: RenderOptions = {},
-): RenderResult & { client: QueryClient } => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  const view = render(
-    <QueryClientProvider client={client}>
-      <ConfigProvider config={inpatientConfig(config)}>
-        <MemoryRouter initialEntries={[route]}>
-          <BedViewModeProvider>{ui}</BedViewModeProvider>
-        </MemoryRouter>
-      </ConfigProvider>
-    </QueryClientProvider>,
-  );
-  return { ...view, client };
 };
 
 /** Switches the test i18n instance to Spanish (and back with `'en'`). */

@@ -73,7 +73,7 @@ export const renderPanel = (url: string, slots: BedDetailsPanelSlots = {}) => {
 export const valueOf = (label: string): HTMLElement =>
   screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
 
-export const bedDetails = (bedId: number, patientUuids: string[] = []) => ({
+export const bedDetails = (bedId: number) => ({
   bedId,
   bedNumber: `G${bedId}`,
   bedTypeName: null,
@@ -81,7 +81,7 @@ export const bedDetails = (bedId: number, patientUuids: string[] = []) => ({
   wardUuid: 'W',
   wardName: 'General Ward',
   physicalLocationUuid: 'L',
-  patients: patientUuids.map((uuid) => patientRef(uuid)),
+  patients: [],
 });
 
 /** Default answers: ward W with room R (beds 1, 7 tagged, 8 in conflict), P1 without a bed, a male patient aged 14 months. */
@@ -105,7 +105,7 @@ export const arrangePanelServices = () => {
   });
   mockPatientBed.mockResolvedValue(null);
   mockBedDetails.mockImplementation((bedId: number) =>
-    Promise.resolve(bedDetails(bedId, bedId === 8 ? ['P1'] : [])),
+    Promise.resolve(bedDetails(bedId)),
   );
   mockDemographics.mockResolvedValue(demographics());
   mockPrivileges.mockReturnValue({ userPrivileges: [] });
