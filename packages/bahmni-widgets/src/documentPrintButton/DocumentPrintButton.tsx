@@ -22,8 +22,8 @@ import { getHandlerFor, printTemplate } from './printOptionHandlers';
 
 export type { PrintOption };
 
-const shortcutHint = (shortcutKey?: string): string =>
-  shortcutKey ? ` (${shortcutKey.toUpperCase()})` : '';
+const shortcutHint = (key?: string): string =>
+  key ? ` (${key.toUpperCase()})` : '';
 
 interface DocumentPrintButtonProps {
   printOptions?: PrintOption[];

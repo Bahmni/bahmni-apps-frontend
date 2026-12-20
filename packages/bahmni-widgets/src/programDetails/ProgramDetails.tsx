@@ -63,6 +63,16 @@ const fetchProgramDetails = async (
   return createProgramDetailsViewModel(response, programAttributes);
 };
 
+export const fetchProgramDetailsForFields = (
+  programUUID: string,
+  fields: ProgramField[] | undefined,
+): Promise<ProgramDetailsViewModel> =>
+  fetchProgramDetails(
+    programUUID,
+    extractProgramAttributeNames(fields),
+    (fields ?? []).some((field) => EPISODE_OF_CARE_FIELDS.includes(field.name)),
+  );
+
 interface ProgramDetailsProps {
   programUUID: string;
   config: {

@@ -1,4 +1,5 @@
 import {
+  getCancellationRecord,
   getCategoryUuidFromOrderTypes,
   getLabInvestigationsBundle,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
@@ -15,6 +16,7 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getCategoryUuidFromOrderTypes: jest.fn(),
   getLabInvestigationsBundle: jest.fn(),
+  getCancellationRecord: jest.fn(),
 }));
 
 jest.mock('../../notification', () => ({
@@ -30,6 +32,9 @@ const mockGetLabTestBundle = getLabInvestigationsBundle as jest.MockedFunction<
 >;
 const mockUseNotification = useNotification as jest.MockedFunction<
   typeof useNotification
+>;
+const mockGetCancellationRecord = getCancellationRecord as jest.MockedFunction<
+  typeof getCancellationRecord
 >;
 
 const createMockBundle = (
@@ -136,6 +141,7 @@ describe('LabInvestigation Integration Tests', () => {
       createMockBundle(mockServiceRequests),
       mockAddNotification,
     );
+    mockGetCancellationRecord.mockResolvedValue(undefined);
     localStorage.setItem(DEFAULT_DATE_FORMAT_STORAGE_KEY, 'dd/MM/yyyy');
   });
 
@@ -309,6 +315,101 @@ describe('LabInvestigation Integration Tests', () => {
 
     await waitFor(() => {
       expect(screen.getByText('LAB_TEST_UNAVAILABLE')).toBeInTheDocument();
+    });
+  });
+
+  describe('cancelled orders', () => {
+    const cancelledOrder = () =>
+      createMockServiceRequest({
+        id: 'lab-test-1',
+        status: 'revoked',
+        code: { text: 'Complete Blood Count' },
+      });
+    const cancellationRecord = () =>
+      createMockServiceRequest({
+        id: 'cancel-record',
+        status: 'completed',
+        code: { text: 'Cancellation record' },
+        replaces: [{ reference: 'ServiceRequest/lab-test-1' }],
+        reasonCode: [{ text: 'Order got cancelled' }],
+        requester: { display: 'Sarah Johnson' },
+        authoredOn: '2025-03-26T09:00:00+00:00',
+      });
+
+    const tooltipLines = (orderId: string) =>
+      Array.from(
+        screen.getByTestId(`${orderId}-note-tooltip-content`).children,
+      ).map((line) => line.textContent);
+
+    it('keeps the cancelled order, drops its cancellation record and shows Cancelled instead of results pending', async () => {
+      setupDefaultMocks(
+        createMockBundle([cancelledOrder(), cancellationRecord()]),
+      );
+
+      renderLabInvestigations();
+
+      expect(
+        await screen.findByText('Complete Blood Count'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Cancellation record')).not.toBeInTheDocument();
+      expect(screen.getByText('REVOKED_STATUS')).toBeInTheDocument();
+      expect(
+        screen.queryByText('LAB_TEST_RESULTS_PENDING ....'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the reason, who cancelled and when from the cancellation record in the list, without fetching it', async () => {
+      setupDefaultMocks(
+        createMockBundle([cancelledOrder(), cancellationRecord()]),
+      );
+
+      renderLabInvestigations();
+
+      await screen.findByTestId('lab-test-1-note-tooltip');
+      const lines = tooltipLines('lab-test-1');
+      expect(lines).toEqual([
+        'ORDER_CANCELLATION_NOTE',
+        'Order got cancelled',
+        expect.stringMatching(/ORDER_CANCELLED_BY Sarah Johnson$/),
+      ]);
+      expect(lines[2]).toMatch(/^26\/03\/2025/);
+      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
+    });
+
+    it('shows Cancelled without a tooltip when there is no cancellation record at all', async () => {
+      setupDefaultMocks(createMockBundle([cancelledOrder()]));
+
+      renderLabInvestigations();
+
+      expect(await screen.findByText('REVOKED_STATUS')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(mockGetCancellationRecord).toHaveBeenCalledWith('lab-test-1'),
+      );
+      expect(
+        screen.queryByTestId('lab-test-1-note-tooltip'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('only marks the cancelled test and still shows results pending for the others', async () => {
+      setupDefaultMocks(
+        createMockBundle([
+          cancelledOrder(),
+          cancellationRecord(),
+          createMockServiceRequest({
+            id: 'lab-test-2',
+            code: { text: 'Lipid Panel' },
+          }),
+        ]),
+      );
+
+      renderLabInvestigations();
+
+      expect(await screen.findByText('Lipid Panel')).toBeInTheDocument();
+      expect(screen.getAllByText('REVOKED_STATUS')).toHaveLength(1);
+      expect(screen.getAllByText('LAB_TEST_RESULTS_PENDING ....')).toHaveLength(
+        1,
+      );
+      expect(mockGetCancellationRecord).not.toHaveBeenCalled();
     });
   });
 });

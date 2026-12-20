@@ -92,6 +92,7 @@ const ActionModal: React.FC<ActionModalProps> = ({
         id={`${idPrefix}-modal-content`}
         data-testid={`${idPrefix}-modal-content-test-id`}
         className={styles.modalContent}
+        data-warning={Boolean(warning)}
       >
         {isSubmitting ? (
           <div className={styles.loadingContainer}>

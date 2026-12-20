@@ -9,23 +9,19 @@ import { printViaIframe } from '../printViaIframe';
 
 jest.mock('@bahmni/design-system', () => ({
   ...jest.requireActual('@bahmni/design-system'),
-  ComboButton: ({
+  MenuButton: ({
     label,
-    onClick,
     children,
     disabled,
-    'data-testid': dataTestId,
+    testId,
   }: {
     label: string;
-    onClick?: () => void;
     children: React.ReactNode;
     disabled?: boolean;
-    'data-testid'?: string;
+    testId?: string;
   }) => (
-    <div data-testid={dataTestId}>
-      <button onClick={onClick} disabled={disabled}>
-        {label}
-      </button>
+    <div data-testid={testId}>
+      <button disabled={disabled}>{label}</button>
       {children}
     </div>
   ),
@@ -49,7 +45,10 @@ jest.mock('@bahmni/services', () => ({
   renderAsHtml: jest.fn(),
   getUserPreferredLocale: jest.fn().mockReturnValue('en'),
   notificationService: { showError: jest.fn() },
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { documentName?: string }) =>
+      options?.documentName ? `Print ${options.documentName}` : key,
+  }),
   translate: (key: string) => key,
   getValidationMessage: jest.fn(),
   getUserLoginLocation: jest.fn(() => {
@@ -158,28 +157,29 @@ describe('DocumentPrintButton', () => {
   });
 
   describe('default (button) mode', () => {
-    it('renders a button with the option label for a single option', () => {
+    it('renders a direct button with the option name for a single option', () => {
       render(
         <DocumentPrintButton
           printOptions={singleOption}
           renderContext={renderContext}
         />,
       );
-      expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(screen.getByText('Print PRINT_SUMMARY')).toBeInTheDocument();
     });
 
-    it('renders a ComboButton with primary action and additional options for multiple options', () => {
+    it('renders a Print menu button listing all options for multiple options', () => {
       render(
         <DocumentPrintButton
           printOptions={multipleOptions}
           renderContext={renderContext}
         />,
       );
+      expect(screen.getByText('PRINT')).toBeInTheDocument();
       expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
       expect(screen.getByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
     });
 
-    it('prints the first option when primary button is clicked with multiple options', async () => {
+    it('prints the selected option when a menu item is clicked', async () => {
       render(
         <DocumentPrintButton
           printOptions={multipleOptions}
@@ -252,7 +252,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
       expect(
         screen.getByText('PRINT_MODAL_PREPARING_DOCUMENT'),
       ).toBeInTheDocument();
@@ -273,7 +273,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(mockRenderAsHtml).toHaveBeenCalledWith(
@@ -298,7 +298,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(mockRenderAsHtml).toHaveBeenCalledWith(
@@ -319,7 +319,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       expect(getRenderData).toHaveBeenCalledWith('summary');
       await waitFor(() =>
@@ -340,7 +340,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(mockPrintViaIframe).toHaveBeenCalledWith(html),
@@ -394,7 +394,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(notificationService.showError).toHaveBeenCalledWith(
@@ -420,7 +420,7 @@ describe('DocumentPrintButton', () => {
       const input = screen.getByTestId('first-name') as HTMLInputElement;
       await userEvent.type(input, 'Jane');
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
       await waitFor(() =>
         expect(notificationService.showError).toHaveBeenCalledTimes(1),
       );
@@ -444,7 +444,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(notificationService.showError).toHaveBeenCalledWith(
@@ -454,7 +454,9 @@ describe('DocumentPrintButton', () => {
       );
       expect(mockPrintViaIframe).toHaveBeenCalledTimes(1);
       // Printing state is reset: the button is back and no preparing indicator remains.
-      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Print PRINT_SUMMARY'),
+      ).toBeInTheDocument();
       expect(
         screen.queryByText('PRINT_MODAL_PREPARING_DOCUMENT'),
       ).not.toBeInTheDocument();
@@ -474,7 +476,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.dblClick(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.dblClick(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() => expect(mockPrintViaIframe).toHaveBeenCalled());
       expect(mockRenderAsHtml).toHaveBeenCalledTimes(1);
@@ -491,9 +493,11 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
-      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Print PRINT_SUMMARY'),
+      ).toBeInTheDocument();
       expect(
         screen.queryByText('PRINT_MODAL_PREPARING_DOCUMENT'),
       ).not.toBeInTheDocument();
@@ -517,7 +521,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(mockRenderAsHtml).toHaveBeenCalledWith(
@@ -540,7 +544,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       await waitFor(() =>
         expect(mockRenderAsHtml).toHaveBeenCalledWith(
@@ -564,7 +568,7 @@ describe('DocumentPrintButton', () => {
       );
 
       await userEvent.click(
-        screen.getByText('PRINT_PRESCRIPTION_BY_ENCOUNTER'),
+        screen.getByText('Print PRINT_PRESCRIPTION_BY_ENCOUNTER'),
       );
 
       expect(mockRenderAsHtml).not.toHaveBeenCalled();
@@ -585,7 +589,7 @@ describe('DocumentPrintButton', () => {
       );
 
       await userEvent.click(
-        screen.getByText('PRINT_PRESCRIPTION_BY_ENCOUNTER'),
+        screen.getByText('Print PRINT_PRESCRIPTION_BY_ENCOUNTER'),
       );
 
       expect(
@@ -605,7 +609,7 @@ describe('DocumentPrintButton', () => {
       );
 
       await userEvent.click(
-        screen.getByText('PRINT_PRESCRIPTION_BY_ENCOUNTER'),
+        screen.getByText('Print PRINT_PRESCRIPTION_BY_ENCOUNTER'),
       );
       await userEvent.click(await screen.findByText('Consultation enc-1'));
 
@@ -632,7 +636,7 @@ describe('DocumentPrintButton', () => {
       );
 
       await userEvent.click(
-        screen.getByText('PRINT_PRESCRIPTION_BY_ENCOUNTER'),
+        screen.getByText('Print PRINT_PRESCRIPTION_BY_ENCOUNTER'),
       );
       await screen.findByTestId('category-selection-modal');
       await userEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -651,7 +655,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
 
-      await userEvent.click(screen.getByText('PRINT_SUMMARY'));
+      await userEvent.click(screen.getByText('Print PRINT_SUMMARY'));
 
       expect(
         screen.queryByTestId('category-selection-modal'),

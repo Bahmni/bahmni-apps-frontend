@@ -1,4 +1,4 @@
-import { LOGIN_ROUTE_SEGMENT } from '@bahmni/services';
+import { LOCATION_ROUTE_SEGMENT, LOGIN_ROUTE_SEGMENT } from '@bahmni/services';
 import { lazy } from 'react';
 import { Navigate, Route } from 'react-router';
 import { AuthenticatedLayout } from '../components/AuthenticatedLayout';
@@ -22,6 +22,12 @@ const LoginPage = lazy(() =>
   })),
 );
 
+const LocationPage = lazy(() =>
+  import('../components/LocationPage').then((module) => ({
+    default: module.LocationPage,
+  })),
+);
+
 // Routes that require a logged-in user; rendered inside AuthenticatedLayout.
 export const routes: Routes = [
   {
@@ -37,12 +43,20 @@ export const routes: Routes = [
 ];
 
 // Routes that must work without a session; rendered outside
-// AuthenticatedLayout.
+// AuthenticatedLayout. The location page lives here too: it decides for
+// itself (from the server session) whether to send the user to /login or
+// straight to Home, and must not trigger AuthenticatedLayout's providers
+// before a location exists.
 export const publicRoutes: Routes = [
   {
     path: LOGIN_ROUTE_SEGMENT,
     component: LoginPage,
     name: 'Login',
+  },
+  {
+    path: LOCATION_ROUTE_SEGMENT,
+    component: LocationPage,
+    name: 'Location',
   },
 ];
 

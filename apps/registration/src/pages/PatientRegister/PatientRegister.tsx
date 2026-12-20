@@ -9,7 +9,6 @@ import {
 } from '@bahmni/services';
 import {
   useNotification,
-  UserGlobalAction,
   useUserPrivilege,
   DocumentPrintButton,
   type PrintOption,
@@ -18,6 +17,7 @@ import { usePatientPhoto } from '@bahmni/widgets';
 import type { Patient } from 'fhir/r4';
 import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { RegistrationUserMenu } from '../../components/common/RegistrationUserMenu';
 import { DuplicatePatientFrame } from '../../components/duplicatePatientFrame';
 import { AdditionalIdentifiersRef } from '../../components/forms/additionalIdentifiers/AdditionalIdentifiers';
 import { AdditionalInfoRef } from '../../components/forms/additionalInfo/AdditionalInfo';
@@ -396,7 +396,10 @@ const PatientRegister = () => {
   return (
     <BaseLayout
       header={
-        <Header breadcrumbItems={breadcrumbs} userMenu={<UserGlobalAction />} />
+        <Header
+          breadcrumbItems={breadcrumbs}
+          userMenu={<RegistrationUserMenu />}
+        />
       }
       main={
         <div>

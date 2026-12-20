@@ -329,7 +329,7 @@ describe('useVisitDocuments', () => {
 
   it('does not fetch and returns no groups when patientUuid is null', () => {
     const { result } = renderHook(
-      () => useVisitDocuments(null, DOC_ENCOUNTER_TYPE_UUID),
+      () => useVisitDocuments(null, [DOC_ENCOUNTER_TYPE_UUID]),
       { wrapper },
     );
 
