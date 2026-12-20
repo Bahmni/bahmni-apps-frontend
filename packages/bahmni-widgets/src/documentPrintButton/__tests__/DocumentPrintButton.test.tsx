@@ -105,6 +105,13 @@ const duplicateShortcutOptions = [
     shortcutKey: 'p',
   },
 ];
+const reservedShortcutOption = [
+  {
+    translationKey: 'PRINT_SUMMARY',
+    templateId: 'summary',
+    shortcutKey: 'Tab',
+  },
+];
 const renderContext = { patientUuid: 'abc-123', patientUUID: 'abc-123' };
 
 const pressKey = (key: string, init: KeyboardEventInit = {}) =>
@@ -654,18 +661,18 @@ describe('DocumentPrintButton', () => {
   });
 
   describe('keyboard shortcuts', () => {
-    it('does not show a shortcut hint on the label in default (button) mode', () => {
+    it('shows a shortcut hint on the label in default (button) mode', () => {
       render(
         <DocumentPrintButton
           printOptions={shortcutOptions}
           renderContext={renderContext}
         />,
       );
-      expect(screen.getByText('PRINT_SUMMARY')).toBeInTheDocument();
-      expect(screen.getByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
+      expect(screen.getByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+      expect(screen.getByText('PRINT_PRESCRIPTION (R)')).toBeInTheDocument();
     });
 
-    it('does not show a shortcut hint on OverflowMenuItem labels in iconOnly mode', async () => {
+    it('shows a shortcut hint on OverflowMenuItem labels in iconOnly mode', async () => {
       render(
         <DocumentPrintButton
           printOptions={shortcutOptions}
@@ -676,11 +683,13 @@ describe('DocumentPrintButton', () => {
 
       await userEvent.click(screen.getByRole('button'));
 
-      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
-      expect(await screen.findByText('PRINT_PRESCRIPTION')).toBeInTheDocument();
+      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
+      expect(
+        await screen.findByText('PRINT_PRESCRIPTION (R)'),
+      ).toBeInTheDocument();
     });
 
-    it('does not show a shortcut hint on the IconButton label for a single option', () => {
+    it('shows a shortcut hint on the IconButton label for a single option', () => {
       render(
         <DocumentPrintButton
           printOptions={[shortcutOptions[0]]}
@@ -689,7 +698,7 @@ describe('DocumentPrintButton', () => {
         />,
       );
       expect(
-        screen.getByRole('button', { name: 'PRINT_SUMMARY' }),
+        screen.getByRole('button', { name: 'PRINT_SUMMARY (P)' }),
       ).toBeInTheDocument();
     });
 
@@ -740,6 +749,19 @@ describe('DocumentPrintButton', () => {
       expect(mockRenderAsHtml).not.toHaveBeenCalled();
     });
 
+    it('never matches a multi-character shortcutKey even if the literal key is pressed', () => {
+      render(
+        <DocumentPrintButton
+          printOptions={reservedShortcutOption}
+          renderContext={renderContext}
+        />,
+      );
+
+      pressKey('Tab');
+
+      expect(mockRenderAsHtml).not.toHaveBeenCalled();
+    });
+
     it('resolves duplicate shortcuts to the first configured option, consistently', async () => {
       render(
         <DocumentPrintButton
@@ -756,7 +778,7 @@ describe('DocumentPrintButton', () => {
       );
       // Wait for the print-in-flight state to clear before pressing again,
       // since shortcuts are intentionally ignored while a print is pending.
-      expect(await screen.findByText('PRINT_SUMMARY')).toBeInTheDocument();
+      expect(await screen.findByText('PRINT_SUMMARY (P)')).toBeInTheDocument();
 
       pressKey('p');
       await waitFor(() => expect(mockRenderAsHtml).toHaveBeenCalledTimes(2));
@@ -776,6 +798,7 @@ describe('DocumentPrintButton', () => {
       pressKey('p', { ctrlKey: true });
       pressKey('p', { metaKey: true });
       pressKey('p', { altKey: true });
+      pressKey('p', { shiftKey: true });
 
       expect(mockRenderAsHtml).not.toHaveBeenCalled();
     });

@@ -61,6 +61,14 @@ describe('registration config schema: printOptions', () => {
     expect(isValid([printOption({ shortcutKey: 1 })])).toBe(false);
   });
 
+  it('rejects a reserved/multi-character shortcutKey like "Tab"', () => {
+    expect(isValid([printOption({ shortcutKey: 'Tab' })])).toBe(false);
+  });
+
+  it('rejects an empty string shortcutKey', () => {
+    expect(isValid([printOption({ shortcutKey: '' })])).toBe(false);
+  });
+
   it('rejects an option without a templateId', () => {
     expect(isValid([{ translationKey: 'REGISTRATION_PRINT_X' }])).toBe(false);
   });
