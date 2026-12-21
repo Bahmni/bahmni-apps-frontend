@@ -1,6 +1,6 @@
 import { getFormattedPatientById } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { inpatientKeys } from '../services/queryKeys';
+import { inpatientKeys } from './queryKeys';
 
 /** Name, identifier, gender and birth date of a patient (shared FHIR patient service); disabled without a uuid. */
 export const usePatientDemographics = (patientUuid: string | undefined) =>

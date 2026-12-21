@@ -1,5 +1,5 @@
-import type { BedDetails } from '../services/bed/models';
-import type { BedStatus } from '../services/ward/models';
+import type { BedDetails } from '../types/bed';
+import type { BedStatus } from '../types/ward';
 
 export const DISPLAY_SEPARATOR = ' - ';
 

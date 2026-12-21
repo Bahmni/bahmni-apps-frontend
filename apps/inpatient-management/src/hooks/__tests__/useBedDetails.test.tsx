@@ -1,13 +1,16 @@
+import { getBedById } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { mapInpatientError } from '../../domain/errors';
-import { getBedDetails } from '../../services/bed';
 import { useBedDetails } from '../useBedDetails';
 
-jest.mock('../../services/bed', () => ({ getBedDetails: jest.fn() }));
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getBedById: jest.fn(),
+}));
 
-const mockGetBedDetails = getBedDetails as jest.Mock;
+const mockGetBedDetails = getBedById as jest.Mock;
 
 // The client default retries failed queries with a delay: a derived failure must not wait for it.
 const client = new QueryClient();

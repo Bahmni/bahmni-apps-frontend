@@ -1,6 +1,6 @@
 import { DEFAULT_BED_TAG_COLOR } from '../constants/data';
 import type { ColorForTag } from '../providers/inpatientConfig/models';
-import type { BedTagMap } from '../services/bedTag/models';
+import type { BedTagMap } from '../types/bedTag';
 
 const MULTI_TAG_KEY = 'MULTITAG_KEY';
 const MULTI_TAG_LABEL = 'MultiTag';

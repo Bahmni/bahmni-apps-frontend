@@ -3,7 +3,7 @@ import type {
   AdmissionLocationLayout,
   BedLayoutItem,
   Room,
-} from '../services/ward/models';
+} from '../types/ward';
 
 const nameCollator = (locale?: string) =>
   new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });

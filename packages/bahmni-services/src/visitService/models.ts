@@ -5,6 +5,9 @@ export interface VisitType {
 
 export interface VisitTypes {
   visitTypes: Record<string, string>;
+  encounterTypes?: Record<string, string>;
+  orderTypes?: Record<string, string>;
+  conceptData?: Record<string, { uuid: string; name: string }>;
 }
 
 export interface VisitData {
@@ -33,3 +36,33 @@ export interface ActiveVisit {
  * Reuses the fields already modelled on ActiveVisitResult so the two stay in sync.
  */
 export type CreatedVisit = Pick<ActiveVisitResult, 'uuid' | 'startDatetime'>;
+
+/** One visit of `GET visit?patient=` in the open-visit representation; fields may be absent. */
+export interface OpenVisitResponse {
+  uuid: string;
+  startDatetime?: string | null;
+  stopDatetime?: string | null;
+  visitType?: { name?: string | null; display?: string | null } | null;
+  location?: { uuid?: string | null } | null;
+}
+
+export interface OpenVisitListResponse {
+  results?: OpenVisitResponse[];
+}
+
+export interface IpdDetailsResponse {
+  uuid?: string | null;
+  date?: string | number | null;
+  provider?: string | null;
+  notes?: string | null;
+}
+
+/** Response of `GET bahmnicore/visit/summary`. */
+export interface VisitSummaryResponse {
+  uuid?: string | null;
+  visitType?: string | null;
+  startDateTime?: string | number | null;
+  stopDateTime?: string | number | null;
+  admissionDetails?: IpdDetailsResponse | null;
+  dischargeDetails?: IpdDetailsResponse | null;
+}

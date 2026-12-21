@@ -5,6 +5,14 @@ import {
   FHIR_ENCOUNTER_TAG_SYSTEM,
 } from '../constants/fhir';
 
+export const VISIT_URL = OPENMRS_REST_V1 + '/visit';
+
+export const VISIT_SUMMARY_URL = OPENMRS_REST_V1 + '/bahmnicore/visit/summary';
+
+/** Visit fields needed to pick the open visit of a patient at a location. */
+export const OPEN_VISIT_REPRESENTATION =
+  'custom:(uuid,startDatetime,stopDatetime,visitType,location:(uuid))';
+
 export const FHIR_VISIT_TYPE_SYSTEM =
   'http://fhir.openmrs.org/code-system/visit-type'; // NOSONAR
 

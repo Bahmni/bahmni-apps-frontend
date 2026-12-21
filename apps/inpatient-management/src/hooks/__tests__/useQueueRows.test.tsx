@@ -1,23 +1,22 @@
-import { getUserLoginLocation } from '@bahmni/services';
+import { getSqlSearchRows, getUserLoginLocation } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MAX_QUERY_RETRIES } from '../../constants/data';
 import { mapInpatientError } from '../../domain/errors';
-import { getQueueRows } from '../../services/queue';
 import { useQueueRows } from '../useQueueRows';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: jest.fn(),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   useActivePractitioner: () => ({ practitioner: { uuid: 'pr1' } }),
 }));
-jest.mock('../../services/queue', () => ({ getQueueRows: jest.fn() }));
 
 const mockLoginLocation = getUserLoginLocation as jest.Mock;
-const mockGetQueueRows = getQueueRows as jest.Mock;
+const mockGetQueueRows = getSqlSearchRows as jest.Mock;
 
 const definition = { id: 'toAdmit', searchHandler: 'emrapi.sqlSearch.toAdmit' };
 
@@ -43,9 +42,9 @@ describe('useQueueRows', () => {
     const { result } = renderHook(() => useQueueRows(definition), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockGetQueueRows).toHaveBeenCalledWith(definition, {
-      loginLocationUuid: 'L1',
-      providerUuid: 'pr1',
+    expect(mockGetQueueRows).toHaveBeenCalledWith('emrapi.sqlSearch.toAdmit', {
+      location_uuid: 'L1',
+      provider_uuid: 'pr1',
     });
   });
 

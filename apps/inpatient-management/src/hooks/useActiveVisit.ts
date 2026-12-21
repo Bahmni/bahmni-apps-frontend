@@ -1,7 +1,8 @@
+import { getOpenVisitsByPatient, getVisitSummary } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
+import { toActiveVisit, toVisitSummary } from '../domain/mappers/visitMapper';
 import { pickAdtVisit } from '../domain/visit';
-import { inpatientKeys } from '../services/queryKeys';
-import { getActiveVisits, getVisitSummary } from '../services/visit';
+import { inpatientKeys } from './queryKeys';
 import { useVisitLocation } from './useVisitLocation';
 
 /**
@@ -16,9 +17,13 @@ export const useActiveVisit = (patientUuid: string | undefined) => {
     // The visit location is not part of the key: the query waits for it to settle and it never changes in a session.
     queryKey: inpatientKeys.visit(patientUuid ?? ''),
     queryFn: async () => {
-      const visits = await getActiveVisits(patientUuid as string);
+      const visits = (await getOpenVisitsByPatient(patientUuid as string)).map(
+        toActiveVisit,
+      );
       const visit = pickAdtVisit(visits, visitLocationUuid);
-      return visit ? getVisitSummary(visit.uuid) : null;
+      return visit
+        ? toVisitSummary(await getVisitSummary(visit.uuid), visit.uuid)
+        : null;
     },
     enabled: !!patientUuid && !visitLocation.isPending,
     staleTime: 0,

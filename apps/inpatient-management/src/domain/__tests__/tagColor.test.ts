@@ -1,5 +1,5 @@
 import { DEFAULT_BED_TAG_COLOR } from '../../constants/data';
-import type { BedTagMap } from '../../services/bedTag/models';
+import type { BedTagMap } from '../../types/bedTag';
 import { resolveBedTagColor, sortTagMapsByName } from '../tagColor';
 
 const tagMap = (name: string, id = 1): BedTagMap => ({

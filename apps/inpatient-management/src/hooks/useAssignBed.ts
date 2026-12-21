@@ -1,6 +1,8 @@
+import { assignBed } from '@bahmni/services';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { assignBedToPatient } from '../services/bed';
-import { getAdtInvalidationKeys } from '../services/queryKeys';
+import { toBedDetails } from '../domain/mappers/bedMapper';
+import type { AssignBedRequest } from '../types/bed';
+import { getAdtInvalidationKeys } from './queryKeys';
 import { useMutationErrorNotification } from './useMutationErrorNotification';
 
 /**
@@ -12,7 +14,8 @@ export const useAssignBed = () => {
   const queryClient = useQueryClient();
   const onError = useMutationErrorNotification();
   return useMutation({
-    mutationFn: assignBedToPatient,
+    mutationFn: async (request: { bedId: number } & AssignBedRequest) =>
+      toBedDetails(await assignBed(request)),
     onSuccess: (bed, { bedId, patientUuid }) =>
       Promise.all(
         getAdtInvalidationKeys({

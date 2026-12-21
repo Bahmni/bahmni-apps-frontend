@@ -1,4 +1,4 @@
-import type { BedCell, BedGrid, BedLayoutItem } from '../services/ward/models';
+import type { BedCell, BedGrid, BedLayoutItem } from '../types/ward';
 
 const cellKey = (row: number, column: number) => `${row}:${column}`;
 

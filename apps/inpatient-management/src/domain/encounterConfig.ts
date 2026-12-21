@@ -1,4 +1,4 @@
-import type { EncounterConfig } from '../services/encounterConfig/models';
+import type { EncounterConfig } from '../types/encounterConfig';
 
 export type AdtEncounterType = 'ADMISSION' | 'TRANSFER' | 'DISCHARGE';
 

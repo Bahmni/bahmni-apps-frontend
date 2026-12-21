@@ -1,16 +1,15 @@
-import { getFormattedPatientById } from '@bahmni/services';
+import { getBedsByPatient, getFormattedPatientById } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { getBedByPatient } from '../../services/bed';
 import { usePatientBed } from '../usePatientBed';
 import { usePatientDemographics } from '../usePatientDemographics';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
+  getBedsByPatient: jest.fn(),
   getFormattedPatientById: jest.fn(),
 }));
-jest.mock('../../services/bed', () => ({ getBedByPatient: jest.fn() }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider
@@ -21,7 +20,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 afterEach(() => {
-  (getBedByPatient as jest.Mock).mockReset();
+  (getBedsByPatient as jest.Mock).mockReset();
   (getFormattedPatientById as jest.Mock).mockReset();
 });
 
@@ -34,7 +33,7 @@ describe('patient queries', () => {
 
     expect(bed.result.current.fetchStatus).toBe('idle');
     expect(demographics.result.current.fetchStatus).toBe('idle');
-    expect(getBedByPatient).not.toHaveBeenCalled();
+    expect(getBedsByPatient).not.toHaveBeenCalled();
     expect(getFormattedPatientById).not.toHaveBeenCalled();
   });
 

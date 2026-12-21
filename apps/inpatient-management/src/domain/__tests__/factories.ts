@@ -1,4 +1,4 @@
-import type { BedLayoutItem, BedStatus } from '../../services/ward/models';
+import type { BedLayoutItem, BedStatus } from '../../types/ward';
 
 /** Builds a fresh layout item per call (no shared mutable fixtures, R-28). */
 export const layoutItem = (

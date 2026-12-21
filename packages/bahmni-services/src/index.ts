@@ -81,12 +81,47 @@ export {
   createVisitForPatient,
   getActiveVisitByPatient,
   getVisitLocationUUID,
+  getOpenVisitsByPatient,
+  getVisitSummary,
   createVisitWithFhirR4,
   type VisitType,
   type VisitTypes,
   type VisitData,
   type ActiveVisit,
+  type VisitLocationResponse,
+  type IpdDetailsResponse,
+  type OpenVisitListResponse,
+  type OpenVisitResponse,
+  type VisitSummaryResponse,
 } from './visitService';
+export {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  type AdmissionLocationDetailResponse,
+  type AdmissionLocationEntryResponse,
+  type AdmissionLocationWardResponse,
+  type BedLayoutResponse,
+  type LayoutPatientResponse,
+} from './admissionLocationService';
+export {
+  getBedById,
+  getBedsByPatient,
+  assignBed,
+  type AssignBedRequest,
+  type BedListResponse,
+  type BedPatientResponse,
+  type BedResponse,
+} from './bedService';
+export {
+  getBedTags,
+  assignBedTag,
+  unassignBedTag,
+  type AssignBedTagRequest,
+  type BedTagMapCreatedResponse,
+  type BedTagMapResponse,
+  type BedTagResponse,
+} from './bedTagService';
+export { getSqlSearchRows, type SqlSearchParams } from './sqlSearchService';
 export {
   searchAppointmentsByAttribute,
   updateAppointmentStatus,
@@ -146,6 +181,7 @@ export {
   resolveComboBoxItems,
   formatGender,
   formatCountry,
+  getAllPages,
 } from './utils';
 export {
   type FormatDateResult,
