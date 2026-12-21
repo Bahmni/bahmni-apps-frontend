@@ -1,17 +1,20 @@
+import { useReturnFocus } from '@bahmni/design-system';
 import { hasPrivilege } from '@bahmni/services';
-import { useUserPrivilege } from '@bahmni/widgets';
+import {
+  AdtActionButtons,
+  PendingAssignmentBanner,
+  useUserPrivilege,
+} from '@bahmni/widgets';
 import { useRef } from 'react';
 import { ADT_ACTIONS_TEST_ID } from '../../constants/admit';
 import { ASSIGN_BEDS_PRIVILEGE } from '../../constants/app';
 import { useAdmitFlow } from '../../hooks/useAdmitFlow';
 import { useBedLayoutContext } from '../../hooks/useBedLayoutContext';
-import { useReturnFocus } from '../../hooks/useReturnFocus';
-import { PendingAssignmentBanner } from '../PendingAssignmentBanner';
+import type { AdtActionSlot } from '../../types/adtActions';
 import { AdmitDialogs } from './AdmitDialogs';
-import { AdtActionButtons, type AdtActionSlot } from './AdtActionButtons';
 import styles from './styles/AdtActions.module.scss';
 
-export type { AdtActionSlot } from './AdtActionButtons';
+export type { AdtActionSlot };
 
 interface AdtActionsProps {
   transfer?: AdtActionSlot;

@@ -7,22 +7,15 @@ import { useTranslation } from '@bahmni/services';
 import {
   ADMIT_REASON_ID,
   ADMIT_REASON_KEYS,
-  ADT_IDS,
+  ADT_ACTION_IDS,
   ADT_SIBLING_LABEL_KEYS,
   adtTestId,
-} from '../../constants/admit';
-import type { AdmitControlState } from '../../domain/admitControls';
-import styles from './styles/AdtActions.module.scss';
+} from './constants';
+import type { AdtActionControls, AdtActionSlot } from './models';
+import styles from './styles/AdtActionButtons.module.scss';
 
-/** What spec 007 passes for Transfer and Discharge; without it the button is rendered disabled. */
-export interface AdtActionSlot {
-  onClick: () => void;
-  enabled: boolean;
-  reasonId?: string;
-}
-
-interface AdtActionButtonsProps {
-  controls: AdmitControlState;
+export interface AdtActionButtonsProps {
+  controls: AdtActionControls;
   isPending: boolean;
   onAdmit: () => void;
   onRetryVisitCheck: () => void;
@@ -32,12 +25,12 @@ interface AdtActionButtonsProps {
 
 const SIBLING_BUTTONS = [
   {
-    id: ADT_IDS.transfer,
+    id: ADT_ACTION_IDS.transfer,
     labelKey: ADT_SIBLING_LABEL_KEYS.transfer,
     slot: 'transfer',
   },
   {
-    id: ADT_IDS.discharge,
+    id: ADT_ACTION_IDS.discharge,
     labelKey: ADT_SIBLING_LABEL_KEYS.discharge,
     slot: 'discharge',
   },
@@ -75,8 +68,8 @@ export const AdtActionButtons = ({
     <>
       <div className={styles.row}>
         <Button
-          id={ADT_IDS.admit}
-          testId={adtTestId(ADT_IDS.admit)}
+          id={ADT_ACTION_IDS.admit}
+          testId={adtTestId(ADT_ACTION_IDS.admit)}
           kind="primary"
           size="lg"
           disabled={!controls.enabled}

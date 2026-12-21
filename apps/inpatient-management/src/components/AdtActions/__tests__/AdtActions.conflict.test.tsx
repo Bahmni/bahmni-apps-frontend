@@ -25,6 +25,7 @@ jest.mock('@bahmni/services', () => ({
   getVisitTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
+  ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
   useNotification: () => ({ addNotification: mockAddNotification }),
   useActivePractitioner: () => ({ practitioner: { uuid: 'pr-1' } }),

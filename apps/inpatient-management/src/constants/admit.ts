@@ -4,15 +4,14 @@ export const ADT_MUTATION_KEY = ['inpatient', 'adt'] as const;
 /** Success and info notifications of the ADT chains disappear after this many milliseconds (legacy 4 s). */
 export const NOTIFICATION_TIMEOUT_MS = 4000;
 
-/** Stable DOM ids of the ADT controls (Playwright, R-15); `data-testid` is `adtTestId(id)`. */
+/**
+ * Stable DOM ids of the ADT dialogs and notes (Playwright, R-15); `data-testid` is `adtTestId(id)`. The ids of the
+ * buttons and the pending banner live with their widgets in `@bahmni/widgets`.
+ */
 export const ADT_IDS = {
-  admit: 'adt-admit-button',
-  transfer: 'adt-transfer-button',
-  discharge: 'adt-discharge-button',
   summaryDialog: 'admit-summary-dialog',
   visitChangeDialog: 'visit-change-dialog',
   notes: 'adt-notes',
-  pendingBanner: 'pending-assignment-banner',
 } as const;
 
 /** `data-testid` value of an ADT control: `<id>-test-id`. */
@@ -35,27 +34,11 @@ export const ADMIT_TITLE_KEYS = {
 /** Title key of every admission error notification. */
 export const ADMIT_ERROR_TITLE_KEY = ADMIT_TITLE_KEYS.error;
 
-/** The one reason text shown while Admit is disabled (FR-ADMIT-035). */
-export const ADMIT_REASON_KEYS = {
-  missingPrivileges: 'INPATIENT_ADMIT_MISSING_PRIVILEGES',
-  pendingAssignment: 'INPATIENT_ADMIT_PENDING_ASSIGNMENT',
-  noBedSelected: 'SELECT_BED_TO_ADMIT_PATIENT_DEFAULT_MESSAGE',
-} as const;
-
-/** Legacy label keys of the Transfer and Discharge buttons next to Admit. */
-export const ADT_SIBLING_LABEL_KEYS = {
-  transfer: 'MOVEMENT_KEY',
-  discharge: 'DISCHARGE_KEY',
-} as const;
-
 /** The note of the Admit Summary dialog for a patient who was discharged or is already admitted (FR-ADMIT-037). */
 export const ADMIT_READMISSION_KEYS = {
   discharged: 'INPATIENT_ADMIT_DISCHARGED_NOTE',
   alreadyAdmitted: 'INPATIENT_ADMIT_ALREADY_ADMITTED_NOTE',
 } as const;
-
-/** Id of the single disabled-reason text that `aria-describedby` of Admit points at (FR-ADMIT-035). */
-export const ADMIT_REASON_ID = 'adt-admit-reason';
 
 /** `data-testid` of the ADT action row container. */
 export const ADT_ACTIONS_TEST_ID = 'adt-actions-test-id';
