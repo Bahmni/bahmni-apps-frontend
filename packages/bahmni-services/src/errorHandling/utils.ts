@@ -47,6 +47,11 @@ const DISPOSITION_ACTIVE_ORDER_ERRORS: Array<{ pattern: RegExp; key: string }> =
     },
   ];
 
+const OPEN_MEDICATION_ORDER_ERROR = {
+  message: 'is already open for this patient',
+  key: 'ERROR_OPEN_MEDICATION_ORDER_EXISTS',
+};
+
 export const EOC_LOCKED_ERROR_CODE = 'EOC_LOCKED';
 export const EOC_LOCKED_ERROR_KEY = 'ERROR_EOC_LOCKED';
 
@@ -107,6 +112,13 @@ const parseFHIRError = (outcome: FHIROperationOutcome): string | null => {
     }
     if (issue.diagnostics?.includes('Order.cannot.have.more.than.one')) {
       return 'ERROR_DUPLICATE_ACTIVE_MEDICATION';
+    }
+    if (
+      issue.diagnostics
+        ?.toLowerCase()
+        .includes(OPEN_MEDICATION_ORDER_ERROR.message)
+    ) {
+      return OPEN_MEDICATION_ORDER_ERROR.key;
     }
     const dispositionError = DISPOSITION_ACTIVE_ORDER_ERRORS.find(
       ({ pattern }) => pattern.test(issue.diagnostics ?? ''),

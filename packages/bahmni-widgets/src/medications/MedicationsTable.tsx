@@ -30,6 +30,7 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
+import TaskList from '../tasks/TaskList';
 import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
 import Actions from './components/Actions';
 import { MEDICATION_REQUEST_PRIORITY } from './constants';
@@ -185,6 +186,10 @@ const MedicationsTable: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const { userPrivileges } = useUserPrivilege();
   const code = (config?.code as string[]) || [];
+  const showTasks = config?.showTasks === true;
+  const tasksControlConfig = config?.tasksControlConfig as
+    | Record<string, unknown>
+    | undefined;
   const actions = (config?.actions as MedicationAction[]) ?? [];
   const permittedActions = useMemo(
     () =>
@@ -226,6 +231,19 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
 
+  const [ordersWithoutTasks, setOrdersWithoutTasks] = useState<Set<string>>(
+    new Set(),
+  );
+  const handleTasksLoaded = (orderId: string, hasTasks: boolean) => {
+    setOrdersWithoutTasks((previous) => {
+      if (previous.has(orderId) === !hasTasks) return previous;
+      const next = new Set(previous);
+      if (hasTasks) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  };
+
   const emptyEncounterFilter = shouldEnableEncounterFilter(
     episodeOfCareUuids,
     encounterUuids,
@@ -239,6 +257,12 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     queryFn: () =>
       getPatientMedications(patientUUID!, code, encounterUuids!, true),
   });
+
+  useEffect(() => {
+    setOrdersWithoutTasks((previous) =>
+      previous.size === 0 ? previous : new Set(),
+    );
+  }, [data]);
 
   // Handle errors with notifications
   useEffect(() => {
@@ -393,7 +417,43 @@ const MedicationsTable: React.FC<WidgetProps> = ({
           ]
         : withSorting,
     };
-  }, [hasActions, additionalFields]);
+  }, [hasActions, additionalFields, t]);
+
+  const getExpandableProps = (
+    rows: FormattedMedicationRequest[],
+    columnCount: number,
+  ) => {
+    if (!showTasks || rows.length === 0) {
+      return { key: 'default', props: {} };
+    }
+
+    return {
+      key: `expandable-${rows.map((row) => row.id).join(',')}`,
+      props: {
+        shouldRowBeExpandable: (row: FormattedMedicationRequest) =>
+          !ordersWithoutTasks.has(row.id),
+        renderExpandedContent: (row: FormattedMedicationRequest) =>
+          ordersWithoutTasks.has(row.id) ? null : (
+            <tr data-testid={`medication-tasks-${row.id}`}>
+              <td className={styles.expandableContentSpacer} />
+              <td colSpan={columnCount} className={styles.expandedContent}>
+                <TaskList
+                  config={tasksControlConfig}
+                  episodeOfCareUuids={episodeOfCareUuids}
+                  encounterUuids={encounterUuids}
+                  orderReference={row.id}
+                  showEmptyStateMessage={false}
+                  onTasksLoaded={(hasTasks) =>
+                    handleTasksLoaded(row.id, hasTasks)
+                  }
+                />
+              </td>
+            </tr>
+          ),
+        initialExpandedRows: rows.map((row) => row.id),
+      },
+    };
+  };
 
   const formattedMedications = useMemo(() => {
     if (!medications) return [];
@@ -572,19 +632,24 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     rows: FormattedMedicationRequest[],
     emptyMessageKey: string,
     dataTestId: string,
-  ) => (
-    <DataTable
-      columns={columns}
-      ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
-      rows={rows}
-      loading={isLoading}
-      errorStateMessage={error?.message}
-      emptyStateMessage={t(emptyMessageKey)}
-      renderCell={renderCell}
-      className={styles.medicationsTableBody}
-      dataTestId={dataTestId}
-    />
-  );
+  ) => {
+    const expandable = getExpandableProps(rows, columns.length);
+    return (
+      <DataTable
+        key={expandable.key}
+        {...expandable.props}
+        columns={columns}
+        ariaLabel={t('MEDICATIONS_TABLE_ARIA_LABEL')}
+        rows={rows}
+        loading={isLoading}
+        errorStateMessage={error?.message}
+        emptyStateMessage={t(emptyMessageKey)}
+        renderCell={renderCell}
+        className={styles.medicationsTableBody}
+        dataTestId={dataTestId}
+      />
+    );
+  };
 
   const renderAllMedications = () => {
     const hasNoMedications =
@@ -601,28 +666,33 @@ const MedicationsTable: React.FC<WidgetProps> = ({
 
     return (
       <Accordion align="start">
-        {processedAllMedications.map(({ groupKey, medications }) => (
-          <AccordionItem
-            title={groupKey}
-            key={groupKey}
-            className={styles.customAccordianItem}
-          >
-            <DataTable
-              columns={allColumns}
-              ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
-              rows={medications}
-              loading={isLoading}
-              errorStateMessage={error?.message}
-              emptyStateMessage={t('NO_MEDICATION_HISTORY')}
-              renderCell={renderCell}
-              className={classNames(
-                styles.medicationsTableBody,
-                styles.rowSeperator,
-              )}
-              dataTestId={`medications-table-${groupKey}`}
-            />
-          </AccordionItem>
-        ))}
+        {processedAllMedications.map(({ groupKey, medications }) => {
+          const expandable = getExpandableProps(medications, allColumns.length);
+          return (
+            <AccordionItem
+              title={groupKey}
+              key={groupKey}
+              className={styles.customAccordianItem}
+            >
+              <DataTable
+                key={expandable.key}
+                {...expandable.props}
+                columns={allColumns}
+                ariaLabel={t('MEDICATIONS_DISPLAY_CONTROL_HEADING')}
+                rows={medications}
+                loading={isLoading}
+                errorStateMessage={error?.message}
+                emptyStateMessage={t('NO_MEDICATION_HISTORY')}
+                renderCell={renderCell}
+                className={classNames(
+                  styles.medicationsTableBody,
+                  styles.rowSeperator,
+                )}
+                dataTestId={`medications-table-${groupKey}`}
+              />
+            </AccordionItem>
+          );
+        })}
       </Accordion>
     );
   };

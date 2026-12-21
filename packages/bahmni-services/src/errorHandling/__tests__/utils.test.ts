@@ -44,6 +44,30 @@ describe('getFormattedError', () => {
       });
     });
 
+    it('maps the open medication order message to its translation key', () => {
+      const fhirError = {
+        response: {
+          status: 400,
+          data: {
+            resourceType: 'OperationOutcome',
+            issue: [
+              {
+                severity: 'error',
+                code: 'processing',
+                diagnostics:
+                  'Error occurred while processing bundle entry [urn:uuid:abc-123]. An order for Amoxicillin Oral suspension 250mg is already open for this patient.',
+              },
+            ],
+          },
+        },
+      } as AxiosError;
+
+      expect(getFormattedError(fhirError)).toEqual({
+        title: 'Bad Request',
+        message: 'ERROR_OPEN_MEDICATION_ORDER_EXISTS',
+      });
+    });
+
     it('maps a bundle entry failure carrying ORDER_CANCELLED to its translation key', () => {
       const fhirError = {
         response: {
