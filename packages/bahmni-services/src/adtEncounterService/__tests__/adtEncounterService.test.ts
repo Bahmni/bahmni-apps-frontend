@@ -1,8 +1,9 @@
 import {
   createAdtEncounter,
+  createDischargeEncounter,
   endVisitAndCreateAdtEncounter,
 } from '../adtEncounterService';
-import type { AdtEncounterRequest } from '../models';
+import type { AdtDischargeRequest, AdtEncounterRequest } from '../models';
 
 const mockPost = jest.fn();
 
@@ -49,6 +50,27 @@ describe('adtEncounterService', () => {
         '/openmrs/ws/rest/v1/bahmnicore/visit/endVisitAndCreateEncounter',
         body,
         { params: { visitUuid: 'old-visit' } },
+      );
+    });
+  });
+
+  describe('createDischargeEncounter', () => {
+    it('BM-DISCH-06: posts the discharge body to bahmnicore/discharge', async () => {
+      mockPost.mockResolvedValueOnce(response);
+      const dischargeBody: AdtDischargeRequest = {
+        patientUuid: 'p1',
+        encounterTypeUuid: 'discharge-uuid',
+        observations: [],
+        locationUuid: 'loc-1',
+        providers: [{ uuid: 'pr-1' }],
+      };
+
+      await expect(createDischargeEncounter(dischargeBody)).resolves.toBe(
+        response,
+      );
+      expect(mockPost).toHaveBeenCalledWith(
+        '/openmrs/ws/rest/v1/bahmnicore/discharge',
+        dischargeBody,
       );
     });
   });

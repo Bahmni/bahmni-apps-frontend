@@ -18,6 +18,10 @@ export const ADT_TEXTS: Record<string, string> = {
     'The admission was recorded, but bed {{bedNumber}} could not be assigned.',
   INPATIENT_ADMIT_RETRY_ASSIGN: 'Retry bed assignment',
   INPATIENT_ADMIT_DISMISS: 'Dismiss',
+  INPATIENT_XFER_PARTIAL_FAILURE:
+    'The transfer was recorded, but bed {{bedNumber}} could not be assigned. The patient is still in bed {{currentBedNumber}}.',
+  INPATIENT_XFER_RETRY_ASSIGN: 'Retry bed move',
+  INPATIENT_XFER_DISMISS: 'Dismiss',
 };
 
 export const addAdtTexts = (): void => {

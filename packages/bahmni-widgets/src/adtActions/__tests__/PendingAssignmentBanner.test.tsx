@@ -43,4 +43,36 @@ describe('PendingAssignmentBanner', () => {
     expect(props.onRetry).toHaveBeenCalledTimes(1);
     expect(props.onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it('BM-XFER-29: the transfer copy variant names both beds, its own labels and id', async () => {
+    const onRetry = jest.fn();
+    const onDismiss = jest.fn();
+    render(
+      <PendingAssignmentBanner
+        id="pending-move-banner"
+        bedNumber="G3"
+        messageKey="INPATIENT_XFER_PARTIAL_FAILURE"
+        messageValues={{ bedNumber: 'G3', currentBedNumber: 'G2' }}
+        retryKey="INPATIENT_XFER_RETRY_ASSIGN"
+        dismissKey="INPATIENT_XFER_DISMISS"
+        isPending={false}
+        onRetry={onRetry}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('bed G3 could not be assigned');
+    expect(alert).toHaveTextContent('still in bed G2');
+    expect(screen.getByTestId('pending-move-banner-test-id')).toHaveAttribute(
+      'id',
+      'pending-move-banner',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Retry bed move' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });

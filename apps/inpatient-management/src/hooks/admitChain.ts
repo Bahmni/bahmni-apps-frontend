@@ -2,8 +2,6 @@ import {
   assignBed,
   createAdtEncounter,
   endVisitAndCreateAdtEncounter,
-  getAdmissionLocationDetail,
-  getBedById,
 } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
 import {
@@ -17,14 +15,10 @@ import type {
   PendingAssignment,
 } from '../domain/admitTypes';
 import { InpatientDataError } from '../domain/errors';
-import { findBedLayoutStatus } from '../domain/layoutStatus';
 import { toAdmitResponse } from '../domain/mappers/adtEncounterMapper';
-import { toBedDetails } from '../domain/mappers/bedMapper';
-import { toAdmissionLocationLayout } from '../domain/mappers/wardMapper';
-import { isBedOccupiedForAssignment } from '../domain/occupant';
 import type { EncounterConfig } from '../types/encounterConfig';
+import { checkTargetBedFree, hasSecondPatient } from './adtBedGuards';
 import { readLoginLocationUuid } from './loginLocation';
-import { inpatientKeys } from './queryKeys';
 
 export type {
   AdmitChainInput,
@@ -46,53 +40,15 @@ interface BedTarget {
   wardUuid: string;
 }
 
-/** The bed as the app reads it (the cache key `inpatientKeys.bed` holds this view model). */
-const readBed = async (bedId: number) => toBedDetails(await getBedById(bedId));
-
-/** Step 1: the bed and its ward layout read fresh, together; a taken bed ends the chain before any write (FR-ADMIT-012, 014, 032). */
+/** Step 1 (shared guard): a taken target bed ends the chain before any write (FR-ADMIT-012, 014, 032). */
 const checkBedFree = async (
   { queryClient }: AdmitChainDeps,
   { bedId, wardUuid }: BedTarget,
 ): Promise<Extract<AdmitOutcome, { kind: 'bed-taken' }> | null> => {
-  const [bed, layout] = await Promise.all([
-    queryClient.fetchQuery({
-      queryKey: inpatientKeys.bed(bedId),
-      queryFn: () => readBed(bedId),
-      staleTime: 0,
-    }),
-    queryClient.fetchQuery({
-      queryKey: inpatientKeys.ward(wardUuid),
-      queryFn: async () =>
-        toAdmissionLocationLayout(
-          await getAdmissionLocationDetail(wardUuid),
-          wardUuid,
-        ),
-      staleTime: 0,
-    }),
-  ]);
-  const { blocked, occupantIdentifier } = isBedOccupiedForAssignment(
-    bed,
-    findBedLayoutStatus(layout, bedId),
-  );
-  return blocked ? { kind: 'bed-taken', occupantIdentifier } : null;
-};
-
-/** Step 5: a post-commit read that can see a second patient the assign response cannot (DEF-ADMIT-10); an unreadable bed is not a conflict. */
-const hasSecondPatient = async (
-  { queryClient }: AdmitChainDeps,
-  bedId: number,
-  patientUuid: string,
-): Promise<boolean> => {
-  try {
-    const bed = await queryClient.fetchQuery({
-      queryKey: inpatientKeys.bed(bedId),
-      queryFn: () => readBed(bedId),
-      staleTime: 0,
-    });
-    return bed.patients.some((patient) => patient.uuid !== patientUuid);
-  } catch {
-    return false;
-  }
+  const taken = await checkTargetBedFree(queryClient, { bedId, wardUuid });
+  return taken
+    ? { kind: 'bed-taken', occupantIdentifier: taken.occupantIdentifier }
+    : null;
 };
 
 /** Steps 4 and 5: assign the bed under the encounter; a failed assignment keeps the encounter as a pending assignment (FR-ADMIT-016). */
@@ -113,7 +69,7 @@ const assignAndVerify = async (
     kind: 'success',
     encounterUuid: pending.encounterUuid,
     bedConflict: await hasSecondPatient(
-      deps,
+      deps.queryClient,
       pending.bedId,
       pending.patientUuid,
     ),

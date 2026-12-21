@@ -119,7 +119,9 @@ export {
 } from './bedService';
 export {
   createAdtEncounter,
+  createDischargeEncounter,
   endVisitAndCreateAdtEncounter,
+  type AdtDischargeRequest,
   type AdtEncounterRequest,
   type AdtEncounterResponse,
   type AdtNotesObservationRequest,

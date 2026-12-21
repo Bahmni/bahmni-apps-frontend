@@ -5,6 +5,9 @@ import {
   getAdmissionLocationDetail,
   getBedById,
   getVisitTypes,
+  getOpenVisitsByPatient,
+  getBedsByPatient,
+  createDischargeEncounter,
   searchConceptByName,
 } from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
@@ -28,6 +31,7 @@ import { useBedLayoutContext } from '../../../hooks/useBedLayoutContext';
 import { usePatientBed } from '../../../hooks/usePatientBed';
 import { usePatientDemographics } from '../../../hooks/usePatientDemographics';
 import { useSelectedTargetBed } from '../../../hooks/useSelectedTargetBed';
+import { useVisitLocation } from '../../../hooks/useVisitLocation';
 import { useInpatientConfig } from '../../../providers/inpatientConfig';
 import { AdtActions } from '../AdtActions';
 
@@ -46,12 +50,16 @@ export const mockDemographics = asSync(usePatientDemographics);
 export const mockSelected = asSync(useSelectedTargetBed);
 export const mockConfig = asSync(useInpatientConfig);
 export const mockConcept = asAsync(searchConceptByName);
+export const mockVisitLocation = asSync(useVisitLocation);
 export const mockBed = asAsync(getBedById);
 export const mockLayout = asAsync(getAdmissionLocationDetail);
 export const mockAssign = asAsync(assignBed);
 export const mockCreate = asAsync(createAdtEncounter);
 export const mockEndVisit = asAsync(endVisitAndCreateAdtEncounter);
 export const mockEncounterConfig = asAsync(getVisitTypes);
+export const mockVisitList = asAsync(getOpenVisitsByPatient);
+export const mockBedsOfPatient = asAsync(getBedsByPatient);
+export const mockDischarge = asAsync(createDischargeEncounter);
 
 export const ALL = [
   'Assign Beds',
@@ -117,6 +125,7 @@ export const arrange = ({
     selectedBed: selected,
     clearSelectedBed: () => undefined,
   });
+  mockVisitLocation.mockReturnValue({ data: { uuid: 'vloc' } });
   mockConfig.mockReturnValue({ inpatientConfig: config });
 };
 
@@ -127,7 +136,15 @@ export const arrangeDefaults = (): void => {
     name: { name: 'Adt Notes' },
     datatype: { display: 'Text' },
   });
-  mockEncounterConfig.mockResolvedValue(encounterConfigFixture());
+  mockEncounterConfig.mockResolvedValue(
+    encounterConfigFixture({
+      encounterTypes: {
+        ADMISSION: 'admission-uuid',
+        TRANSFER: 'transfer-uuid',
+        DISCHARGE: 'discharge-uuid',
+      },
+    }),
+  );
   mockBed.mockResolvedValue(freeBed);
   mockLayout.mockResolvedValue(layoutOf(8));
   mockCreate.mockResolvedValue({
@@ -141,6 +158,23 @@ export const arrangeDefaults = (): void => {
     patientUuid: 'p1',
   });
   mockAssign.mockResolvedValue(freeBed);
+  mockVisitList.mockResolvedValue([
+    {
+      uuid: 'v1',
+      startDatetime: '2026-01-01',
+      stopDatetime: null,
+      visitType: { name: 'IPD', display: 'IPD' },
+      location: { uuid: 'vloc' },
+    },
+  ]);
+  mockBedsOfPatient.mockResolvedValue([
+    admitBedResponse({ bedId: 8, bedNumber: 'G4' }),
+  ]);
+  mockDischarge.mockResolvedValue({
+    encounterUuid: 'd1',
+    visitUuid: 'v1',
+    patientUuid: 'p1',
+  });
   arrange();
 };
 

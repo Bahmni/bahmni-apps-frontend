@@ -1,5 +1,8 @@
-import type { AdtEncounterRequest } from '@bahmni/services';
-import { toAdmitResponse } from '../adtEncounterMapper';
+import type {
+  AdtDischargeRequest,
+  AdtEncounterRequest,
+} from '@bahmni/services';
+import { toAdmitResponse, toDischargeResponse } from '../adtEncounterMapper';
 
 const body: AdtEncounterRequest = {
   patientUuid: 'p1',
@@ -37,5 +40,37 @@ describe('toAdmitResponse', () => {
 
   it('a response without an encounter uuid rejects, so no bed is ever assigned under an unknown encounter', () => {
     expect(() => toAdmitResponse({ visitUuid: 'v1' }, body)).toThrow();
+  });
+});
+
+const dischargeBody: AdtDischargeRequest = {
+  patientUuid: 'p1',
+  encounterTypeUuid: 'discharge-uuid',
+  observations: [],
+  locationUuid: 'loc-1',
+  providers: [{ uuid: 'pr-1' }],
+};
+
+describe('toDischargeResponse', () => {
+  it('returns the encounter, visit and patient uuids with null defaults', () => {
+    expect(
+      toDischargeResponse(
+        { encounterUuid: 'e1', visitUuid: 'v1' },
+        dischargeBody,
+      ),
+    ).toEqual({ encounterUuid: 'e1', visitUuid: 'v1', patientUuid: 'p1' });
+    expect(toDischargeResponse({ encounterUuid: 'e9' }, dischargeBody)).toEqual(
+      {
+        encounterUuid: 'e9',
+        visitUuid: '',
+        patientUuid: 'p1',
+      },
+    );
+  });
+
+  it('a response without an encounter uuid rejects, so no success is ever claimed', () => {
+    expect(() =>
+      toDischargeResponse({ visitUuid: 'v1' }, dischargeBody),
+    ).toThrow();
   });
 });

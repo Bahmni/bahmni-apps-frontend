@@ -74,4 +74,23 @@ describe('AdtActionButtons', () => {
 
     expect(props.onRetryVisitCheck).toHaveBeenCalledTimes(1);
   });
+
+  it('BM-XFER-16: a sibling slot with isPending shows its loading state and aria-busy; the other sibling keeps its label', () => {
+    render(
+      <AdtActionButtons
+        controls={controls()}
+        isPending={false}
+        onAdmit={jest.fn()}
+        onRetryVisitCheck={jest.fn()}
+        transfer={{ onClick: jest.fn(), enabled: true, isPending: true }}
+        discharge={{ onClick: jest.fn(), enabled: true }}
+      />,
+    );
+
+    const transfer = screen.getByRole('button', { name: /Transfer/ });
+    expect(transfer).toHaveAttribute('aria-busy', 'true');
+    expect(transfer).toHaveTextContent('Transfer');
+    const discharge = screen.getByRole('button', { name: 'Discharge' });
+    expect(discharge).not.toHaveAttribute('aria-busy');
+  });
 });

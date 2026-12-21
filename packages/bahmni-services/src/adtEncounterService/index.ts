@@ -1,8 +1,10 @@
 export {
   createAdtEncounter,
+  createDischargeEncounter,
   endVisitAndCreateAdtEncounter,
 } from './adtEncounterService';
 export type {
+  AdtDischargeRequest,
   AdtEncounterRequest,
   AdtEncounterResponse,
   AdtNotesObservationRequest,

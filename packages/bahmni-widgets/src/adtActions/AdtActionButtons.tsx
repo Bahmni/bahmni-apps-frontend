@@ -91,10 +91,15 @@ export const AdtActionButtons = ({
             kind="primary"
             size="lg"
             disabled={!slots[slot]?.enabled}
+            aria-busy={slots[slot]?.isPending ? 'true' : undefined}
             aria-describedby={slots[slot]?.reasonId}
             onClick={slots[slot]?.onClick}
           >
-            {t(labelKey)}
+            {slots[slot]?.isPending ? (
+              <InlineLoading status="active" description={t(labelKey)} />
+            ) : (
+              t(labelKey)
+            )}
           </Button>
         ))}
       </div>

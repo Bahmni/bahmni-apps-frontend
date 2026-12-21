@@ -18,4 +18,6 @@ export interface AdtActionSlot {
   onClick: () => void;
   enabled: boolean;
   reasonId?: string;
+  /** The clicked sibling shows its own loading state while its chain runs (FR-XFER-012, FR-DISCH-011). */
+  isPending?: boolean;
 }

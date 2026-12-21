@@ -92,6 +92,38 @@ const usedKeys = (sourceFiles = collectSourceFiles(SRC_DIR)): string[] => {
   return [...keys];
 };
 
+// Spec 007: the transfer/discharge keys chosen at run time (reason, outcome and title maps, `t(messageKey)`) that the
+// source scan cannot see, plus the legacy keys copied verbatim.
+const TRANSFER_DISCHARGE_DYNAMIC_I18N_KEYS = [
+  'PATIENT_MOVEMENT_KEY',
+  'MOVEMENT_FROM_KEY',
+  'MOVEMENT_TO_KEY',
+  'MOVE_KEY',
+  'DISCHARGE_SUMMARY_KEY',
+  'DISCHARGE_FROM_KEY',
+  'SELECT_BED_TO_TRANSFER_MESSAGE',
+  'NO_ACTIVE_VISIT_MESSAGE',
+  'SUCCESSFULLY_DISCHARGED_MESSAGE',
+  'INPATIENT_XFER_NOTIFICATION_ERROR_TITLE',
+  'INPATIENT_XFER_NOTIFICATION_SUCCESS_TITLE',
+  'INPATIENT_XFER_NOTIFICATION_WARNING_TITLE',
+  'INPATIENT_XFER_BED_ASSIGNED',
+  'INPATIENT_XFER_ERROR_GENERIC',
+  'INPATIENT_XFER_PARTIAL_FAILURE',
+  'INPATIENT_XFER_BED_CONFLICT_WARNING',
+  'INPATIENT_XFER_ENCOUNTER_TYPE_MISSING',
+  'INPATIENT_XFER_RETRY_ASSIGN',
+  'INPATIENT_XFER_DISMISS',
+  'INPATIENT_XFER_PENDING_MOVE',
+  'INPATIENT_DISCH_NOTIFICATION_ERROR_TITLE',
+  'INPATIENT_DISCH_NOTIFICATION_SUCCESS_TITLE',
+  'INPATIENT_DISCH_ERROR_GENERIC',
+  'INPATIENT_DISCH_VISIT_CHECK_FAILED',
+  'INPATIENT_DISCH_CHECKING_VISIT',
+  'INPATIENT_DISCH_ENCOUNTER_TYPE_MISSING',
+  'INPATIENT_DISCH_ALREADY_RELEASED',
+];
+
 describe('locale files', () => {
   it('BM-SHELL-23 / BM-DATA-49: every translation key used in src, including the INPATIENT_DATA_ message keys of the data layer, exists in the en and es locale files', () => {
     const keys = usedKeys();
@@ -119,6 +151,13 @@ describe('locale files', () => {
 
   it('BM-ADMIT-45: the Admit keys of ADMIT_DYNAMIC_I18N_KEYS exist in locale_en.json and locale_es.json (no raw key in Spanish)', () => {
     ADMIT_DYNAMIC_I18N_KEYS.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
+  });
+
+  it('BM-XFER-23 / BM-DISCH-18: the transfer and discharge keys of TRANSFER_DISCHARGE_DYNAMIC_I18N_KEYS exist in locale_en.json and locale_es.json', () => {
+    TRANSFER_DISCHARGE_DYNAMIC_I18N_KEYS.forEach((key) => {
       expect(Object.keys(en)).toContain(key);
       expect(Object.keys(es)).toContain(key);
     });
@@ -182,7 +221,19 @@ describe('locale files', () => {
   });
 
   it('R-47: every key the shared ADT action buttons and pending-assignment banner use exists in the en and es locale files', () => {
-    const keys = usedKeys(ADT_WIDGET_DIRS.flatMap(collectSourceFiles));
+    // The banner's default copy keys are prop defaults, not `t('...')` literals, so the scan cannot see them; the app
+    // still ships them because the widget falls back to them (006's admission banner).
+    const bannerDefaultKeys = [
+      'INPATIENT_ADMIT_PARTIAL_FAILURE',
+      'INPATIENT_ADMIT_RETRY_ASSIGN',
+      'INPATIENT_ADMIT_DISMISS',
+    ];
+    const keys = [
+      ...new Set([
+        ...usedKeys(ADT_WIDGET_DIRS.flatMap(collectSourceFiles)),
+        ...bannerDefaultKeys,
+      ]),
+    ];
     expect(keys).toEqual(
       expect.arrayContaining([
         'ADMIT_KEY',

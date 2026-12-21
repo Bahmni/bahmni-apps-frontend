@@ -23,6 +23,9 @@ jest.mock('@bahmni/services', () => ({
   createAdtEncounter: jest.fn(),
   endVisitAndCreateAdtEncounter: jest.fn(),
   getVisitTypes: jest.fn(),
+  getOpenVisitsByPatient: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  createDischargeEncounter: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
@@ -35,6 +38,7 @@ jest.mock('../../../hooks/useActiveVisit');
 jest.mock('../../../hooks/usePatientBed');
 jest.mock('../../../hooks/usePatientDemographics');
 jest.mock('../../../hooks/useSelectedTargetBed');
+jest.mock('../../../hooks/useVisitLocation');
 jest.mock('../../../hooks/loginLocation', () => ({
   readLoginLocationUuid: () => 'loc-1',
 }));

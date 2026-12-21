@@ -1,6 +1,24 @@
+@use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
 
 .container {
   min-inline-size: 0;
   padding-block: $spacing-03;
+}
+
+.reason {
+  @include type-style("helper-text-01");
+
+  margin: $spacing-02 0 0;
+  color: $text-secondary;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

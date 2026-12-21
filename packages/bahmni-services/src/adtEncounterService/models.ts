@@ -17,6 +17,17 @@ export interface AdtEncounterRequest {
   providers: Array<{ uuid: string }>;
 }
 
+/** Body of `bahmnicore/discharge`: the encounter body without `visitTypeUuid` (the server keeps the open visit). */
+export interface AdtDischargeRequest {
+  patientUuid: string;
+  encounterTypeUuid: string;
+  /** 0 or 1 item. */
+  observations: AdtNotesObservationRequest[];
+  locationUuid: string;
+  /** Never empty. */
+  providers: Array<{ uuid: string }>;
+}
+
 /** What the encounter endpoints answer that callers read; the server sends more and any field may be absent. */
 export interface AdtEncounterResponse {
   encounterUuid?: string | null;

@@ -5,14 +5,26 @@ import styles from './styles/PendingAssignmentBanner.module.scss';
 
 export interface PendingAssignmentBannerProps {
   bedNumber: string;
+  /** Copy of the partial-failure message (defaults to the admission banner, FR-ADMIT-016). */
+  messageKey?: string;
+  messageValues?: Record<string, string>;
+  retryKey?: string;
+  dismissKey?: string;
+  /** Stable id (defaults to the admission banner's id). */
+  id?: string;
   isPending: boolean;
   onRetry: () => void;
   onDismiss: () => void;
 }
 
-/** The admission exists but its bed does not: a persistent warning with "Retry bed assignment" (FR-ADMIT-016, 027). */
+/** An ADT write exists but its bed operation does not: a persistent warning with a retry (FR-ADMIT-016, FR-XFER-006). */
 export const PendingAssignmentBanner = ({
   bedNumber,
+  messageKey = 'INPATIENT_ADMIT_PARTIAL_FAILURE',
+  messageValues,
+  retryKey = 'INPATIENT_ADMIT_RETRY_ASSIGN',
+  dismissKey = 'INPATIENT_ADMIT_DISMISS',
+  id = ADT_ACTION_IDS.pendingBanner,
   isPending,
   onRetry,
   onDismiss,
@@ -20,21 +32,17 @@ export const PendingAssignmentBanner = ({
   const { t } = useTranslation();
 
   return (
-    <div
-      id={ADT_ACTION_IDS.pendingBanner}
-      data-testid={adtTestId(ADT_ACTION_IDS.pendingBanner)}
-      className={styles.banner}
-    >
+    <div id={id} data-testid={adtTestId(id)} className={styles.banner}>
       <InlineNotification
         kind="warning"
         lowContrast
         hideCloseButton
         role="alert"
-        subtitle={t('INPATIENT_ADMIT_PARTIAL_FAILURE', { bedNumber })}
+        subtitle={t(messageKey, messageValues ?? { bedNumber })}
       />
       <div className={styles.actions}>
         <Button kind="primary" size="sm" disabled={isPending} onClick={onRetry}>
-          {t('INPATIENT_ADMIT_RETRY_ASSIGN')}
+          {t(retryKey)}
         </Button>
         <Button
           kind="tertiary"
@@ -42,7 +50,7 @@ export const PendingAssignmentBanner = ({
           disabled={isPending}
           onClick={onDismiss}
         >
-          {t('INPATIENT_ADMIT_DISMISS')}
+          {t(dismissKey)}
         </Button>
       </div>
     </div>
