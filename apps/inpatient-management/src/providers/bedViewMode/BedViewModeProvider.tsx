@@ -1,6 +1,7 @@
+import type { BedViewMode } from '@bahmni/widgets';
 import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
 
-export type BedViewMode = 'grid' | 'list';
+export type { BedViewMode };
 
 interface BedViewModeContextType {
   view: BedViewMode;

@@ -1,6 +1,8 @@
+import { BedList } from '@bahmni/widgets';
 import { BED_LIST_ERROR_TEST_ID } from '../../constants/bed';
+import { mapInpatientError } from '../../domain/errors';
+import { compareTableValues } from '../../domain/tableSort';
 import type { useRoomListView } from '../../hooks/useRoomListView';
-import { BedList } from '../BedList';
 import { WardDataError } from '../WardDataError';
 
 interface BedListPaneProps {
@@ -17,7 +19,10 @@ export const BedListPane = ({ list, roomName }: BedListPaneProps) => (
       headings={list.data?.headings ?? []}
       rows={list.data?.rows ?? []}
       roomName={roomName}
-      error={list.query.error}
+      failure={
+        list.status === 'error' ? mapInpatientError(list.query.error) : null
+      }
+      compareValues={compareTableValues}
       onSortChange={list.setSort}
       onRetry={() => void list.query.refetch()}
     />

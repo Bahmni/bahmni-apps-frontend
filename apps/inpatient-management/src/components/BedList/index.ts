@@ -1,1 +1,0 @@
-export { BedList } from './BedList';

@@ -1,20 +1,8 @@
+import { listHeadingKey } from '@bahmni/widgets';
 import en from '../../../public/locales/locale_en.json';
 import es from '../../../public/locales/locale_es.json';
 import type { TableRow } from '../../types/wardList';
-import { getDisplayedRows, listHeadingKey, toListRows } from '../roomList';
-
-describe('listHeadingKey', () => {
-  it.each([
-    ['Bed', 'INPATIENT_LIST_HEADING_BED'],
-    ['Admission By', 'INPATIENT_LIST_HEADING_ADMISSION_BY'],
-    ['ADT Notes', 'INPATIENT_LIST_HEADING_ADT_NOTES'],
-    ['Custom Col', 'INPATIENT_LIST_HEADING_CUSTOM_COL'],
-    ['Diagnosis  --  Datetime', 'INPATIENT_LIST_HEADING_DIAGNOSIS_DATETIME'],
-    ['(Bed) Number!', 'INPATIENT_LIST_HEADING_BED_NUMBER'],
-  ])('BM-BED-30: %s -> %s', (alias, key) => {
-    expect(listHeadingKey(alias)).toBe(key);
-  });
-});
+import { getDisplayedRows } from '../roomList';
 
 const SHIPPED_ALIASES = [
   'Bed',
@@ -49,20 +37,6 @@ describe('shipped list headings', () => {
       expect((es as Record<string, string>)[key]).toBeTruthy();
     },
   );
-});
-
-describe('toListRows', () => {
-  const rows: TableRow[] = [
-    { Bed: 'G1', Name: 'Jane', id: 'sql-id' },
-    { Bed: 'G2', Name: null, id: 5 },
-  ];
-
-  it('BM-BED-30: gives each row a synthetic id and col: keys, so a column named id cannot collide, and shows null as empty', () => {
-    expect(toListRows(rows, ['Bed', 'Name', 'id'])).toEqual([
-      { id: 'row-0', 'col:Bed': 'G1', 'col:Name': 'Jane', 'col:id': 'sql-id' },
-      { id: 'row-1', 'col:Bed': 'G2', 'col:Name': '', 'col:id': 5 },
-    ]);
-  });
 });
 
 describe('getDisplayedRows', () => {

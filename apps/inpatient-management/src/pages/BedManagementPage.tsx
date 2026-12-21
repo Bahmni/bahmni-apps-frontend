@@ -1,7 +1,7 @@
+import type { BedToolbarSlots } from '@bahmni/widgets';
 import { useParams } from 'react-router';
 import { BedDetailsPanel } from '../components/BedDetailsPanel';
 import { BedLayout } from '../components/BedLayout';
-import type { BedToolbarSlots } from '../components/BedToolbar';
 import { WardView } from '../components/WardView';
 import styles from './styles/BedManagementPage.module.scss';
 

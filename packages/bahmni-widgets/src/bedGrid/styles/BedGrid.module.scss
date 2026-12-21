@@ -1,0 +1,33 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+@use "../../bedLayout/dimensions" as *;
+
+// The grid scrolls inside its own container and never widens the page (FR-BED-029, R-24).
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-04;
+  min-inline-size: 0;
+  padding: $spacing-05;
+  overflow-x: auto;
+  background-color: $background;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-04;
+  justify-content: center;
+}
+
+.spacer {
+  inline-size: $bed-width;
+  min-block-size: $bed-min-height;
+}
+
+.empty {
+  @include type-style("body-compact-01");
+
+  color: $text-secondary;
+}

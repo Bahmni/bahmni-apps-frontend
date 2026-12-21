@@ -1,6 +1,6 @@
+import type { BedToolbarSlots } from '@bahmni/widgets';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { BedToolbarSlots } from '../../components/BedToolbar';
 import { setTestLanguage } from './bedPageFixtures';
 import {
   SCOPE,
