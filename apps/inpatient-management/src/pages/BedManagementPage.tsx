@@ -1,5 +1,6 @@
 import type { BedToolbarSlots } from '@bahmni/widgets';
 import { useParams } from 'react-router';
+import { AdtActions } from '../components/AdtActions';
 import { BedDetailsPanel } from '../components/BedDetailsPanel';
 import { BedLayout } from '../components/BedLayout';
 import { WardView } from '../components/WardView';
@@ -18,7 +19,9 @@ export const BedManagementPage = ({ printAction }: BedToolbarSlots) => {
       className={styles.page}
     >
       <div className={styles.panel}>
-        <BedDetailsPanel />
+        <BedDetailsPanel
+          slots={{ adtActions: <AdtActions key={patientUuid ?? 'none'} /> }}
+        />
       </div>
       <div className={styles.content}>
         <WardView />

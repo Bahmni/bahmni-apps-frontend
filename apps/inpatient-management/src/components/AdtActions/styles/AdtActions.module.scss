@@ -1,0 +1,32 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.container {
+  min-inline-size: 0;
+  padding-block: $spacing-03;
+}
+
+// The three buttons wrap onto two lines in the 320 px panel instead of overflowing (design doc 2.1).
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  padding: $spacing-03 $spacing-05;
+}
+
+.reason {
+  @include type-style("helper-text-01");
+
+  margin: 0;
+  padding: 0 $spacing-05 $spacing-03;
+  color: $text-secondary;
+}
+
+.visitCheck {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $spacing-03;
+  padding: 0 $spacing-05;
+}

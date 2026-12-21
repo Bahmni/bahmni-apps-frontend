@@ -21,7 +21,7 @@ const patient = (identifier: string | null) => ({
 });
 
 describe('getOccupantIdentifier', () => {
-  it('DEF-DATA-12 / BM-DATA-48: takes the identifier, else the display text before the first separator, and never mutates the patient', () => {
+  it('DEF-ADMIT-19, BM-ADMIT-27, DEF-DATA-12 / BM-DATA-48: takes the identifier, else the display text before the first separator, and never mutates the patient', () => {
     const fromDisplay = Object.freeze({
       identifier: null,
       display: 'IQ201 - Jane',
@@ -52,6 +52,15 @@ describe('isBedOccupiedForAssignment', () => {
     expect(isBedOccupiedForAssignment(bed([]), 'AVAILABLE').blocked).toBe(
       false,
     );
+  });
+
+  it('DEF-ADMIT-19, BM-ADMIT-27: a patient whose display had no separator (identifier null, only the name "IQ201") is named by that text, as legacy display.split(" - ")[0] does', () => {
+    const bare = { ...patient(null), name: 'IQ201' };
+
+    expect(isBedOccupiedForAssignment(bed([bare]))).toEqual({
+      blocked: true,
+      occupantIdentifier: 'IQ201',
+    });
   });
 
   it('DEF-DATA-14 / BM-DATA-66: an empty fresh bed whose layout status is OCCUPIED is still blocked, with no occupant', () => {

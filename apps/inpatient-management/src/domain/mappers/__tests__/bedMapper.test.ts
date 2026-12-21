@@ -60,24 +60,28 @@ describe('toBedDetails', () => {
     });
   });
 
-  it('DEF-DATA-14 / BM-DATA-47: a default-representation patient is read from the display', () => {
-    const bed = toBedDetails(
-      bedResponse({
-        patients: [
-          {
-            uuid: 'p1',
-            display: 'IQ201 - Jane Doe',
-            identifiers: [{ uuid: 'i1' }],
-          },
-        ],
-      }),
-    );
+  it.each([
+    ['no identifiers key', {}],
+    ['an empty identifiers list', { identifiers: [] }],
+    ['an identifier entry without a value', { identifiers: [{ uuid: 'i1' }] }],
+  ])(
+    'DEF-ADMIT-19, BM-ADMIT-27, DEF-DATA-14 / BM-DATA-47: a patient with %s has its identifier read from the display and the mapper never throws',
+    (_label, identifiers) => {
+      const bed = toBedDetails(
+        bedResponse({
+          patients: [
+            { uuid: 'p1', display: 'IQ201 - Jane Doe', ...identifiers },
+          ],
+        }),
+      );
 
-    expect(bed.patients[0]).toMatchObject({
-      uuid: 'p1',
-      identifier: 'IQ201',
-      name: 'Jane Doe',
-    });
+      expect(bed.patients[0]).toMatchObject({
+        uuid: 'p1',
+        identifier: 'IQ201',
+        name: 'Jane Doe',
+      });
+    },
+  );
   });
 
   it('BM-DATA-53: the identifier field wins over the display', () => {
