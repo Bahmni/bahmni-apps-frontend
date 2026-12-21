@@ -30,7 +30,8 @@ describe('visit selection', () => {
     expect(pickVisitAtLocation([v1, v2], 'L9')).toBeNull();
   });
 
-  it('BM-DATA-65: the ADT visit is the last at the login visit location, null when none is there, the last overall when the location is unknown', () => {
+  it('DEF-ADMIT-14, BM-ADMIT-48, BM-DATA-65: the ADT visit is the last at the login visit location (the first of two visits at different locations when it is the only one there), null when none is there, the last overall when the location is unknown', () => {
+    expect(pickAdtVisit([v1, v2], 'L1')).toBe(v1);
     expect(pickAdtVisit([v1, v2, v3], 'L1')).toBe(v3);
     expect(pickAdtVisit([v1, v2, v3], 'L9')).toBeNull();
     expect(pickAdtVisit([v1, v2, v3], undefined)).toBe(v3);

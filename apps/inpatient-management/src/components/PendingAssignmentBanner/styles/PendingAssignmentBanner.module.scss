@@ -1,0 +1,15 @@
+@use "@carbon/react/scss/spacing" as *;
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+  min-inline-size: 0;
+  padding: $spacing-03 $spacing-05;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+}

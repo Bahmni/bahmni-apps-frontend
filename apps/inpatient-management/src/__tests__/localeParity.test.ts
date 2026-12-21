@@ -2,6 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import en from '../../public/locales/locale_en.json';
 import es from '../../public/locales/locale_es.json';
+import {
+  ADMIT_CONFIG_ERROR_KEYS,
+  ADMIT_READMISSION_KEYS,
+  ADMIT_REASON_KEYS,
+  ADMIT_TITLE_KEYS,
+  ADT_SIBLING_LABEL_KEYS,
+} from '../constants/admit';
 
 const SRC_DIR = path.resolve(__dirname, '..');
 
@@ -15,6 +22,16 @@ const QUEUE_LEGACY_I18N_KEYS = [
   'NO_RESULTS_FOUND',
   'SEARCH_KEY',
   'SEARCH_NAME_PLACEHOLDER_KEY',
+];
+
+// Spec 006: the keys chosen at run time (reason, outcome, note and button maps, `t(messageKey)`) that the source scan
+// cannot see. They come from the constants the code reads, so a new or renamed key is checked without editing this list.
+const ADMIT_DYNAMIC_I18N_KEYS: string[] = [
+  ...Object.values(ADMIT_CONFIG_ERROR_KEYS),
+  ...Object.values(ADMIT_READMISSION_KEYS),
+  ...Object.values(ADMIT_REASON_KEYS),
+  ...Object.values(ADMIT_TITLE_KEYS),
+  ...Object.values(ADT_SIBLING_LABEL_KEYS),
 ];
 
 const collectSourceFiles = (dir: string): string[] =>
@@ -92,6 +109,13 @@ describe('locale files', () => {
 
   it('BM-QUEUE-50: the legacy queue keys of QUEUE_LEGACY_I18N_KEYS exist in locale_en.json and locale_es.json', () => {
     QUEUE_LEGACY_I18N_KEYS.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
+  });
+
+  it('BM-ADMIT-45: the Admit keys of ADMIT_DYNAMIC_I18N_KEYS exist in locale_en.json and locale_es.json (no raw key in Spanish)', () => {
+    ADMIT_DYNAMIC_I18N_KEYS.forEach((key) => {
       expect(Object.keys(en)).toContain(key);
       expect(Object.keys(es)).toContain(key);
     });

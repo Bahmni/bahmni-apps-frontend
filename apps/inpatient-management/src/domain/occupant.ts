@@ -42,6 +42,16 @@ export const getOccupantIdentifier = (
 };
 
 /**
+ * What the "already assigned to" message names: the identifier, else the legacy `display.split(" - ")[0]` of a display
+ * without a separator, which the data layer maps to the name only (adtController.js:378, DEF-ADMIT-19, BM-ADMIT-27).
+ */
+const occupantLabel = (
+  patient: BedDetails['patients'][number],
+): string | null =>
+  getOccupantIdentifier(patient) ??
+  (hasText(patient.name) ? patient.name : null);
+
+/**
  * Re-check of a bed immediately before assigning it (FR-DATA-035): a fresh read that is `null` (fail safe), has
  * patients, or a layout status of OCCUPIED blocks the assignment.
  */
@@ -53,7 +63,7 @@ export const isBedOccupiedForAssignment = (
   if (fresh.patients.length > 0) {
     return {
       blocked: true,
-      occupantIdentifier: getOccupantIdentifier(fresh.patients[0]),
+      occupantIdentifier: occupantLabel(fresh.patients[0]),
     };
   }
   return { blocked: layoutStatus === 'OCCUPIED', occupantIdentifier: null };
