@@ -1,0 +1,22 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.summary {
+  background-color: $layer-01;
+  border-inline-end: 1px solid $border-subtle-01;
+}
+
+.headline {
+  @include type-style("heading-compact-02");
+
+  margin-block-end: $spacing-03;
+}
+
+.line {
+  @include type-style("body-compact-01");
+}
+
+.count {
+  font-weight: 600;
+}

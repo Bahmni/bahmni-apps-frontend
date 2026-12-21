@@ -1,10 +1,15 @@
+import {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  getBedById,
+  getBedsByPatient,
+} from '@bahmni/services';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { getBedByPatient, getBedDetails } from '../../../services/bed';
 import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../../services/ward';
+  toWardEntries,
+  toDetailResponse,
+} from '../../../domain/__tests__/apiFixtures';
 import {
   BEDS,
   GENERAL,
@@ -14,23 +19,22 @@ import {
   renderWardView,
 } from './wardViewFixtures';
 
-jest.mock('../../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 const mockGetDetail = getAdmissionLocationDetail as jest.Mock;
-const mockGetBed = getBedDetails as jest.Mock;
-const mockGetPatientBed = getBedByPatient as jest.Mock;
+const mockGetBed = getBedById as jest.Mock;
+const mockGetPatientBed = getBedsByPatient as jest.Mock;
 
 beforeEach(() => {
-  mockGetWards.mockResolvedValue(WARDS);
-  mockGetDetail.mockResolvedValue(GENERAL);
+  mockGetWards.mockResolvedValue(toWardEntries(WARDS));
+  mockGetDetail.mockResolvedValue(toDetailResponse(GENERAL));
   mockGetBed.mockReset();
   mockGetPatientBed.mockReset();
 });
@@ -66,7 +70,7 @@ describe('WardView: accessibility of every state', () => {
     ],
     [
       'ward without rooms',
-      async () => mockGetDetail.mockResolvedValue(NO_ROOMS),
+      async () => mockGetDetail.mockResolvedValue(toDetailResponse(NO_ROOMS)),
       'This ward has no rooms with beds.',
     ],
     ['unknown ward', async () => undefined, 'The selected ward was not found.'],

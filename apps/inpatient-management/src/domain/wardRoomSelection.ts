@@ -1,8 +1,8 @@
 import { matchPath } from 'react-router';
 import { INPATIENT_SEARCH_PARAMS } from '../constants/app';
 import { INPATIENT_ROUTES } from '../constants/routes';
-import type { BedDetails } from '../services/bed/models';
-import type { AdmissionLocationDetail, Room } from '../services/ward/models';
+import type { BedDetails } from '../types/bed';
+import type { AdmissionLocationDetail, Room } from '../types/ward';
 
 export interface WardRoomParams {
   ward: string | null;

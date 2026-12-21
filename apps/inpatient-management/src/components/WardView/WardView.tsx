@@ -6,7 +6,7 @@ import { useWardContextBed } from '../../hooks/useWardContextBed';
 import { useWardDetail } from '../../hooks/useWardDetail';
 import { useWardRoomSelection } from '../../hooks/useWardRoomSelection';
 import { useWards } from '../../hooks/useWards';
-import type { AdmissionLocationDetail } from '../../services/ward';
+import type { AdmissionLocationDetail } from '../../types/ward';
 import { RoomStrip } from '../RoomStrip';
 import { WardDataError } from '../WardDataError';
 import { WardSelector, WardSelectorSkeleton } from '../WardSelector';

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import type { BedDetails } from '../services/bed';
+import type { BedDetails } from '../types/bed';
 import { useBedDetails } from './useBedDetails';
 import { usePatientBed } from './usePatientBed';
 

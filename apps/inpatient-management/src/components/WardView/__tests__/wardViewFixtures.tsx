@@ -5,10 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { INPATIENT_ROUTES } from '../../../constants/routes';
 import { layoutItem } from '../../../domain/__tests__/factories';
 import { toAppPath } from '../../../domain/navigation';
-import type {
-  AdmissionLocationLayout,
-  BedStatus,
-} from '../../../services/ward';
+import type { AdmissionLocationLayout, BedStatus } from '../../../types/ward';
 import { WardView } from '../WardView';
 
 export const BEDS = toAppPath(INPATIENT_ROUTES.beds);

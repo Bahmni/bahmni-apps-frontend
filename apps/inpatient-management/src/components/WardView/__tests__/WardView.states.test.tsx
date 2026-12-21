@@ -1,10 +1,15 @@
+import {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  getBedById,
+  getBedsByPatient,
+} from '@bahmni/services';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getBedByPatient, getBedDetails } from '../../../services/bed';
 import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../../services/ward';
+  toWardEntries,
+  toDetailResponse,
+} from '../../../domain/__tests__/apiFixtures';
 import {
   BEDS,
   GENERAL,
@@ -15,23 +20,22 @@ import {
   renderWardView,
 } from './wardViewFixtures';
 
-jest.mock('../../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 const mockGetDetail = getAdmissionLocationDetail as jest.Mock;
-const mockGetBed = getBedDetails as jest.Mock;
-const mockGetPatientBed = getBedByPatient as jest.Mock;
+const mockGetBed = getBedById as jest.Mock;
+const mockGetPatientBed = getBedsByPatient as jest.Mock;
 
 beforeEach(() => {
-  mockGetWards.mockResolvedValue(WARDS);
-  mockGetDetail.mockResolvedValue(GENERAL);
+  mockGetWards.mockResolvedValue(toWardEntries(WARDS));
+  mockGetDetail.mockResolvedValue(toDetailResponse(GENERAL));
   mockGetBed.mockReset();
   mockGetPatientBed.mockReset();
 });
@@ -78,7 +82,7 @@ describe('WardView: states', () => {
   });
 
   it('BM-WARD-07: a ward without beds shows zero totals, no room buttons and the empty message', async () => {
-    mockGetDetail.mockResolvedValue(NO_ROOMS);
+    mockGetDetail.mockResolvedValue(toDetailResponse(NO_ROOMS));
     renderWardView(`${BEDS}?ward=W-GEN`);
 
     expect(
@@ -125,9 +129,11 @@ describe('WardView: states', () => {
     ).toHaveAttribute('aria-pressed', 'true');
 
     mockGetDetail.mockResolvedValue(
-      layout('W-GEN', 'General Ward', [
-        { room: 'General Ward Room-2', statuses: available(2) },
-      ]),
+      toDetailResponse(
+        layout('W-GEN', 'General Ward', [
+          { room: 'General Ward Room-2', statuses: available(2) },
+        ]),
+      ),
     );
     await act(() =>
       client.invalidateQueries({ queryKey: ['inpatient', 'ward'] }),
@@ -249,7 +255,7 @@ describe('WardView: states', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     wardButtons().forEach((button) => expect(button).toBeEnabled());
 
-    mockGetDetail.mockResolvedValue(GENERAL);
+    mockGetDetail.mockResolvedValue(toDetailResponse(GENERAL));
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(

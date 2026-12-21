@@ -1,6 +1,6 @@
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
-import type { BedDetails } from '../../services/bed/models';
-import type { Room } from '../../services/ward/models';
+import type { BedDetails } from '../../types/bed';
+import type { Room } from '../../types/ward';
 import {
   buildBedsSearch,
   deriveBedWardContext,
