@@ -5,7 +5,7 @@ import {
   liveRow,
   setTestLanguage,
 } from '../../../pages/__tests__/bedPageFixtures';
-import type { TableRow } from '../../../services/wardList/models';
+import type { TableRow } from '../../../types/wardList';
 import { failedRequest } from '../../WardView/__tests__/wardViewFixtures';
 import { BedList } from '../BedList';
 

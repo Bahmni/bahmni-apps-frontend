@@ -3,7 +3,6 @@ import type { BedTagMap } from '../../types/bedTag';
 import {
   getTagTextTone,
   resolveBedTagColor,
-  sanitizeCssColor,
   sortTagMapsByName,
 } from '../tagColor';
 
@@ -101,64 +100,7 @@ describe('sortTagMapsByName', () => {
   });
 });
 
-describe('sanitizeCssColor', () => {
-  it.each([
-    '#f00',
-    '#ff0000',
-    '#ff000080',
-    '#D3D3D3',
-    'rgb(1, 2, 3)',
-    'rgba(1,2,3,0.5)',
-    'rgb(1 2 3 / 50%)',
-    'hsl(10, 20%, 30%)',
-    'hsla(10deg, 20%, 30%, .5)',
-    'red',
-    'RebeccaPurple',
-  ])('DEF-BED-08, BM-BED-08: accepts %s unchanged', (value) => {
-    expect(sanitizeCssColor(value)).toBe(value);
-  });
-
-  it.each([
-    'url(javascript:void(0))',
-    'red;background:url(x)',
-    'var(--x)',
-    'expression(1)',
-    'rgb(1, 2, 3); color: red',
-    'rgb(red, 2, 3)',
-    '#ff',
-    '#gggggg',
-    'notacolor',
-    'constructor',
-    '__proto__',
-    'toString',
-    'hasOwnProperty',
-    '',
-    '   ',
-    123,
-    null,
-    undefined,
-    { color: 'red' },
-  ])('DEF-BED-08, BM-BED-08: rejects %p', (value) => {
-    expect(sanitizeCssColor(value)).toBeNull();
-  });
-});
-
 describe('getTagTextTone', () => {
-  it('BM-BED-09: a light background takes dark text, a dark one light text, an invalid one dark text', () => {
-    expect(getTagTextTone('#D3D3D3')).toBe('dark');
-    expect(getTagTextTone('#003366')).toBe('light');
-    // Either side of the contrast crossover (luminance 0.197): #757575 is 0.178, #808080 is 0.216.
-    expect(getTagTextTone('#757575')).toBe('light');
-    expect(getTagTextTone('#808080')).toBe('dark');
-    expect(getTagTextTone('yellow')).toBe('dark');
-    expect(getTagTextTone('rgb(0, 51, 102)')).toBe('light');
-    expect(getTagTextTone('hsl(0, 0%, 90%)')).toBe('dark');
-    expect(getTagTextTone('not a colour')).toBe('dark');
-    expect(getTagTextTone('constructor')).toBe('dark');
-    // A negative hue is the same colour as its positive equivalent (-330 deg is 30 deg, orange).
-    expect(getTagTextTone('hsl(-330, 100%, 50%)')).toBe('dark');
-  });
-
   it('DEF-BED-08, BM-BED-65: the text tone chosen for the default grey reaches 4.5:1 where the legacy white text does not', () => {
     // WCAG 2.x relative luminance of `#rrggbb`; `#161616` is the Bahmni --cds-text-primary (docs/design/004-bed-management.md §4).
     const luminance = (hex: string) => {

@@ -1,7 +1,7 @@
 import { INPATIENT_SEARCH_PARAMS } from '../constants/app';
 import { buildBedsPath } from '../constants/routes';
-import type { PatientRef } from '../services/bed/models';
-import type { BedStatus, Room } from '../services/ward/models';
+import type { PatientRef } from '../types/bed';
+import type { BedStatus, Room } from '../types/ward';
 import type { WardManagementMode } from './adtAvailability';
 
 export interface BedSelectionInput {

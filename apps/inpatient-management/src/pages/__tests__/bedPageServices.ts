@@ -1,17 +1,23 @@
-import { getFormattedPatientById } from '@bahmni/services';
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+  getBedById,
+  getBedsByPatient,
+  getFormattedPatientById,
+  getSqlSearchRows,
+} from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
 import { screen } from '@testing-library/react';
 import type { Mock as JestMock } from 'jest-mock';
 import { buildBedsPath } from '../../constants/routes';
+import {
+  toBedResponse,
+  toDetailResponse,
+  toWardEntries,
+} from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
 import { toAppPath } from '../../domain/navigation';
-import { getBedByPatient, getBedDetails } from '../../services/bed';
-import type { BedDetails } from '../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../services/ward';
-import { getRoomPatientList } from '../../services/wardList';
+import type { BedDetails } from '../../types/bed';
 import { availableBed, occupiedBed, patientRef } from './bedPageFixtures';
 
 /** A module mock whose answers each test arranges (the `jest` namespace is not available to the lib typecheck). */
@@ -21,9 +27,9 @@ const asMock = (fn: unknown): Mock => fn as Mock;
 // The page test files mock these modules (`jest.mock` in each file); this helper only arranges their answers.
 export const mockWards = asMock(getAdmissionLocations);
 export const mockDetail = asMock(getAdmissionLocationDetail);
-export const mockBedDetails = asMock(getBedDetails);
-export const mockPatientBed = asMock(getBedByPatient);
-export const mockRoomList = asMock(getRoomPatientList);
+export const mockBedDetails = asMock(getBedById);
+export const mockPatientBed = asMock(getBedsByPatient);
+export const mockRoomList = asMock(getSqlSearchRows);
 export const mockDemographics = asMock(getFormattedPatientById);
 export const mockPrivileges = asMock(useUserPrivilege);
 
@@ -96,29 +102,36 @@ export const arrangeBedServices = () => {
       birthDate: '1990-01-01',
     }),
   );
-  mockWards.mockResolvedValue([
-    { uuid: 'W-GEN', name: 'General Ward', totalBeds: 7, occupiedBeds: 2 },
-    { uuid: 'W-PED', name: 'Pediatric Ward', totalBeds: 1, occupiedBeds: 0 },
-  ]);
+  mockWards.mockResolvedValue(
+    toWardEntries([
+      { uuid: 'W-GEN', name: 'General Ward', totalBeds: 7, occupiedBeds: 2 },
+      { uuid: 'W-PED', name: 'Pediatric Ward', totalBeds: 1, occupiedBeds: 0 },
+    ]),
+  );
   mockDetail.mockImplementation((uuid: string) =>
-    Promise.resolve(uuid === 'W-PED' ? pediatricWard : generalWard),
+    Promise.resolve(
+      toDetailResponse(uuid === 'W-PED' ? pediatricWard : generalWard),
+    ),
   );
   mockBedDetails.mockImplementation((bedId: number) =>
-    Promise.resolve(bedDetails(bedId)),
+    Promise.resolve(toBedResponse(bedDetails(bedId))),
   );
   mockPatientBed.mockImplementation((patientUuid: string) =>
     Promise.resolve(
-      patientUuid === 'P1'
-        ? bedDetails(2, { patients: [{ ...P1 }] })
+      (patientUuid === 'P1'
+        ? [bedDetails(2, { patients: [{ ...P1 }] })]
         : patientUuid === 'P2'
-          ? bedDetails(8, { patients: [{ ...P2 }] })
+          ? [bedDetails(8, { patients: [{ ...P2 }] })]
           : patientUuid === 'P3'
-            ? bedDetails(30, {
-                roomName: 'Peds-1',
-                wardUuid: 'W-PED',
-                wardName: 'Pediatric Ward',
-              })
-            : null,
+            ? [
+                bedDetails(30, {
+                  roomName: 'Peds-1',
+                  wardUuid: 'W-PED',
+                  wardName: 'Pediatric Ward',
+                }),
+              ]
+            : []
+      ).map(toBedResponse),
     ),
   );
 };

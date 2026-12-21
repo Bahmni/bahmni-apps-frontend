@@ -6,10 +6,7 @@ import {
 } from '../../constants/bed';
 import { useBedGridKeyboard } from '../../hooks/useBedGridKeyboard';
 import type { ColorForTag } from '../../providers/inpatientConfig/models';
-import type {
-  BedGrid as BedGridModel,
-  BedLayoutItem,
-} from '../../services/ward';
+import type { BedGrid as BedGridModel, BedLayoutItem } from '../../types/ward';
 import { BedCell } from '../BedCell';
 import styles from './styles/BedGrid.module.scss';
 

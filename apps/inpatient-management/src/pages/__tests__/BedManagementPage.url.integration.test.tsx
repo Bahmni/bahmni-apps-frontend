@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BED_ANNOUNCEMENT_TEST_ID } from '../../constants/bed';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
+import { toDetailResponse } from '../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../domain/navigation';
 import { availableBed, setTestLanguage, tagMap } from './bedPageFixtures';
 import {
@@ -17,20 +18,16 @@ import { renderBedPage as renderPage } from './renderBedPage';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
 }));
-jest.mock('../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-}));
-jest.mock('../../services/wardList', () => ({ getRoomPatientList: jest.fn() }));
 
 beforeEach(arrangeBedServices);
 afterEach(async () => {
@@ -68,15 +65,17 @@ describe('BedManagementPage wiring: URL and keyboard', () => {
   });
 
   it('BM-BED-37: the configured tag colours reach the legend and the beds, and "Current bed" appears only when a bed or patient is in context', async () => {
-    mockDetail.mockResolvedValue({
-      uuid: 'W-GEN',
-      name: 'General Ward',
-      totalBeds: 1,
-      occupiedBeds: 0,
-      bedLayouts: [
-        availableBed(7, { roomName: 'Room-1', bedTagMaps: [tagMap('Lost')] }),
-      ],
-    });
+    mockDetail.mockResolvedValue(
+      toDetailResponse({
+        uuid: 'W-GEN',
+        name: 'General Ward',
+        totalBeds: 1,
+        occupiedBeds: 0,
+        bedLayouts: [
+          availableBed(7, { roomName: 'Room-1', bedTagMaps: [tagMap('Lost')] }),
+        ],
+      }),
+    );
     const config = { colorForTags: [{ name: 'LOST_KEY', color: '#ff0000' }] };
     const none = renderPage(`${toAppPath(INPATIENT_ROUTES.beds)}${SCOPE}`, {
       config,

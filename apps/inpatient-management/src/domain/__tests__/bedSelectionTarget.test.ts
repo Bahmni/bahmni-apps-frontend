@@ -1,4 +1,4 @@
-import type { Room } from '../../services/ward/models';
+import type { Room } from '../../types/ward';
 import { canShowEditTagsAction, toSelectedTargetBed } from '../bedSelection';
 import { layoutItem } from './factories';
 

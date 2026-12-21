@@ -3,8 +3,8 @@ import {
   LIST_HEADING_KEY_PREFIX,
   LIST_ROW_ID_PREFIX,
 } from '../constants/bed';
-import type { Room } from '../services/ward/models';
-import type { TableRow } from '../services/wardList/models';
+import type { Room } from '../types/ward';
+import type { TableRow } from '../types/wardList';
 import { sortTableRows } from './tableSort';
 
 /** What the list currently shows, handed to the print slot (FR-BED-039): rows in the DISPLAYED order. */

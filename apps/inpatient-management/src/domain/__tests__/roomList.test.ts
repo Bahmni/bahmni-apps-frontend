@@ -1,6 +1,6 @@
 import en from '../../../public/locales/locale_en.json';
 import es from '../../../public/locales/locale_es.json';
-import type { TableRow } from '../../services/wardList/models';
+import type { TableRow } from '../../types/wardList';
 import { getDisplayedRows, listHeadingKey, toListRows } from '../roomList';
 
 describe('listHeadingKey', () => {

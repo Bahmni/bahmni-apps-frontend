@@ -15,20 +15,16 @@ import { ListMode, renderBedPage as renderPage } from './renderBedPage';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
 }));
-jest.mock('../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-}));
-jest.mock('../../services/wardList', () => ({ getRoomPatientList: jest.fn() }));
 
 beforeEach(arrangeBedServices);
 afterEach(async () => {
@@ -37,10 +33,7 @@ afterEach(async () => {
 });
 
 describe('BedManagementPage wiring: list view', () => {
-  const listRows = {
-    headings: ['Bed', 'Name'],
-    rows: [{ Bed: 'G2', Name: 'Jane Doe' }],
-  };
+  const listRows = [{ Bed: 'G2', Name: 'Jane Doe' }];
 
   it('DEF-BED-10, BM-BED-29: with a handler the list view requests the room list once and shows the rows; without one it requests nothing and says the list is not configured', async () => {
     mockRoomList.mockResolvedValue(listRows);
@@ -50,9 +43,8 @@ describe('BedManagementPage wiring: list view', () => {
     });
     expect(await screen.findByText('Jane Doe')).toBeInTheDocument();
     expect(mockRoomList).toHaveBeenCalledTimes(1);
-    expect(mockRoomList).toHaveBeenCalledWith({
-      handler: 'Bahmni.Bed.List',
-      roomName: 'Room-1',
+    expect(mockRoomList).toHaveBeenCalledWith('Bahmni.Bed.List', {
+      location_name: 'Room-1',
     });
     unmount();
 
@@ -115,10 +107,7 @@ describe('BedManagementPage wiring: list view', () => {
 
 describe('BedManagementPage wiring: list rows', () => {
   it('BM-BED-36: the list is read-only: clicking a row does not change the URL', async () => {
-    mockRoomList.mockResolvedValue({
-      headings: ['Bed', 'Name'],
-      rows: [{ Bed: 'G2', Name: 'Jane Doe' }],
-    });
+    mockRoomList.mockResolvedValue([{ Bed: 'G2', Name: 'Jane Doe' }]);
     const probe = renderPage(patientUrl('P1', SCOPE), {
       extra: <ListMode />,
       config: { wardListSqlSearchHandler: 'Bahmni.Bed.List' },
@@ -140,10 +129,7 @@ describe('BedManagementPage wiring: view toggle', () => {
   const QUEUES = toAppPath(INPATIENT_ROUTES.queues);
 
   beforeEach(() => {
-    mockRoomList.mockResolvedValue({
-      headings: ['Bed', 'Name'],
-      rows: [{ Bed: 'G2', Name: 'Jane Doe' }],
-    });
+    mockRoomList.mockResolvedValue([{ Bed: 'G2', Name: 'Jane Doe' }]);
   });
 
   it('BM-BED-27, BM-BED-28: the toggle opens the list; the choice survives another room, another ward and the Patient Queues tab, and a fresh page load shows the grid again', async () => {

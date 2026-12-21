@@ -1,4 +1,4 @@
-/** The CSS named colours as [r, g, b] (CSS Color Module 4), used to validate and to read a configured tag colour. */
+/** The CSS named colours as [r, g, b] (CSS Color Module 4), used to validate and to read a colour name. */
 export const CSS_NAMED_COLORS: Readonly<
   Record<string, readonly [number, number, number]>
 > = {
@@ -150,4 +150,94 @@ export const CSS_NAMED_COLORS: Readonly<
   whitesmoke: [245, 245, 245],
   yellow: [255, 255, 0],
   yellowgreen: [154, 205, 50],
+};
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|deg)?`;
+const FUNCTIONAL_COLOR = new RegExp(
+  String.raw`^(rgba?|hsla?)\(\s*(${NUMBER})(?:(?:\s*[,/]\s*|\s+)(${NUMBER})){2,3}\s*\)$`,
+  'i',
+);
+
+const isNamedColor = (name: string): boolean =>
+  Object.prototype.hasOwnProperty.call(CSS_NAMED_COLORS, name.toLowerCase());
+
+/**
+ * A colour that is safe to put into CSS, or `null`: `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()/rgba()/hsl()/hsla()` with
+ * numeric arguments only, or a CSS named colour. Anything else (`url(`, `var(`, `;`...) is rejected, so a configured
+ * value never reaches a style unvalidated.
+ */
+export const sanitizeCssColor = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const color = value.trim();
+  const isValid =
+    HEX_COLOR.test(color) ||
+    FUNCTIONAL_COLOR.test(color) ||
+    isNamedColor(color);
+  return isValid ? color : null;
+};
+
+export type Rgb = readonly [number, number, number];
+
+const channel = (text: string): number =>
+  text.endsWith('%') ? (parseFloat(text) / 100) * 255 : parseFloat(text);
+
+const hslToRgb = (hue: number, saturation: number, lightness: number): Rgb => {
+  const a = saturation * Math.min(lightness, 1 - lightness);
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    return lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+};
+
+/** The sRGB channels (0..255) of a colour that `sanitizeCssColor` accepts, or `null` when it is not one. */
+export const parseCssColor = (color: string): Rgb | null => {
+  if (HEX_COLOR.test(color)) {
+    const digits = color.slice(1);
+    const full =
+      digits.length === 3
+        ? [...digits].map((digit) => digit + digit).join('')
+        : digits;
+    const value = parseInt(full.slice(0, 6), 16);
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  }
+  const name = color.toLowerCase();
+  if (isNamedColor(name)) return CSS_NAMED_COLORS[name];
+  const functional = FUNCTIONAL_COLOR.exec(color);
+  if (!functional) return null;
+  const [first, second, third] = (
+    color.match(new RegExp(NUMBER, 'g')) ?? []
+  ).slice(0, 3);
+  if (functional[1].toLowerCase().startsWith('rgb')) {
+    return [channel(first), channel(second), channel(third)];
+  }
+  return hslToRgb(
+    ((parseFloat(first) % 360) + 360) % 360,
+    parseFloat(second) / 100,
+    parseFloat(third) / 100,
+  );
+};
+
+/** WCAG relative luminance (0 black .. 1 white) of an sRGB colour. */
+export const getRelativeLuminance = ([r, g, b]: Rgb): number => {
+  const [lr, lg, lb] = [r, g, b].map((value) => {
+    const c = Math.min(Math.max(value, 0), 255) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+};
+
+/**
+ * Text tone for a background colour: `'light'` text at or below the relative-luminance `threshold`, `'dark'` text above
+ * it. A colour that cannot be read gives `'dark'`.
+ */
+export const getReadableTextTone = (
+  background: string,
+  threshold: number,
+): 'dark' | 'light' => {
+  const rgb = parseCssColor(background.trim());
+  return rgb !== null && getRelativeLuminance(rgb) <= threshold
+    ? 'light'
+    : 'dark';
 };

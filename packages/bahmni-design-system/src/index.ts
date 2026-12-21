@@ -6,6 +6,22 @@ export {
   type BahmniThemeConfig,
 } from './utils/applyTheme';
 
+export { useMediaQuery, useCssColorVariable } from './hooks';
+
+export {
+  CSS_NAMED_COLORS,
+  sanitizeCssColor,
+  parseCssColor,
+  getRelativeLuminance,
+  getReadableTextTone,
+} from './utils/cssColors';
+
+export {
+  getGridArrowTarget,
+  type GridArrowKey,
+  type NavigableGrid,
+} from './utils/gridNavigation';
+
 export {
   Add,
   Close,
@@ -105,6 +121,12 @@ export {
   type OccupancyTileStat,
   type OccupancyTileMeter,
 } from './molecules/occupancyTile';
+export {
+  Legend,
+  type LegendProps,
+  type LegendItem,
+  type LegendSwatchVariant,
+} from './molecules/legend';
 export {
   StatSummary,
   type StatSummaryProps,

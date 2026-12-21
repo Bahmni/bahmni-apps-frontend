@@ -29,26 +29,26 @@
   border: 2px solid transparent;
 }
 
-.available {
+.outlined {
   border-color: $support-success;
   background-color: $background;
 }
 
-.occupied {
+.filled {
   border-color: $support-success;
   background-color: $support-success;
 }
 
-.selected {
+.emphasized {
   border-color: $border-interactive;
   outline: 2px solid $border-interactive;
   outline-offset: 1px;
 }
 
-.current {
+.dashed {
   border: 2px dashed $border-strong-01;
 }
 
-.tag {
-  background-color: var(--bed-tag-color);
+.color {
+  background-color: var(--legend-swatch-color);
 }

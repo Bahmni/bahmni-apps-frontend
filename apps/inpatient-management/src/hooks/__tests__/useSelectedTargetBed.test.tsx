@@ -1,3 +1,9 @@
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+  getBedById,
+  getBedsByPatient,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 import {
@@ -9,29 +15,28 @@ import {
   type NavigateFunction,
 } from 'react-router';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
+import {
+  toBedResponse,
+  toDetailResponse,
+  toWardEntries,
+} from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
 import { toAppPath } from '../../domain/navigation';
-import type { BedDetails } from '../../services/bed';
-import { getBedByPatient, getBedDetails } from '../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../services/ward';
+import type { BedDetails } from '../../types/bed';
 import { useSelectedTargetBed } from '../useSelectedTargetBed';
 
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
 const mockWards = getAdmissionLocations as jest.Mock;
 const mockDetail = getAdmissionLocationDetail as jest.Mock;
-const mockBedDetails = getBedDetails as jest.Mock;
-const mockPatientBed = getBedByPatient as jest.Mock;
+const mockBedDetails = getBedById as jest.Mock;
+const mockPatientBed = getBedsByPatient as jest.Mock;
 
 const PATIENT = (search = '?ward=W&room=R') =>
   `${toAppPath(buildBedsPath({ patientUuid: 'P1' }))}${search}`;
@@ -95,42 +100,46 @@ const setup = (entries: string[]) => {
 };
 
 beforeEach(() => {
-  mockWards.mockResolvedValue([
-    { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 2 },
-  ]);
-  mockDetail.mockResolvedValue({
-    uuid: 'W',
-    name: 'General Ward',
-    totalBeds: 3,
-    occupiedBeds: 2,
-    bedLayouts: [
-      layoutItem({
-        bedId: 2,
-        bedNumber: 'G2',
-        status: 'OCCUPIED',
-        columnNumber: 1,
-        roomName: 'R',
-        patient: person('P1'),
-      }),
-      layoutItem({
-        bedId: 7,
-        bedNumber: 'G7',
-        status: 'AVAILABLE',
-        columnNumber: 2,
-        roomName: 'R',
-      }),
-      layoutItem({
-        bedId: 8,
-        bedNumber: 'G8',
-        status: 'OCCUPIED',
-        columnNumber: 3,
-        roomName: 'R',
-        patient: person('P2'),
-      }),
-    ],
-  });
-  mockPatientBed.mockResolvedValue(bedDetails(2, 'P1'));
-  mockBedDetails.mockResolvedValue(bedDetails(8, 'P2'));
+  mockWards.mockResolvedValue(
+    toWardEntries([
+      { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 2 },
+    ]),
+  );
+  mockDetail.mockResolvedValue(
+    toDetailResponse({
+      uuid: 'W',
+      name: 'General Ward',
+      totalBeds: 3,
+      occupiedBeds: 2,
+      bedLayouts: [
+        layoutItem({
+          bedId: 2,
+          bedNumber: 'G2',
+          status: 'OCCUPIED',
+          columnNumber: 1,
+          roomName: 'R',
+          patient: person('P1'),
+        }),
+        layoutItem({
+          bedId: 7,
+          bedNumber: 'G7',
+          status: 'AVAILABLE',
+          columnNumber: 2,
+          roomName: 'R',
+        }),
+        layoutItem({
+          bedId: 8,
+          bedNumber: 'G8',
+          status: 'OCCUPIED',
+          columnNumber: 3,
+          roomName: 'R',
+          patient: person('P2'),
+        }),
+      ],
+    }),
+  );
+  mockPatientBed.mockResolvedValue([toBedResponse(bedDetails(2, 'P1'))]);
+  mockBedDetails.mockResolvedValue(toBedResponse(bedDetails(8, 'P2')));
 });
 
 afterEach(() => jest.clearAllMocks());
@@ -166,7 +175,7 @@ describe('useSelectedTargetBed', () => {
   });
 
   it('DEF-BED-25, BM-BED-56: clearSelectedBed removes bed, keeps ward and room, and selects nothing for a patient without a bed', async () => {
-    mockPatientBed.mockResolvedValue(null);
+    mockPatientBed.mockResolvedValue([]);
     const probe = setup([PATIENT('?ward=W&room=R&bed=7')]);
     await waitFor(() => expect(probe.api.selectedBed?.bedId).toBe(7));
 
