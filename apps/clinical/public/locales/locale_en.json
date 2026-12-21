@@ -73,6 +73,7 @@
   "CANCEL_ORDER_NOTE_PLACEHOLDER": "Enter note",
   "CANCEL_ORDER_ORDERED_BY": "Ordered by",
   "CANCEL_ORDER_ORDERED_ON": "Ordered on",
+  "CANCEL_ORDER_REASON_CONFIG_MISSING_ERROR": "Cancel reasons are not configured for this action. Please contact your administrator.",
   "CANCEL_ORDER_REASON_LABEL": "Cancel reason",
   "CANCEL_ORDER_REASON_PLACEHOLDER": "Choose an option",
   "CANCEL_ORDER_REASON_REQUIRED": "Cancel reason is required",

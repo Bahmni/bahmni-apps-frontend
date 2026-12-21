@@ -31,7 +31,6 @@ export const INITIATED_TASK_STATUSES: readonly string[] = [
   TaskStatus.Completed,
 ];
 
-export const STOP_REASON_VALUESET_TITLE = 'Stopped Order Reason';
 export const STOP_REASON_VALUESET_URL =
   OPENMRS_FHIR_R4 +
   `/ValueSet?title=${encodeURIComponent('Stopped Order Reason')}`;

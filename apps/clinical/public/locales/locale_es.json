@@ -73,6 +73,7 @@
   "CANCEL_ORDER_NOTE_PLACEHOLDER": "Ingrese una nota",
   "CANCEL_ORDER_ORDERED_BY": "Ordenado por",
   "CANCEL_ORDER_ORDERED_ON": "Ordenado el",
+  "CANCEL_ORDER_REASON_CONFIG_MISSING_ERROR": "Los motivos de cancelación no están configurados para esta acción. Comuníquese con su administrador.",
   "CANCEL_ORDER_REASON_LABEL": "Motivo de cancelación",
   "CANCEL_ORDER_REASON_PLACEHOLDER": "Elija una opción",
   "CANCEL_ORDER_REASON_REQUIRED": "El motivo de cancelación es obligatorio",
