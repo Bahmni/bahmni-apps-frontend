@@ -1,30 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { queueTileId } from '../../../constants/queue';
-import type { QueueRowView } from '../../../domain/mapQueueRow';
+import {
+  addQueueTexts,
+  queueTileRow,
+} from '../../queueLookup/__tests__/__mocks__/queueMocks';
+import { queueTileId } from '../../queueLookup/constants';
+import type { QueueTileRow } from '../../queueLookup/models';
 import { QueueTile } from '../QueueTile';
 
-const row = (overrides: Partial<QueueRowView> = {}): QueueRowView => ({
-  uuid: 'P1',
-  name: 'ZZ SpikeOne',
-  identifier: 'ABC200002',
-  extraIdentifier: 'EXTRA-9',
-  activeVisitUuid: 'V1',
-  hasBeenAdmitted: false,
-  display: 'ABC200002 - ZZ SpikeOne',
-  ...overrides,
-});
+const row = (overrides: Partial<QueueTileRow> = {}): QueueTileRow =>
+  queueTileRow('P1', {
+    name: 'ZZ SpikeOne',
+    identifier: 'ABC200002',
+    extraIdentifier: 'EXTRA-9',
+    ...overrides,
+  });
 
 const renderTile = (
-  view: QueueRowView,
+  view: QueueTileRow,
   { showExtraId = false, onOpen = jest.fn() } = {},
 ) => {
   render(<QueueTile row={view} showExtraId={showExtraId} onOpen={onOpen} />);
   return { onOpen };
 };
 
+beforeAll(addQueueTexts);
+
 describe('QueueTile', () => {
-  it('BM-QUEUE-23: an admitted row shows name, identifier and a bed icon named Admitted, announced as one button', () => {
+  it('an admitted row shows name, identifier and a bed icon named Admitted, announced as one button', () => {
     renderTile(row({ hasBeenAdmitted: true }));
 
     expect(
@@ -33,7 +36,7 @@ describe('QueueTile', () => {
     expect(screen.getByRole('img', { name: 'Admitted' })).toBeInTheDocument();
   });
 
-  it('BM-QUEUE-23, BM-QUEUE-52: a row that is not admitted shows no icon', () => {
+  it('a row that is not admitted shows no icon', () => {
     renderTile(row({ hasBeenAdmitted: false }));
 
     expect(
@@ -42,14 +45,22 @@ describe('QueueTile', () => {
     expect(screen.queryByRole('img', { name: 'Admitted' })).toBeNull();
   });
 
-  it('DEF-QUEUE-21, BM-QUEUE-51: an empty name shows and announces the identifier, with no empty label', () => {
+  it('shows the extra identifier instead of the identifier when asked to', () => {
+    renderTile(row(), { showExtraId: true });
+
+    expect(
+      screen.getByRole('button', { name: 'ZZ SpikeOne, EXTRA-9' }),
+    ).toBeInTheDocument();
+  });
+
+  it('an empty name shows and announces the identifier, with no empty label', () => {
     renderTile(row({ name: '', identifier: 'ABC200003' }));
 
     const tile = screen.getByRole('button', { name: 'ABC200003' });
     expect(tile).toHaveTextContent(/^ABC200003$/);
   });
 
-  it('BM-QUEUE-35: a row without a uuid is aria-disabled and a click does not open it', async () => {
+  it('a row without a uuid is aria-disabled and a click does not open it', async () => {
     const { onOpen } = renderTile(row({ uuid: '' }));
     const tile = screen.getByRole('button', { name: /ZZ SpikeOne/ });
     expect(tile).toHaveAttribute('aria-disabled', 'true');
@@ -59,7 +70,7 @@ describe('QueueTile', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('FR-QUEUE-026: a click activates the row once, with the row as argument', async () => {
+  it('a click activates the row once, with the row as argument', async () => {
     const view = row();
     const { onOpen } = renderTile(view);
 
@@ -69,7 +80,7 @@ describe('QueueTile', () => {
     expect(onOpen).toHaveBeenCalledWith(view);
   });
 
-  it('FR-QUEUE-035 (photo fallback, element table of spec 5.5): the photo loads lazily from the patient image URL and falls back to the user icon when it fails', () => {
+  it('the photo loads lazily from the patient image URL and falls back to the user icon when it fails', () => {
     const { container } = render(
       <QueueTile
         row={row({ uuid: 'P 1' })}

@@ -13,6 +13,7 @@ jest.mock('@bahmni/services', () => ({
   getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
+  ...jest.requireActual('@bahmni/widgets'),
   useActivePractitioner: () => ({ practitioner: { uuid: 'PR1' } }),
 }));
 

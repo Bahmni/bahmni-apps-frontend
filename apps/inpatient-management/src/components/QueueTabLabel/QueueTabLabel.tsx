@@ -1,49 +1,16 @@
 import { useTranslation } from '@bahmni/services';
+import { QueueTabLabel as QueueTabLabelView } from '@bahmni/widgets';
 import { useMemo } from 'react';
 import { filterQueueRows, mapQueueRow } from '../../domain/mapQueueRow';
 import { resolveQueueLabel } from '../../domain/queueDefinitions';
 import { useQueueRows } from '../../hooks/useQueueRows';
-import type { QueueDefinition } from '../../types/queue';
-import styles from './styles/QueueTabLabel.module.scss';
+import type { QueueDefinition, QueueTabCount } from '../../types/queue';
 
 interface QueueTabLabelProps {
   definition: QueueDefinition;
   /** The filter text of the selected tab: the count then shows the rows that match. */
   filterText?: string;
 }
-
-type CountState =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'ready'; count: number };
-
-/** Count shown after the label: `(...)` while loading, `(!)` when it failed, `(n)` otherwise (FR-QUEUE-017). */
-const QueueCount = ({ state }: { state: CountState }) => {
-  const { t } = useTranslation();
-  let text = '(...)';
-  let description = t('INPATIENT_QUEUE_COUNT_LOADING_ARIA');
-  if (state.kind === 'error') {
-    text = '(!)';
-    description = t('INPATIENT_QUEUE_COUNT_ERROR_ARIA');
-  } else if (state.kind === 'ready') {
-    text = `(${state.count})`;
-    description = t('INPATIENT_QUEUE_COUNT_ARIA', { count: state.count });
-  }
-
-  return (
-    <>
-      <span
-        className={`${styles.count} ${
-          state.kind === 'error' ? styles.countError : ''
-        }`}
-        aria-hidden="true"
-      >
-        {text}
-      </span>
-      <span className="cds--visually-hidden">{description}</span>
-    </>
-  );
-};
 
 /**
  * Content of one queue tab: the translated label and, for a lookup queue, its live count. A queue without a search
@@ -69,7 +36,7 @@ export const QueueTabLabel = ({
     [data, filterText, searchColumns],
   );
 
-  let state: CountState = { kind: 'loading' };
+  let state: QueueTabCount = { kind: 'loading' };
   if (count !== undefined) {
     state = { kind: 'ready', count };
   } else if (isError) {
@@ -77,9 +44,9 @@ export const QueueTabLabel = ({
   }
 
   return (
-    <>
-      <span>{resolveQueueLabel(definition, t)}</span>
-      {isLookup && <QueueCount state={state} />}
-    </>
+    <QueueTabLabelView
+      label={resolveQueueLabel(definition, t)}
+      count={isLookup ? state : undefined}
+    />
   );
 };

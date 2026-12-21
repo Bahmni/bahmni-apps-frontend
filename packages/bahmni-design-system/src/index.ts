@@ -6,7 +6,11 @@ export {
   type BahmniThemeConfig,
 } from './utils/applyTheme';
 
-export { useMediaQuery, useCssColorVariable } from './hooks';
+export { useMediaQuery, useCssColorVariable, useWindowedRows } from './hooks';
+export {
+  DEFAULT_WINDOW_TILE_SIZE,
+  getWindowBatchSize,
+} from './utils/windowing';
 
 export {
   CSS_NAMED_COLORS,
@@ -127,6 +131,10 @@ export {
   type LegendItem,
   type LegendSwatchVariant,
 } from './molecules/legend';
+export {
+  WindowedTileList,
+  type WindowedTileListProps,
+} from './molecules/windowedTileList';
 export {
   StatSummary,
   type StatSummaryProps,

@@ -2,6 +2,10 @@ import type {
   AppExtensionEntryResponse,
   AppExtensionsResponse,
 } from '@bahmni/services';
+import type { QueueTabCount, QueueTileRow } from '@bahmni/widgets';
+
+/** Shapes of the shared queue widgets (defined in `@bahmni/widgets`, aliased here for the app). */
+export type { QueueTabCount, QueueTileRow };
 
 /** The `ipd/extension.json` object map as the API answers it (validated by `validateQueueExtensions`). */
 export type QueueExtensionMap = AppExtensionsResponse;
