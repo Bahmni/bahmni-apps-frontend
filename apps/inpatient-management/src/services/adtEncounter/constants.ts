@@ -1,4 +1,0 @@
-import { OPENMRS_REST_V1 } from '@bahmni/services';
-
-export const ENCOUNTER_URL = `${OPENMRS_REST_V1}/bahmnicore/bahmniencounter`;
-export const END_VISIT_AND_ENCOUNTER_URL = `${OPENMRS_REST_V1}/bahmnicore/visit/endVisitAndCreateEncounter`;

@@ -1,9 +1,19 @@
-import { searchConceptByName } from '@bahmni/services';
+import {
+  assignBed,
+  createAdtEncounter,
+  endVisitAndCreateAdtEncounter,
+  getOpenVisitsByPatient,
+  getVisitLocationUUID,
+  getVisitSummary,
+  getVisitTypes,
+  searchConceptByName,
+} from '@bahmni/services';
 import type { Mock as JestMock } from 'jest-mock';
 import {
   encounterConfigFixture,
   visitSummaryFixture,
 } from '../../../domain/__tests__/admitFixtures';
+import { toBedResponse } from '../../../domain/__tests__/apiFixtures';
 import {
   P2,
   arrangeBedServices,
@@ -13,30 +23,19 @@ import {
   mockPatientBed,
   mockPrivileges,
 } from '../../../pages/__tests__/bedPageServices';
-import {
-  createAdmissionEncounter,
-  endVisitAndCreateEncounter,
-} from '../../../services/adtEncounter';
-import { assignBedToPatient } from '../../../services/bed';
-import { getEncounterConfig } from '../../../services/encounterConfig';
-import {
-  getActiveVisits,
-  getVisitLocation,
-  getVisitSummary,
-} from '../../../services/visit';
 
 /** A module mock whose answers each test arranges (the `jest` namespace is not available to the lib typecheck). */
 type Mock = JestMock<(...args: never[]) => Promise<unknown>>;
 const asMock = (fn: unknown): Mock => fn as Mock;
 
 // The test files `jest.mock` these modules; this helper only arranges their answers.
-const mockAssign = asMock(assignBedToPatient);
-export const mockCreate = asMock(createAdmissionEncounter);
-const mockEncounterConfig = asMock(getEncounterConfig);
+const mockAssign = asMock(assignBed);
+export const mockCreate = asMock(createAdtEncounter);
+const mockEncounterConfig = asMock(getVisitTypes);
 const mockConcept = asMock(searchConceptByName);
-const mockVisits = asMock(getActiveVisits);
+const mockVisits = asMock(getOpenVisitsByPatient);
 const mockSummary = asMock(getVisitSummary);
-const mockVisitLocation = asMock(getVisitLocation);
+const mockVisitLocation = asMock(getVisitLocationUUID);
 
 export const ALL = [
   'Assign Beds',
@@ -53,21 +52,22 @@ export const arrangeAdmit = (): void => {
   });
   mockPatientBed.mockImplementation((patientUuid: string) =>
     Promise.resolve(
-      patientUuid === 'P2'
-        ? bedDetails(8, { patients: [{ ...P2 }] })
+      (patientUuid === 'P2'
+        ? [bedDetails(8, { patients: [{ ...P2 }] })]
         : patientUuid === 'P4' && admitted
-          ? bedDetails(7)
-          : null,
+          ? [bedDetails(7)]
+          : []
+      ).map(toBedResponse),
     ),
   );
   mockVisitLocation.mockResolvedValue({ uuid: 'L1' });
   mockVisits.mockResolvedValue([
     {
       uuid: 'v1',
-      visitTypeName: 'IPD',
+      visitType: { name: 'IPD' },
       startDatetime: null,
       stopDatetime: null,
-      locationUuid: 'L1',
+      location: { uuid: 'L1' },
     },
   ]);
   mockSummary.mockResolvedValue(visitSummaryFixture());
@@ -84,9 +84,13 @@ export const arrangeAdmit = (): void => {
   });
   mockAssign.mockImplementation(() => {
     admitted = true;
-    return Promise.resolve(bedDetails(7));
+    return Promise.resolve(toBedResponse(bedDetails(7)));
   });
-  asMock(endVisitAndCreateEncounter).mockResolvedValue({});
+  asMock(endVisitAndCreateAdtEncounter).mockResolvedValue({
+    encounterUuid: 'e1',
+    visitUuid: 'v2',
+    patientUuid: 'P4',
+  });
   // The ward layout counts one more occupied bed once the patient has been admitted.
   const baseDetail = mockDetail.getMockImplementation() as unknown as (
     uuid: string,
@@ -102,7 +106,7 @@ export const arrangeAdmit = (): void => {
           occupiedBeds: layout.occupiedBeds + 1,
           bedLayouts: layout.bedLayouts.map((item) =>
             item.bedId === 7
-              ? { ...item, status: 'OCCUPIED', occupantCount: 1 }
+              ? { ...item, status: 'OCCUPIED', patients: [{ uuid: 'P4' }] }
               : item,
           ),
         }
@@ -111,9 +115,11 @@ export const arrangeAdmit = (): void => {
   // Bed reads: free before the assignment, holding the patient after it (the verification read).
   mockBedDetails.mockImplementation((bedId: number) =>
     Promise.resolve(
-      bedDetails(bedId, {
-        patients: admitted && bedId === 7 ? [{ ...P2, uuid: 'P4' }] : [],
-      }),
+      toBedResponse(
+        bedDetails(bedId, {
+          patients: admitted && bedId === 7 ? [{ ...P2, uuid: 'P4' }] : [],
+        }),
+      ),
     ),
   );
 };

@@ -1,5 +1,5 @@
-import type { EncounterConfig } from '../services/encounterConfig/models';
-import type { VisitSummary } from '../services/visit/models';
+import type { EncounterConfig } from '../types/encounterConfig';
+import type { VisitSummary } from '../types/visit';
 import {
   hasVisitConflict,
   resolveAdmitBranch,

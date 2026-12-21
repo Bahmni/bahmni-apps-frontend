@@ -118,6 +118,13 @@ export {
   type BedResponse,
 } from './bedService';
 export {
+  createAdtEncounter,
+  endVisitAndCreateAdtEncounter,
+  type AdtEncounterRequest,
+  type AdtEncounterResponse,
+  type AdtNotesObservationRequest,
+} from './adtEncounterService';
+export {
   getBedTags,
   assignBedTag,
   unassignBedTag,

@@ -2,8 +2,8 @@ import { useTranslation } from '@bahmni/services';
 import { useQueryClient } from '@tanstack/react-query';
 import { describeAdmitOutcome, targetOf } from '../domain/admitOutcome';
 import { useInpatientConfig } from '../providers/inpatientConfig';
-import { getAdtInvalidationKeys } from '../services/queryKeys';
 import type { AdmitChainInput, AdmitOutcome } from './admitChain';
+import { getAdtInvalidationKeys } from './queryKeys';
 import { useAdmitNotify } from './useAdmitNotify';
 import { useSelectedTargetBed } from './useSelectedTargetBed';
 

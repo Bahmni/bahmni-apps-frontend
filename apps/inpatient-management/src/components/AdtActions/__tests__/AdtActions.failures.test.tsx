@@ -1,12 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { admitBedResponse } from '../../../domain/__tests__/admitFixtures';
 import {
   SELECTED,
   admitButton,
   arrangeDefaults,
   dialogAdmit,
   failedRequest,
-  freeBed,
   layoutOf,
   mockAssign,
   mockBed,
@@ -21,6 +21,12 @@ const mockAddNotification = jest.fn();
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   searchConceptByName: jest.fn(),
+  getBedById: jest.fn(),
+  assignBed: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   useUserPrivilege: jest.fn(),
@@ -37,20 +43,6 @@ jest.mock('../../../hooks/loginLocation', () => ({
 }));
 jest.mock('../../../providers/inpatientConfig', () => ({
   useInpatientConfig: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../../services/ward', () => ({
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
 }));
 
 beforeEach(() => {
@@ -124,10 +116,9 @@ describe('AdtActions: a failed assignment', () => {
     renderRow();
     await failAssignment();
     await screen.findByRole('alert');
-    mockBed.mockResolvedValue({
-      ...freeBed,
-      patients: [{ uuid: 'p2', identifier: 'IQ9' }],
-    });
+    mockBed.mockResolvedValue(
+      admitBedResponse({ patients: [{ uuid: 'p2', identifier: 'IQ9' }] }),
+    );
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Retry bed assignment' }),
@@ -152,7 +143,7 @@ describe('AdtActions: a failed assignment', () => {
       selectedBed: { ...SELECTED, bedId: 9, bedNumber: 'G6' },
       clearSelectedBed: () => undefined,
     });
-    mockBed.mockResolvedValue({ ...freeBed, bedId: 9, bedNumber: 'G6' });
+    mockBed.mockResolvedValue(admitBedResponse({ bedId: 9, bedNumber: 'G6' }));
     mockLayout.mockResolvedValue(layoutOf(9));
     mockAssign.mockRejectedValue(failedRequest(403));
     rerenderRow();

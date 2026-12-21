@@ -1,5 +1,6 @@
-import type { EncounterConfig } from '../../services/encounterConfig/models';
-import type { IpdDetails, VisitSummary } from '../../services/visit/models';
+import type { BedResponse } from '@bahmni/services';
+import type { EncounterConfig } from '../../types/encounterConfig';
+import type { IpdDetails, VisitSummary } from '../../types/visit';
 
 /** The visit and encounter types of the demo server (names to uuids). */
 export const encounterConfigFixture = (
@@ -28,4 +29,31 @@ export const visitSummaryFixture = (
   admissionDetails: null,
   dischargeDetails: null,
   ...overrides,
+});
+
+/** A patient on a bed as the tests describe it. */
+export interface BedOccupant {
+  uuid: string;
+  identifier?: string;
+  name?: string;
+}
+
+/** The API answer of `beds/{id}` for bed G4 (id 8, ward w1) of the admit tests, free unless occupants are given. */
+export const admitBedResponse = ({
+  bedId = 8,
+  bedNumber = 'G4',
+  patients = [],
+}: {
+  bedId?: number;
+  bedNumber?: string;
+  patients?: BedOccupant[];
+} = {}): BedResponse => ({
+  bedId,
+  bedNumber,
+  physicalLocation: { parentLocation: { uuid: 'w1' } },
+  patients: patients.map(({ uuid, identifier, name }) => ({
+    uuid,
+    display: identifier && name ? `${identifier} - ${name}` : name,
+    identifiers: identifier ? [{ identifier }] : [],
+  })),
 });

@@ -17,6 +17,12 @@ const mockAddNotification = jest.fn();
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   searchConceptByName: jest.fn(),
+  getBedById: jest.fn(),
+  assignBed: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   useUserPrivilege: jest.fn(),
@@ -33,20 +39,6 @@ jest.mock('../../../hooks/loginLocation', () => ({
 }));
 jest.mock('../../../providers/inpatientConfig', () => ({
   useInpatientConfig: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../../services/ward', () => ({
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
 }));
 
 beforeEach(() => {

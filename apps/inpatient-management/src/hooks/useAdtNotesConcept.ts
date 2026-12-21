@@ -2,7 +2,7 @@ import { searchConceptByName, type ConceptData } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { ADT_NOTES_CONCEPT_VIEW } from '../constants/admit';
 import type { NoteConcept } from '../domain/admitRequest';
-import { inpatientKeys } from '../services/queryKeys';
+import { inpatientKeys } from './queryKeys';
 
 const toNoteConcept = (concept: ConceptData | null): NoteConcept | null =>
   concept

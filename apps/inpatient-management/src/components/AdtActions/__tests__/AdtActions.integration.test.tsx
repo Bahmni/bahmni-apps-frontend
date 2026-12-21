@@ -1,5 +1,7 @@
+import { assignBed, getBedById } from '@bahmni/services';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toBedResponse } from '../../../domain/__tests__/apiFixtures';
 import { setTestLanguage } from '../../../pages/__tests__/bedPageFixtures';
 import {
   P2,
@@ -11,7 +13,6 @@ import {
   patientUrl,
 } from '../../../pages/__tests__/bedPageServices';
 import { renderBedPage } from '../../../pages/__tests__/renderBedPage';
-import { assignBedToPatient, getBedDetails } from '../../../services/bed';
 import { arrangeAdmit, config, mockCreate } from './admitPageFixtures';
 
 const mockAddNotification = jest.fn();
@@ -20,6 +21,18 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
   searchConceptByName: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  assignBed: jest.fn(),
+  getSqlSearchRows: jest.fn(),
+  getOpenVisitsByPatient: jest.fn(),
+  getVisitSummary: jest.fn(),
+  getVisitLocationUUID: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
@@ -30,32 +43,8 @@ jest.mock('@bahmni/widgets', () => ({
 jest.mock('../../../hooks/loginLocation', () => ({
   readLoginLocationUuid: () => 'login-1',
 }));
-jest.mock('../../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../../services/wardList', () => ({
-  getRoomPatientList: jest.fn(),
-}));
-jest.mock('../../../services/visit', () => ({
-  getActiveVisits: jest.fn(),
-  getVisitSummary: jest.fn(),
-  getVisitLocation: jest.fn(),
-}));
-jest.mock('../../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
-}));
 
-const mockAssign = assignBedToPatient as jest.Mock;
+const mockAssign = assignBed as jest.Mock;
 
 beforeEach(arrangeAdmit);
 afterEach(async () => {
@@ -119,7 +108,9 @@ describe('AdtActions wiring: an admission on the patient route', () => {
     });
     await screen.findByRole('button', { name: /Bed G7/ });
     mockBedDetails.mockImplementation((bedId: number) =>
-      Promise.resolve(bedDetails(bedId, { patients: [{ ...P2 }] })),
+      Promise.resolve(
+        toBedResponse(bedDetails(bedId, { patients: [{ ...P2 }] })),
+      ),
     );
 
     await admitInSummary();
@@ -163,7 +154,7 @@ describe('AdtActions wiring: an admission on the patient route', () => {
       patientUuid: 'P4',
       encounterUuid: 'e1',
     });
-    expect(getBedDetails).toHaveBeenCalledWith(7);
+    expect(getBedById).toHaveBeenCalledWith(7);
     probe.unmount();
   });
 

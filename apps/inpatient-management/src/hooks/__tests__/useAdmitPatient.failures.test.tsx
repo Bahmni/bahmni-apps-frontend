@@ -1,11 +1,12 @@
+import { admitBedResponse } from '../../domain/__tests__/admitFixtures';
+import { toDetailResponse } from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
-import { getAdtInvalidationKeys } from '../../services/queryKeys';
+import { getAdtInvalidationKeys } from '../queryKeys';
 import {
   BED,
   admit,
   arrangeHookMocks,
   failedRequest,
-  freeBed,
   layout,
   mockAssign,
   mockBed,
@@ -25,19 +26,14 @@ jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: mockAddNotification }),
   useActivePractitioner: () => ({ practitioner: mockPractitioner }),
 }));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getBedById: jest.fn(),
+  assignBed: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('../loginLocation', () => ({ readLoginLocationUuid: jest.fn() }));
 jest.mock('../useSelectedTargetBed');
@@ -138,10 +134,9 @@ describe('useAdmitPatient: failures never look like success', () => {
   });
 
   it('BM-ADMIT-32: Retry finds the bed taken meanwhile: the refusal shows and the selection is cleared so another bed can be chosen', async () => {
-    mockBed.mockResolvedValue({
-      ...freeBed,
-      patients: [{ uuid: 'p2', identifier: 'IQ9' }],
-    });
+    mockBed.mockResolvedValue(
+      admitBedResponse({ patients: [{ uuid: 'p2', identifier: 'IQ9' }] }),
+    );
     const { run } = setup();
 
     const outcome = await run(retry());
@@ -156,12 +151,14 @@ describe('useAdmitPatient: failures never look like success', () => {
 
   it('BM-ADMIT-62: Retry for a newly chosen bed G6 re-reads, assigns and verifies bed G6 in its ward', async () => {
     const g6 = { ...BED, bedId: 9, bedNumber: 'G6', wardUuid: 'w2' };
-    mockBed.mockResolvedValue({ ...freeBed, bedId: 9, bedNumber: 'G6' });
-    mockLayout.mockResolvedValue({
-      ...layout(),
-      uuid: 'w2',
-      bedLayouts: [layoutItem({ bedId: 9, status: 'AVAILABLE' })],
-    });
+    mockBed.mockResolvedValue(admitBedResponse({ bedId: 9, bedNumber: 'G6' }));
+    mockLayout.mockResolvedValue(
+      toDetailResponse({
+        ...layout(),
+        uuid: 'w2',
+        bedLayouts: [layoutItem({ bedId: 9, status: 'AVAILABLE' })],
+      }),
+    );
     const { invalidatedKeys, run } = setup();
 
     await run(retry(g6));

@@ -2,7 +2,7 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { AdmitFlowState } from '../domain/admitFlow';
 import type { NoteConcept } from '../domain/admitRequest';
 import type { PendingAssignment } from '../domain/admitTypes';
-import type { VisitSummary } from '../services/visit/models';
+import type { VisitSummary } from '../types/visit';
 import { useAdmitPatient } from './useAdmitPatient';
 import { useAdmitOutcomeEffects, useAdmitRetry } from './useAdmitRetry';
 

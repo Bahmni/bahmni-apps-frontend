@@ -1,3 +1,10 @@
+import {
+  assignBed,
+  createAdtEncounter,
+  endVisitAndCreateAdtEncounter,
+  getAdmissionLocationDetail,
+  getBedById,
+} from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   buildAdmitRequest,
@@ -11,16 +18,13 @@ import type {
 } from '../domain/admitTypes';
 import { InpatientDataError } from '../domain/errors';
 import { findBedLayoutStatus } from '../domain/layoutStatus';
+import { toAdmitResponse } from '../domain/mappers/adtEncounterMapper';
+import { toBedDetails } from '../domain/mappers/bedMapper';
+import { toAdmissionLocationLayout } from '../domain/mappers/wardMapper';
 import { isBedOccupiedForAssignment } from '../domain/occupant';
-import {
-  createAdmissionEncounter,
-  endVisitAndCreateEncounter,
-} from '../services/adtEncounter';
-import { assignBedToPatient, getBedDetails } from '../services/bed';
-import type { EncounterConfig } from '../services/encounterConfig/models';
-import { inpatientKeys } from '../services/queryKeys';
-import { getAdmissionLocationDetail } from '../services/ward';
+import type { EncounterConfig } from '../types/encounterConfig';
 import { readLoginLocationUuid } from './loginLocation';
+import { inpatientKeys } from './queryKeys';
 
 export type {
   AdmitChainInput,
@@ -42,6 +46,9 @@ interface BedTarget {
   wardUuid: string;
 }
 
+/** The bed as the app reads it (the cache key `inpatientKeys.bed` holds this view model). */
+const readBed = async (bedId: number) => toBedDetails(await getBedById(bedId));
+
 /** Step 1: the bed and its ward layout read fresh, together; a taken bed ends the chain before any write (FR-ADMIT-012, 014, 032). */
 const checkBedFree = async (
   { queryClient }: AdmitChainDeps,
@@ -50,12 +57,16 @@ const checkBedFree = async (
   const [bed, layout] = await Promise.all([
     queryClient.fetchQuery({
       queryKey: inpatientKeys.bed(bedId),
-      queryFn: () => getBedDetails(bedId),
+      queryFn: () => readBed(bedId),
       staleTime: 0,
     }),
     queryClient.fetchQuery({
       queryKey: inpatientKeys.ward(wardUuid),
-      queryFn: () => getAdmissionLocationDetail(wardUuid),
+      queryFn: async () =>
+        toAdmissionLocationLayout(
+          await getAdmissionLocationDetail(wardUuid),
+          wardUuid,
+        ),
       staleTime: 0,
     }),
   ]);
@@ -75,7 +86,7 @@ const hasSecondPatient = async (
   try {
     const bed = await queryClient.fetchQuery({
       queryKey: inpatientKeys.bed(bedId),
-      queryFn: () => getBedDetails(bedId),
+      queryFn: () => readBed(bedId),
       staleTime: 0,
     });
     return bed.patients.some((patient) => patient.uuid !== patientUuid);
@@ -90,7 +101,7 @@ const assignAndVerify = async (
   pending: PendingAssignment,
 ): Promise<AdmitOutcome> => {
   try {
-    await assignBedToPatient({
+    await assignBed({
       bedId: pending.bedId,
       patientUuid: pending.patientUuid,
       encounterUuid: pending.encounterUuid,
@@ -140,10 +151,12 @@ export const runAdmitChain = async (
     locationUuid,
     practitionerUuid: deps.practitionerUuid,
   });
-  const response =
+  const response = toAdmitResponse(
     branch === 'convert' && visitSummary !== null
-      ? await endVisitAndCreateEncounter(visitSummary.uuid, body)
-      : await createAdmissionEncounter(body);
+      ? await endVisitAndCreateAdtEncounter(visitSummary.uuid, body)
+      : await createAdtEncounter(body),
+    body,
+  );
 
   return assignAndVerify(deps, {
     patientUuid: response.patientUuid,

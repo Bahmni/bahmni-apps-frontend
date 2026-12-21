@@ -1,4 +1,4 @@
-import type { VisitSummary } from '../services/visit/models';
+import type { VisitSummary } from '../types/visit';
 import { isAdmitted, isDischarged } from './visit';
 
 export type AdmitBranch = 'plain' | 'convert';

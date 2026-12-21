@@ -1,3 +1,4 @@
+import type { AdtNotesObservationRequest } from '@bahmni/services';
 import type { BedLayoutPatient } from '@bahmni/widgets';
 
 export type { AssignBedRequest } from '@bahmni/services';
@@ -16,9 +17,5 @@ export interface BedDetails {
   patients: PatientRef[];
 }
 
-/** ADT notes observation; defined once and imported by specs 006 and 007. */
-export interface AdtNotesObservation {
-  concept: { uuid: string; name: string; dataType: string };
-  value: string;
-  groupMembers: [];
-}
+/** ADT notes observation (alias of the API request type; shared by specs 006 and 007). */
+export type AdtNotesObservation = AdtNotesObservationRequest;
