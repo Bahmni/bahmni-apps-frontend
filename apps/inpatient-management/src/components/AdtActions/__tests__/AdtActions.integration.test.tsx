@@ -91,7 +91,8 @@ describe('AdtActions wiring: an admission on the patient route', () => {
       await admitInSummary();
 
       await waitFor(() => expect(toolbarAdmit()).toBeDisabled());
-      expect(probe.url).toBe(patientUrl('P4', SCOPE));
+      // The selection is cleared after the chain settles, so the URL loses `bed` a moment after Admit is disabled.
+      await waitFor(() => expect(probe.url).toBe(patientUrl('P4', SCOPE)));
       // The ward totals are read again: one more bed is occupied (replaces the legacy hand-made counters).
       await waitFor(() => expect(totals).toHaveTextContent(/3\s*Occupied/));
       await waitFor(() => expect(room).toHaveAccessibleName(/2 available/));
@@ -102,7 +103,7 @@ describe('AdtActions wiring: an admission on the patient route', () => {
     },
   );
 
-  it('DEF-ADMIT-01, BM-ADMIT-26, BM-ADMIT-53: with a stale grid the confirm is refused when the fresh read shows a patient on the bed: the dialog closes, nothing is created, the selection is cleared and the user stays on the patient route with ward and room', async () => {
+  it('BM-ADMIT-26, BM-ADMIT-53: with a stale grid the confirm is refused when the fresh read shows a patient on the bed: the dialog closes, nothing is created, the selection is cleared and the user stays on the patient route with ward and room', async () => {
     const probe = renderBedPage(patientUrl('P4', SCOPE), {
       config: config('#'),
     });
@@ -121,8 +122,8 @@ describe('AdtActions wiring: an admission on the patient route', () => {
       expect.objectContaining({ type: 'error' }),
     );
     expect(mockCreate).not.toHaveBeenCalled();
-    expect(probe.url).toBe(patientUrl('P4', SCOPE));
-    // DEF-ADMIT-01: nothing stays disabled; selecting a bed again enables Admit.
+    await waitFor(() => expect(probe.url).toBe(patientUrl('P4', SCOPE)));
+    // Nothing stays disabled: selecting a bed again enables Admit.
     await userEvent.click(await bed(/Bed G9/));
     await waitFor(() => expect(toolbarAdmit()).toBeEnabled());
     probe.unmount();

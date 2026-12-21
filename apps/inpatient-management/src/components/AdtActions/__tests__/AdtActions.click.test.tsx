@@ -93,7 +93,7 @@ describe('AdtActions: the click', () => {
       'This patient is already admitted in this visit without a bed. A new admission will be recorded.',
     ],
   ])(
-    'DEF-ADMIT-20, DEF-ADMIT-23, BM-ADMIT-56: %s shows its note in the Admit Summary and Admit still works',
+    'DEF-ADMIT-20, DEF-ADMIT-23, BM-ADMIT-12, BM-ADMIT-56: %s shows its note in the Admit Summary and Admit still works',
     async (_label, details, note) => {
       arrange({
         visit: {
@@ -107,7 +107,9 @@ describe('AdtActions: the click', () => {
       await userEvent.click(admitButton());
 
       expect(await screen.findByText(note)).toBeInTheDocument();
-      expect(await dialogAdmit()).toBeEnabled();
+      await userEvent.click(await dialogAdmit());
+      await waitFor(() => expect(mockAssign).toHaveBeenCalledTimes(1));
+      expect(mockCreate).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -133,7 +135,7 @@ describe('AdtActions: the click', () => {
     ).toBeInTheDocument();
   });
 
-  it('BM-ADMIT-52: a note typed before a successful admit is gone when the dialog is opened again', async () => {
+  it('BM-ADMIT-52, BM-ADMIT-10, BM-ADMIT-39: a note typed before a successful admit is sent as the one ADT notes observation, the dialog closes, Admit is usable again and the note is gone when the dialog is opened again', async () => {
     renderRow();
     await userEvent.click(admitButton());
     await userEvent.type(
@@ -142,6 +144,17 @@ describe('AdtActions: the click', () => {
     );
     await userEvent.click(await dialogAdmit());
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        observations: [
+          expect.objectContaining({
+            value: 'Needs isolation',
+            groupMembers: [],
+          }),
+        ],
+      }),
+    );
+    expect(admitButton()).toBeEnabled();
 
     await userEvent.click(admitButton());
 
@@ -150,7 +163,7 @@ describe('AdtActions: the click', () => {
     ).toHaveValue('');
   });
 
-  it('BM-ADMIT-29: when the encounter cannot be created the Admit Summary stays open with its buttons enabled so the clerk can retry or cancel', async () => {
+  it('BM-ADMIT-29, BM-ADMIT-39: when the encounter cannot be created the Admit Summary stays open with its buttons enabled so the clerk can retry or cancel', async () => {
     mockCreate.mockRejectedValue(failedRequest(500));
     renderRow();
     await userEvent.click(admitButton());
@@ -170,6 +183,7 @@ describe('AdtActions: the click', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Cancel' }),
     ).toBeEnabled();
+    expect(document.getElementById('adt-admit-button')).toBeEnabled();
     expect(mockAssign).not.toHaveBeenCalled();
   });
 
@@ -251,22 +265,32 @@ describe('AdtActions: the click', () => {
     expect(mockAddNotification).toHaveBeenCalledTimes(1);
   });
 
-  it('DEF-ADMIT-12, BM-ADMIT-22: without a usable default visit type the click raises the configuration error and opens no dialog and sends no request', async () => {
-    arrange({ config: {} });
-    renderRow();
+  it.each([
+    ['none', {}, 'Please configure a default visit type'],
+    [
+      'one the server does not know',
+      { defaultVisitType: 'Foo' },
+      'Please configure a valid default visit type',
+    ],
+  ])(
+    'DEF-ADMIT-12, BM-ADMIT-22: with %s as default visit type the click raises the configuration error and opens no dialog and sends no request',
+    async (_label, config, message) => {
+      arrange({ config });
+      renderRow();
 
-    await userEvent.click(admitButton());
+      await userEvent.click(admitButton());
 
-    await waitFor(() =>
-      expect(mockAddNotification).toHaveBeenCalledWith({
-        type: 'error',
-        title: 'Admission error',
-        message: 'Please configure a default visit type',
-      }),
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(mockBed).not.toHaveBeenCalled();
-  });
+      await waitFor(() =>
+        expect(mockAddNotification).toHaveBeenCalledWith({
+          type: 'error',
+          title: 'Admission error',
+          message,
+        }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(mockBed).not.toHaveBeenCalled();
+    },
+  );
 
   it('FR-ADMIT-028, BM-ADMIT-24: a config without a dashboard object does not throw and the Admit Summary has no notes field', async () => {
     arrange({ config: { defaultVisitType: 'IPD' } });

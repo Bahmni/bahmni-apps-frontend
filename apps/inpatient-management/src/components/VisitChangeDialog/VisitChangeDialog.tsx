@@ -1,10 +1,10 @@
 import { Modal, splitBoldSegments } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
+import { adtTestId } from '@bahmni/widgets';
 import {
   ADT_IDS,
   DIALOG_PORTAL_ID,
   DIALOG_PRIMARY_BUTTON_SELECTOR,
-  adtTestId,
 } from '../../constants/admit';
 import styles from './styles/VisitChangeDialog.module.scss';
 

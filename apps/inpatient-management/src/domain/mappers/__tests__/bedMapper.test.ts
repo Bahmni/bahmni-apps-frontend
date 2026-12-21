@@ -65,7 +65,7 @@ describe('toBedDetails', () => {
     ['an empty identifiers list', { identifiers: [] }],
     ['an identifier entry without a value', { identifiers: [{ uuid: 'i1' }] }],
   ])(
-    'DEF-ADMIT-19, BM-ADMIT-27, DEF-DATA-14 / BM-DATA-47: a patient with %s has its identifier read from the display and the mapper never throws',
+    'DEF-DATA-14 / BM-DATA-47: a patient with %s has its identifier read from the display and the mapper never throws',
     (_label, identifiers) => {
       const bed = toBedDetails(
         bedResponse({

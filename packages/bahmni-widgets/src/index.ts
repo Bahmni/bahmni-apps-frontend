@@ -211,6 +211,7 @@ export {
   ADMIT_REASON_KEYS,
   ADT_SIBLING_LABEL_KEYS,
   AdtActionButtons,
+  adtTestId,
   PendingAssignmentBanner,
   type AdmitDisabledReason,
   type AdtActionButtonsProps,

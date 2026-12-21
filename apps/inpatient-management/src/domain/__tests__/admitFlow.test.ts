@@ -40,7 +40,7 @@ describe('admitFlowReducer', () => {
     ).toBe(open);
   });
 
-  it('BM-ADMIT-14: an answer that arrives when no question is open changes nothing', () => {
+  it('an answer that arrives when no question is open changes nothing', () => {
     expect(admitFlowReducer(idle, { type: 'answer', branch: 'convert' })).toBe(
       idle,
     );

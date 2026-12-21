@@ -32,14 +32,9 @@ export const useAdmitClick = (
   const adtPending = useAdtPending();
   const checking = useRef(false);
 
-  return useCallback(async () => {
-    if (checking.current || adtPending || state.step !== 'idle') return;
-    if (selectedBed === null) {
-      notifyError(t('SELECT_BED_TO_ADMIT_PATIENT_DEFAULT_MESSAGE'));
-      return;
-    }
-    checking.current = true;
-    try {
+  /** Judges the configuration (waiting for it while it loads) and opens the first dialog or raises the config error. */
+  const judge = useCallback(
+    async (bed: NonNullable<typeof selectedBed>) => {
       const plan = planAdmitClick({
         // The configuration may still be loading: wait for it instead of reporting a false config error.
         config: await loadEncounterConfig(queryClient),
@@ -53,10 +48,23 @@ export const useAdmitClick = (
       } else {
         dispatch({
           type: 'click',
-          bed: toBedSnapshot(selectedBed),
+          bed: toBedSnapshot(bed),
           decision: plan.decision,
         });
       }
+    },
+    [dispatch, inpatientConfig, notifyError, queryClient, t, visitSummary],
+  );
+
+  return useCallback(async () => {
+    if (checking.current || adtPending || state.step !== 'idle') return;
+    if (selectedBed === null) {
+      notifyError(t('SELECT_BED_TO_ADMIT_PATIENT_DEFAULT_MESSAGE'));
+      return;
+    }
+    checking.current = true;
+    try {
+      await judge(selectedBed);
     } catch (error) {
       notifyFailure(error);
     } finally {
@@ -64,14 +72,11 @@ export const useAdmitClick = (
     }
   }, [
     adtPending,
-    dispatch,
-    inpatientConfig,
+    judge,
     notifyError,
     notifyFailure,
-    queryClient,
     selectedBed,
     state.step,
     t,
-    visitSummary,
   ]);
 };

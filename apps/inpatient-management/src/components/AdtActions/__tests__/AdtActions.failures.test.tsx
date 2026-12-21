@@ -65,7 +65,7 @@ describe('AdtActions: a failed assignment', () => {
     await userEvent.click(await dialogAdmit());
   };
 
-  it('BM-ADMIT-61, BM-ADMIT-30, BM-ADMIT-39: the banner appears, Admit is locked with its own reason although another bed is selected, and Dismiss unlocks it', async () => {
+  it('DEF-ADMIT-01, BM-ADMIT-39, BM-ADMIT-61, BM-ADMIT-30: the banner appears, Admit is locked with its own reason although another bed is selected, and Dismiss unlocks it', async () => {
     renderRow();
 
     await failAssignment();

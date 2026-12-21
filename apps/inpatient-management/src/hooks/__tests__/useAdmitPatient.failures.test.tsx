@@ -51,15 +51,18 @@ beforeEach(() => {
 });
 
 describe('useAdmitPatient: failures never look like success', () => {
-  it("DEF-ADMIT-28, BM-ADMIT-28, BM-ADMIT-35: a bed read that fails ends the chain with one error and no success, and nothing later runs (a 401 is the shared client's login redirect)", async () => {
-    mockBed.mockRejectedValue(failedRequest(500));
-    const { run } = setup();
+  it.each([500, 401])(
+    "DEF-ADMIT-28, BM-ADMIT-28, BM-ADMIT-35: a bed read that fails with %i ends the chain with one error and no success, and nothing later runs (the login redirect of a 401 is the shared client's)",
+    async (status) => {
+      mockBed.mockRejectedValue(failedRequest(status));
+      const { run } = setup();
 
-    await expect(run(admit())).rejects.toBeDefined();
+      await expect(run(admit())).rejects.toBeDefined();
 
-    expect(mockCreate).not.toHaveBeenCalled();
-    expect(messages().map((m) => m.type)).toEqual(['error']);
-  });
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(messages().map((m) => m.type)).toEqual(['error']);
+    },
+  );
 
   it('DEF-ADMIT-17, BM-ADMIT-29, BM-ADMIT-58: a failing encounter POST raises the generic error with the server detail after the first colon, which stays until dismissed; no bed is assigned', async () => {
     mockCreate.mockRejectedValue(
@@ -174,7 +177,7 @@ describe('useAdmitPatient: failures never look like success', () => {
     expect(invalidatedKeys()).toContainEqual(['inpatient', 'bed', 9]);
   });
 
-  it('DEF-ADMIT-24, BM-ADMIT-49: without an active practitioner the chain stops before the encounter instead of sending providers: []', async () => {
+  it('BM-ADMIT-49: without an active practitioner the chain stops before the encounter instead of sending providers: []', async () => {
     mockPractitioner = null;
     const { run } = setup();
 

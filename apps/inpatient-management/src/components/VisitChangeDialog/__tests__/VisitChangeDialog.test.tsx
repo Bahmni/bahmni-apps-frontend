@@ -22,6 +22,9 @@ describe('VisitChangeDialog', () => {
     expect(dialog).toHaveTextContent(
       'Current visit type is OPD, Do you want to close it and start a new IPD visit?',
     );
+    expect(
+      Array.from(dialog.querySelectorAll('strong')).map((el) => el.textContent),
+    ).toEqual(['OPD', 'IPD']);
     expect(screen.getByRole('button', { name: 'Yes' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Continue with current Visit' }),

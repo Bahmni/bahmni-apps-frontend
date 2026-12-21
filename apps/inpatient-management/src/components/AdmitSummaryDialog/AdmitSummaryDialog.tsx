@@ -1,11 +1,11 @@
 import { InlineNotification, Modal } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
+import { adtTestId } from '@bahmni/widgets';
 import {
   ADMIT_READMISSION_KEYS,
   ADT_IDS,
   DIALOG_PORTAL_ID,
   DIALOG_PRIMARY_BUTTON_SELECTOR,
-  adtTestId,
 } from '../../constants/admit';
 import type { BedSnapshot } from '../../domain/admitFlow';
 import type { NoteState } from '../../hooks/useAdmitFlow';

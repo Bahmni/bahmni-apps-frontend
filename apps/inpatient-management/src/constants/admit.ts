@@ -5,7 +5,7 @@ export const ADT_MUTATION_KEY = ['inpatient', 'adt'] as const;
 export const NOTIFICATION_TIMEOUT_MS = 4000;
 
 /**
- * Stable DOM ids of the ADT dialogs and notes (Playwright, R-15); `data-testid` is `adtTestId(id)`. The ids of the
+ * Stable DOM ids of the ADT dialogs and notes (Playwright, R-15); `data-testid` is `adtTestId(id)` of `@bahmni/widgets`. The ids of the
  * buttons and the pending banner live with their widgets in `@bahmni/widgets`.
  */
 export const ADT_IDS = {
@@ -13,9 +13,6 @@ export const ADT_IDS = {
   visitChangeDialog: 'visit-change-dialog',
   notes: 'adt-notes',
 } as const;
-
-/** `data-testid` value of an ADT control: `<id>-test-id`. */
-export const adtTestId = (id: string): string => `${id}-test-id`;
 
 /** Name of the encounter type of an admission in the server's encounter configuration (case-sensitive). */
 export const ADMISSION_ENCOUNTER_TYPE = 'ADMISSION';
