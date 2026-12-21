@@ -1,24 +1,20 @@
 import type { PersonAttributeField } from '../../hooks/usePersonAttributeFields';
 import type { PersonAttributesData } from '../../models/patient';
-
-export interface ConfigAttribute {
-  field: string;
-  translationKey: string;
-  required?: boolean;
-}
+import type { RegistrationFormAttribute } from '../../providers/registrationConfig/models';
 
 export const getFieldsToShow = (
   attributeFields: PersonAttributeField[],
-  configAttributes: ConfigAttribute[],
+  configAttributes: RegistrationFormAttribute[],
 ): PersonAttributeField[] => {
   if (configAttributes.length === 0) {
     return [];
   }
 
   return configAttributes
+    .filter((configAttr) => configAttr.shown)
     .map((configAttr) => {
       const attrField = attributeFields.find(
-        (field) => field.name === configAttr.field,
+        (field) => field.name === configAttr.name,
       );
       if (!attrField) return undefined;
 
@@ -31,11 +27,11 @@ export const getFieldsToShow = (
 };
 
 export const createFieldTranslationMap = (
-  configAttributes: ConfigAttribute[],
+  configAttributes: RegistrationFormAttribute[],
 ): Record<string, string> => {
   const map: Record<string, string> = {};
   configAttributes.forEach((attr) => {
-    map[attr.field] = attr.translationKey;
+    if (attr.label) map[attr.name] = attr.label;
   });
   return map;
 };

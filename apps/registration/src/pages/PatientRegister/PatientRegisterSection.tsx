@@ -2,7 +2,7 @@ import { Accordion, AccordionItem, Tile } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import React from 'react';
 import {
-  RegistrationFormControl,
+  RegistrationFormBlock,
   RegistrationFormSection,
 } from '../../providers/registrationConfig/models';
 import { builtInFormSections } from './formSectionMap';
@@ -11,6 +11,7 @@ import styles from './styles/index.module.scss';
 
 interface PatientRegisterSectionProps {
   section: RegistrationFormSection;
+  blocks: RegistrationFormBlock[];
   refs: FormControlRefs;
   data: FormControlData;
   guards: FormControlGuards;
@@ -21,6 +22,7 @@ interface PatientRegisterSectionProps {
 
 const PatientRegisterSection: React.FC<PatientRegisterSectionProps> = ({
   section,
+  blocks,
   refs,
   data,
   guards,
@@ -36,20 +38,18 @@ const PatientRegisterSection: React.FC<PatientRegisterSectionProps> = ({
     return sectionConfig.render(refs, data, guards);
   };
 
-  const renderControl = (control: RegistrationFormControl): React.ReactNode => {
-    const component = renderComponent(control.type);
+  const renderBlock = (block: RegistrationFormBlock): React.ReactNode => {
+    const component = renderComponent(block.type);
     if (!component) return null;
 
     return (
-      <div key={control.type}>
-        {control.titleTranslationKey && (
+      <div key={block.type}>
+        {block.label && (
           <div
             className={styles.controlTitle}
-            data-testid={`control-title-${control.type}`}
+            data-testid={`control-title-${block.type}`}
           >
-            <span className={styles.formSectionTitle}>
-              {t(control.titleTranslationKey)}
-            </span>
+            <span className={styles.formSectionTitle}>{t(block.label)}</span>
           </div>
         )}
         {component}
@@ -57,8 +57,8 @@ const PatientRegisterSection: React.FC<PatientRegisterSectionProps> = ({
     );
   };
 
-  const renderedControls = section.controls
-    .map((control) => renderControl(control))
+  const renderedControls = blocks
+    .map((block) => renderBlock(block))
     .filter(Boolean);
 
   if (renderedControls.length === 0) {
@@ -69,11 +69,9 @@ const PatientRegisterSection: React.FC<PatientRegisterSectionProps> = ({
   if (!isCollapsible) {
     return (
       <div className={styles.formContainer}>
-        {section.translationKey && (
+        {section.label && (
           <Tile className={styles.headerTile} data-testid="section-header-tile">
-            <span className={styles.sectionTitle}>
-              {t(section.translationKey)}
-            </span>
+            <span className={styles.sectionTitle}>{t(section.label)}</span>
           </Tile>
         )}
         <div className={styles.sectionContent} data-testid="section-content">
@@ -89,7 +87,7 @@ const PatientRegisterSection: React.FC<PatientRegisterSectionProps> = ({
       <div className={styles.accordionWrapper}>
         <Accordion align="start">
           <AccordionItem
-            title={section.translationKey ? t(section.translationKey) : ''}
+            title={section.label ? t(section.label) : ''}
             open={isExpanded}
             onHeadingClick={onToggle}
             data-testid="collapsible-accordion-item"

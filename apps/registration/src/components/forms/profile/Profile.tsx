@@ -12,7 +12,7 @@ import {
   MAX_NAME_LENGTH,
   PatientIdentifier,
 } from '@bahmni/services';
-import { useState, useImperativeHandle, useEffect } from 'react';
+import { useState, useImperativeHandle, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router';
 import type { BasicInfoData } from '../../../models/patient';
 import type {
@@ -23,6 +23,7 @@ import type {
 } from '../../../models/validation';
 import styles from '../../../pages/PatientRegister/styles/index.module.scss';
 import { useRegistrationConfig } from '../../../providers/registrationConfig';
+import { getProfileSettings } from '../../../providers/registrationConfig/blocks';
 import {
   useGenderData,
   useIdentifierData,
@@ -69,17 +70,28 @@ export const Profile = ({
 
   // Get registration config for patient information settings
   const { registrationConfig } = useRegistrationConfig();
-  const patientInfoConfig = registrationConfig?.patientInformation;
+  const profileSettings = useMemo(
+    () => getProfileSettings(registrationConfig),
+    [registrationConfig],
+  );
   const { patientUuid: patientUuidFromUrl } = useParams<{
     patientUuid: string;
   }>();
 
-  // Extract field visibility and validation flags
-  const showMiddleName = patientInfoConfig?.showMiddleName ?? false;
-  const showLastName = patientInfoConfig?.showLastName ?? false;
-  const isMiddleNameMandatory =
-    patientInfoConfig?.isMiddleNameMandatory ?? false;
-  const isLastNameMandatory = patientInfoConfig?.isLastNameMandatory ?? false;
+  const {
+    firstName: firstNameSettings,
+    middleName: middleNameSettings,
+    lastName: lastNameSettings,
+    gender: genderSettings,
+    dateOfBirth: dateOfBirthSettings,
+    dateOfBirthEstimated: dateOfBirthEstimatedSettings,
+    birthTime: birthTimeSettings,
+    patientIdEnteredManually: enterManuallySettings,
+  } = profileSettings;
+  const showMiddleName = middleNameSettings.shown;
+  const showLastName = lastNameSettings.shown;
+  const isMiddleNameMandatory = middleNameSettings.required;
+  const isLastNameMandatory = lastNameSettings.required;
 
   const getRequiredLabel = (labelKey: string, isRequired: boolean) => {
     return (
@@ -307,10 +319,7 @@ export const Profile = ({
       birthTime: '',
     };
 
-    // Validate firstName - check if required from patientInformation config
-    const isFirstNameMandatory =
-      patientInfoConfig?.isFirstNameMandatory ?? true;
-    if (isFirstNameMandatory && !formData.firstName.trim()) {
+    if (firstNameSettings.required && !formData.firstName.trim()) {
       newValidationErrors.firstName = t(
         'CREATE_PATIENT_VALIDATION_FIRST_NAME_REQUIRED',
       );
@@ -350,23 +359,20 @@ export const Profile = ({
       isValid = false;
     }
 
-    const isGenderMandatory = patientInfoConfig?.isGenderMandatory ?? true;
-    if (isGenderMandatory && !formData.gender) {
+    if (genderSettings.required && !formData.gender) {
       newValidationErrors.gender = t(
         'CREATE_PATIENT_VALIDATION_GENDER_REQUIRED',
       );
       isValid = false;
     }
 
-    const isDateOfBirthMandatory =
-      patientInfoConfig?.isDateOfBirthMandatory ?? true;
-    if (isDateOfBirthMandatory && !formData.dateOfBirth) {
+    if (dateOfBirthSettings.required && !formData.dateOfBirth) {
       newValidationErrors.dateOfBirth = t(
         'CREATE_PATIENT_VALIDATION_DATE_OF_BIRTH_REQUIRED',
       );
       isValid = false;
     }
-    if (patientInfoConfig?.showBirthTime) {
+    if (birthTimeSettings.shown) {
       const birthTimeElement = document.getElementById(
         'birth-time',
       ) as HTMLInputElement;
@@ -498,7 +504,7 @@ export const Profile = ({
                 />
               </div>
             )}
-            {(patientInfoConfig?.showEnterManually ?? false) && (
+            {enterManuallySettings.shown && (
               <div className={styles.col} data-testid="entry-type-field">
                 <CheckboxGroup
                   legendText={t('CREATE_PATIENT_ENTRY_TYPE')}
@@ -529,7 +535,7 @@ export const Profile = ({
               data-testid="first-name-input"
               labelText={getRequiredLabel(
                 'CREATE_PATIENT_FIRST_NAME',
-                patientInfoConfig?.isFirstNameMandatory ?? true,
+                firstNameSettings.required,
               )}
               placeholder={t('CREATE_PATIENT_FIRST_NAME')}
               value={formData.firstName}
@@ -588,7 +594,7 @@ export const Profile = ({
                 data-testid="gender-dropdown"
                 titleText={getRequiredLabel(
                   'CREATE_PATIENT_GENDER',
-                  patientInfoConfig?.isGenderMandatory ?? true,
+                  genderSettings.required,
                 )}
                 label={t('CREATE_PATIENT_SELECT')}
                 items={genders}
@@ -687,7 +693,7 @@ export const Profile = ({
                   data-testid="date-of-birth-input"
                   labelText={getRequiredLabel(
                     'CREATE_PATIENT_DATE_OF_BIRTH',
-                    patientInfoConfig?.isDateOfBirthMandatory ?? true,
+                    dateOfBirthSettings.required,
                   )}
                   invalid={
                     !!dateErrors.dateOfBirth || !!validationErrors.dateOfBirth
@@ -699,22 +705,24 @@ export const Profile = ({
               </DatePicker>
             </div>
 
-            <CheckboxGroup
-              legendText={t('CREATE_PATIENT_ACCURACY')}
-              data-testid="accuracy-checkbox-group"
-            >
-              <div className={styles.checkboxField}>
-                <Checkbox
-                  labelText={t('CREATE_PATIENT_ESTIMATED')}
-                  id="accuracy"
-                  data-testid="accuracy-checkbox"
-                  checked={dobEstimated}
-                  onChange={() => setDobEstimated(!dobEstimated)}
-                />
-              </div>
-            </CheckboxGroup>
+            {dateOfBirthEstimatedSettings.shown && (
+              <CheckboxGroup
+                legendText={t('CREATE_PATIENT_ACCURACY')}
+                data-testid="accuracy-checkbox-group"
+              >
+                <div className={styles.checkboxField}>
+                  <Checkbox
+                    labelText={t('CREATE_PATIENT_ESTIMATED')}
+                    id="accuracy"
+                    data-testid="accuracy-checkbox"
+                    checked={dobEstimated}
+                    onChange={() => setDobEstimated(!dobEstimated)}
+                  />
+                </div>
+              </CheckboxGroup>
+            )}
 
-            {(patientInfoConfig?.showBirthTime ?? false) && (
+            {birthTimeSettings.shown && (
               <div data-testid="birth-time-field">
                 <TextInput
                   id="birth-time"

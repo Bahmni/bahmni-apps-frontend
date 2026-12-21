@@ -24,16 +24,11 @@
       "type": "object",
       "additionalProperties": false,
       "description": "Params for action-button extensions (link | startVisit)",
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "link",
-            "startVisit"
-          ],
+          "enum": ["link", "startVisit"],
           "description": "Registration action extension type"
         },
         "order": {
@@ -50,13 +45,7 @@
         },
         "buttonKind": {
           "type": "string",
-          "enum": [
-            "primary",
-            "secondary",
-            "tertiary",
-            "ghost",
-            "danger"
-          ],
+          "enum": ["primary", "secondary", "tertiary", "ghost", "danger"],
           "description": "Button kind/variant (defaults to 'primary' if not specified)"
         }
       }
@@ -87,47 +76,6 @@
       "description": "Patient name related fields configuration",
       "additionalProperties": true,
       "properties": {
-        "defaultIdentifierPrefix": {
-          "type": "string",
-          "description": "Default prefix for patient identifiers"
-        },
-        "showEnterManually": {
-          "type": "boolean"
-        },
-        "showMiddleName": {
-          "type": "boolean"
-        },
-        "showLastName": {
-          "type": "boolean"
-        },
-        "isFirstNameMandatory": {
-          "type": "boolean"
-        },
-        "isMiddleNameMandatory": {
-          "type": "boolean"
-        },
-        "isGenderMandatory": {
-          "type": "boolean"
-        },
-        "isDateOfBirthMandatory": {
-          "type": "boolean"
-        },
-        "isLastNameMandatory": {
-          "type": "boolean"
-        },
-        "patientNameDisplayOrder": {
-          "type": "array",
-          "description": "Order in which patient name fields should be displayed",
-          "items": {
-            "type": "string"
-          }
-        },
-        "showBirthTime": {
-          "type": "boolean"
-        },
-        "showDOBEstimated": {
-          "type": "boolean"
-        },
         "addressHierarchy": {
           "type": "object",
           "description": "Address hierarchy levels to be displayed",
@@ -160,7 +108,7 @@
         },
         "patientPhoto": {
           "type": "object",
-          "description": "Patient photo capture constraints. Two mutually exclusive modes: (A) fixed dimensions with quality compression \u2014 provide widthPx + heightPx; (B) variable dimensions at full quality \u2014 provide all four of minWidthPx, maxWidthPx, minHeightPx, maxHeightPx. maxFileSizeKb is optional in both modes (defaults to 500). Partial Mode B configs are rejected at validation time.",
+          "description": "Patient photo capture constraints. Two mutually exclusive modes: (A) fixed dimensions with quality compression — provide widthPx + heightPx; (B) variable dimensions at full quality — provide all four of minWidthPx, maxWidthPx, minHeightPx, maxHeightPx. maxFileSizeKb is optional in both modes (defaults to 500). Partial Mode B configs are rejected at validation time.",
           "additionalProperties": false,
           "properties": {
             "widthPx": {
@@ -193,89 +141,10 @@
             }
           },
           "dependencies": {
-            "minWidthPx": [
-              "maxWidthPx",
-              "minHeightPx",
-              "maxHeightPx"
-            ],
-            "maxWidthPx": [
-              "minWidthPx",
-              "minHeightPx",
-              "maxHeightPx"
-            ],
-            "minHeightPx": [
-              "minWidthPx",
-              "maxWidthPx",
-              "maxHeightPx"
-            ],
-            "maxHeightPx": [
-              "minWidthPx",
-              "maxWidthPx",
-              "minHeightPx"
-            ]
-          }
-        },
-        "additionalPatientInformation": {
-          "type": "object",
-          "description": "Additional patient information configuration",
-          "additionalProperties": true,
-          "properties": {
-            "translationKey": {
-              "type": "string",
-              "description": "Translation key for the section title"
-            },
-            "attributes": {
-              "type": "array",
-              "description": "Array of attribute fields with translation keys",
-              "items": {
-                "type": "object",
-                "required": [
-                  "field",
-                  "translationKey"
-                ],
-                "properties": {
-                  "field": {
-                    "type": "string",
-                    "description": "Field name"
-                  },
-                  "translationKey": {
-                    "type": "string",
-                    "description": "Translation key for the field label"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "contactInformation": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": {
-            "translationKey": {
-              "type": "string",
-              "description": "Translation key for the section title"
-            },
-            "attributes": {
-              "type": "array",
-              "description": "Array of attribute fields with translation keys",
-              "items": {
-                "type": "object",
-                "required": [
-                  "field",
-                  "translationKey"
-                ],
-                "properties": {
-                  "field": {
-                    "type": "string",
-                    "description": "Field name"
-                  },
-                  "translationKey": {
-                    "type": "string",
-                    "description": "Translation key for the field label"
-                  }
-                }
-              }
-            }
+            "minWidthPx": ["maxWidthPx", "minHeightPx", "maxHeightPx"],
+            "maxWidthPx": ["minWidthPx", "minHeightPx", "maxHeightPx"],
+            "minHeightPx": ["minWidthPx", "maxWidthPx", "maxHeightPx"],
+            "maxHeightPx": ["minWidthPx", "maxWidthPx", "minHeightPx"]
           }
         }
       }
@@ -302,57 +171,128 @@
     },
     "registrationForm": {
       "type": "object",
-      "description": "Configuration for registration form sections and controls",
+      "description": "Configuration for registration form sections and blocks",
       "additionalProperties": false,
       "properties": {
         "sections": {
           "type": "array",
-          "description": "Array of form sections to display",
+          "description": "Sections of the form, in display order. Blocks refer to a section by its id.",
           "uniqueItems": true,
           "items": {
             "type": "object",
-            "required": [
-              "name",
-              "controls"
-            ],
+            "required": ["id", "label"],
             "additionalProperties": false,
             "properties": {
-              "name": {
+              "id": {
                 "type": "string",
-                "description": "Display name of the section"
+                "description": "Identifier of the section. Blocks refer to it through their section property."
               },
-              "translationKey": {
+              "label": {
                 "type": "string",
                 "description": "Translation key for the section title"
               },
               "collapsible": {
                 "type": "boolean",
-                "description": "Whether the section can be collapsed by the user. Defaults to true (collapsible). Set to false to always show the section expanded without a toggle button."
+                "description": "Whether the section can be collapsed by the user. Defaults to true (collapsible)."
+              }
+            }
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Flat list of form blocks, in display order. Each block belongs to a section (by section id) and carries the settings of its fields as attributes.",
+          "items": {
+            "type": "object",
+            "required": ["type", "section"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "address",
+                  "contactInfo",
+                  "additionalInfo",
+                  "additionalIdentifiers",
+                  "relationships"
+                ],
+                "description": "Type of block, which decides the component that is rendered"
               },
-              "controls": {
+              "section": {
+                "type": "string",
+                "description": "Id of the section this block belongs to"
+              },
+              "label": {
+                "type": "string",
+                "description": "Translation key for the block title"
+              },
+              "attributes": {
                 "type": "array",
-                "description": "Array of form controls in this section",
+                "description": "Settings of the fields of this block",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "type"
-                  ],
+                  "required": ["name", "shown"],
                   "additionalProperties": false,
                   "properties": {
-                    "type": {
+                    "name": {
                       "type": "string",
-                      "enum": [
-                        "address",
-                        "contactInfo",
-                        "additionalInfo",
-                        "additionalIdentifiers",
-                        "relationships"
-                      ],
-                      "description": "Type of form control to render"
+                      "description": "Name of the field"
                     },
-                    "titleTranslationKey": {
+                    "label": {
                       "type": "string",
-                      "description": "Optional translation key for the control's sub-heading. If absent, no heading is rendered."
+                      "description": "Translation key for the field label"
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "Whether the field is mandatory"
+                    },
+                    "shown": {
+                      "type": "boolean",
+                      "description": "Whether the field is shown. Always required. First name, gender and date of birth are always visible, so only true is accepted for them."
+                    }
+                  }
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "profile"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "attributes": {
+                  "items": {
+                    "properties": {
+                      "name": {
+                        "enum": [
+                          "firstName",
+                          "middleName",
+                          "lastName",
+                          "gender",
+                          "dateOfBirth",
+                          "dateOfBirthEstimated",
+                          "birthTime",
+                          "patientIdEnteredManually"
+                        ]
+                      }
+                    },
+                    "if": {
+                      "properties": {
+                        "name": {
+                          "enum": ["firstName", "gender", "dateOfBirth"]
+                        }
+                      },
+                      "required": ["name"]
+                    },
+                    "then": {
+                      "properties": {
+                        "shown": {
+                          "const": true
+                        }
+                      }
                     }
                   }
                 }
@@ -360,17 +300,15 @@
             }
           }
         }
-      }
+      },
+      "required": ["sections", "blocks"]
     },
     "extensions": {
       "type": "array",
       "description": "List of app-specific extension configurations (search widgets and action buttons). Distinguished by extensionPointId; action extensions carry extensionParams.type (link | startVisit).",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "extensionPointId"
-        ],
+        "required": ["id", "extensionPointId"],
         "additionalProperties": true,
         "properties": {
           "id": {
@@ -393,8 +331,12 @@
           },
           "extensionParams": {
             "oneOf": [
-              { "$ref": "#/definitions/searchExtensionParams" },
-              { "$ref": "#/definitions/actionExtensionParams" }
+              {
+                "$ref": "#/definitions/searchExtensionParams"
+              },
+              {
+                "$ref": "#/definitions/actionExtensionParams"
+              }
             ]
           }
         },
@@ -406,20 +348,14 @@
                   "const": "startVisit"
                 }
               },
-              "required": [
-                "type"
-              ]
+              "required": ["type"]
             }
           },
-          "required": [
-            "extensionParams"
-          ]
+          "required": ["extensionParams"]
         },
         "then": {},
         "else": {
-          "required": [
-            "translationKey"
-          ]
+          "required": ["translationKey"]
         }
       }
     },
@@ -440,7 +376,9 @@
         "requiredPrivileges": {
           "type": "array",
           "description": "If non-empty, duplicate detection runs only for users with one of these privileges",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -452,12 +390,20 @@
         "required": ["translationKey", "templateId"],
         "additionalProperties": false,
         "properties": {
-          "translationKey": { "type": "string" },
-          "templateId": { "type": "string" },
-          "category": { "type": "string" },
+          "translationKey": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
           "privileges": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

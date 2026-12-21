@@ -363,39 +363,32 @@ describe('PatientRegister', () => {
       registrationConfig: {
         registrationForm: {
           sections: [
+            { id: 'Address Details', label: '' },
+            { id: 'Contact Information', label: '' },
             {
-              name: 'Address Details',
-              controls: [
-                {
-                  type: 'address',
-                  titleTranslationKey: 'REGISTRATION_SECTION_ADDRESS_DETAILS',
-                },
-              ],
+              id: 'Additional Information',
+              label: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
+            },
+            { id: 'Identifiers', label: 'REGISTRATION_SECTION_IDENTIFIERS' },
+            {
+              id: 'Relationships',
+              label: 'REGISTRATION_SECTION_RELATIONSHIPS',
+            },
+          ],
+          blocks: [
+            {
+              type: 'address',
+              section: 'Address Details',
+              label: 'REGISTRATION_SECTION_ADDRESS_DETAILS',
             },
             {
-              name: 'Contact Information',
-              controls: [
-                {
-                  type: 'contactInfo',
-                  titleTranslationKey: 'REGISTRATION_SECTION_CONTACT_DETAILS',
-                },
-              ],
+              type: 'contactInfo',
+              section: 'Contact Information',
+              label: 'REGISTRATION_SECTION_CONTACT_DETAILS',
             },
-            {
-              name: 'Additional Information',
-              translationKey: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
-              controls: [{ type: 'additionalInfo' }],
-            },
-            {
-              name: 'Identifiers',
-              translationKey: 'REGISTRATION_SECTION_IDENTIFIERS',
-              controls: [{ type: 'additionalIdentifiers' }],
-            },
-            {
-              name: 'Relationships',
-              translationKey: 'REGISTRATION_SECTION_RELATIONSHIPS',
-              controls: [{ type: 'relationships' }],
-            },
+            { type: 'additionalInfo', section: 'Additional Information' },
+            { type: 'additionalIdentifiers', section: 'Identifiers' },
+            { type: 'relationships', section: 'Relationships' },
           ],
         },
       },
@@ -949,7 +942,7 @@ describe('PatientRegister', () => {
       );
       useRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          registrationForm: { sections: [] },
+          registrationForm: { sections: [], blocks: [] },
           duplicateDetection: { match: true, featureURL: FEATURE_URL },
         },
       });
@@ -1282,19 +1275,17 @@ describe('PatientRegister', () => {
         registrationConfig: {
           registrationForm: {
             sections: [
+              { id: 'Address Details', label: '' },
+              { id: 'Contact Information', label: '' },
               {
-                name: 'Address Details',
-                controls: [{ type: 'address' }],
+                id: 'Additional Information',
+                label: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
               },
-              {
-                name: 'Contact Information',
-                controls: [{ type: 'contactInfo' }],
-              },
-              {
-                name: 'Additional Information',
-                translationKey: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
-                controls: [{ type: 'additionalInfo' }],
-              },
+            ],
+            blocks: [
+              { type: 'address', section: 'Address Details' },
+              { type: 'contactInfo', section: 'Contact Information' },
+              { type: 'additionalInfo', section: 'Additional Information' },
             ],
           },
         },
@@ -1338,18 +1329,16 @@ describe('PatientRegister', () => {
           registrationForm: {
             sections: [
               {
-                name: 'Additional Information',
-                translationKey: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
-                controls: [{ type: 'additionalInfo' }],
+                id: 'Additional Information',
+                label: 'REGISTRATION_SECTION_ADDITIONAL_INFO',
               },
-              {
-                name: 'Address Details',
-                controls: [{ type: 'address' }],
-              },
-              {
-                name: 'Contact Information',
-                controls: [{ type: 'contactInfo' }],
-              },
+              { id: 'Address Details', label: '' },
+              { id: 'Contact Information', label: '' },
+            ],
+            blocks: [
+              { type: 'additionalInfo', section: 'Additional Information' },
+              { type: 'address', section: 'Address Details' },
+              { type: 'contactInfo', section: 'Contact Information' },
             ],
           },
         },
@@ -1381,12 +1370,9 @@ describe('PatientRegister', () => {
         registrationConfig: {
           registrationForm: {
             sections: [
-              {
-                name: 'Identifiers',
-                translationKey: 'REGISTRATION_SECTION_IDENTIFIERS',
-                controls: [{ type: 'additionalIdentifiers' }],
-              },
+              { id: 'Identifiers', label: 'REGISTRATION_SECTION_IDENTIFIERS' },
             ],
+            blocks: [{ type: 'additionalIdentifiers', section: 'Identifiers' }],
           },
         },
       });
@@ -1414,11 +1400,11 @@ describe('PatientRegister', () => {
           registrationForm: {
             sections: [
               {
-                name: 'Relationships',
-                translationKey: 'REGISTRATION_SECTION_RELATIONSHIPS',
-                controls: [{ type: 'relationships' }],
+                id: 'Relationships',
+                label: 'REGISTRATION_SECTION_RELATIONSHIPS',
               },
             ],
+            blocks: [{ type: 'relationships', section: 'Relationships' }],
           },
         },
       });
@@ -1438,12 +1424,8 @@ describe('PatientRegister', () => {
       useRegistrationConfig.mockReturnValue({
         registrationConfig: {
           registrationForm: {
-            sections: [
-              {
-                name: 'Address Details',
-                controls: [{ type: 'address' }],
-              },
-            ],
+            sections: [{ id: 'Address Details', label: '' }],
+            blocks: [{ type: 'address', section: 'Address Details' }],
           },
         },
       });
@@ -1615,24 +1597,22 @@ describe('PatientRegister', () => {
         registrationConfig: {
           registrationForm: {
             sections: [
+              { id: 'Address Details', label: 'ADDRESS_HEADER' },
               {
-                name: 'Address Details',
-                translationKey: 'ADDRESS_HEADER',
-                controls: [{ type: 'address' }],
-                // collapsible not set, should default to true
+                id: 'Contact Information',
+                label: 'CONTACT_HEADER',
+                collapsible: true,
               },
               {
-                name: 'Contact Information',
-                translationKey: 'CONTACT_HEADER',
-                controls: [{ type: 'contactInfo' }],
-                collapsible: true, // explicitly collapsible
+                id: 'Non-Collapsible Section',
+                label: 'NON_COLLAPSIBLE_HEADER',
+                collapsible: false,
               },
-              {
-                name: 'Non-Collapsible Section',
-                translationKey: 'NON_COLLAPSIBLE_HEADER',
-                controls: [{ type: 'additionalInfo' }],
-                collapsible: false, // explicitly non-collapsible
-              },
+            ],
+            blocks: [
+              { type: 'address', section: 'Address Details' },
+              { type: 'contactInfo', section: 'Contact Information' },
+              { type: 'additionalInfo', section: 'Non-Collapsible Section' },
             ],
           },
         },
@@ -1685,9 +1665,8 @@ describe('PatientRegister', () => {
       useRegistrationConfig.mockReturnValue({
         registrationConfig: {
           registrationForm: {
-            sections: [
-              { name: 'Address Details', controls: [{ type: 'address' }] },
-            ],
+            sections: [{ id: 'Address Details', label: '' }],
+            blocks: [{ type: 'address', section: 'Address Details' }],
           },
           ...(printOptions !== undefined && { printOptions }),
         },

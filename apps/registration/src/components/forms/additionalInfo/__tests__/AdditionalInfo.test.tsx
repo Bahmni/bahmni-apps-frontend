@@ -55,16 +55,18 @@ jest.mock('../../../../hooks/usePersonAttributeFields', () => ({
 // Mock registration config hook
 const mockUseRegistrationConfig = jest.fn(() => ({
   registrationConfig: {
-    patientInformation: {
-      additionalPatientInformation: {
-        translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-        attributes: [
-          {
-            field: 'email',
-            translationKey: 'CREATE_PATIENT_EMAIL',
-          },
-        ],
-      },
+    registrationForm: {
+      sections: [],
+      blocks: [
+        {
+          type: 'additionalInfo',
+          section: 'additional',
+          label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+          attributes: [
+            { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+          ],
+        },
+      ],
     },
     fieldValidation: {
       email: {
@@ -92,16 +94,18 @@ describe('AdditionalInfo', () => {
     // Reset to default config
     mockUseRegistrationConfig.mockReturnValue({
       registrationConfig: {
-        patientInformation: {
-          additionalPatientInformation: {
-            translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-            attributes: [
-              {
-                field: 'email',
-                translationKey: 'CREATE_PATIENT_EMAIL',
-              },
-            ],
-          },
+        registrationForm: {
+          sections: [],
+          blocks: [
+            {
+              type: 'additionalInfo',
+              section: 'additional',
+              label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+              attributes: [
+                { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+              ],
+            },
+          ],
         },
         fieldValidation: {
           email: {
@@ -160,14 +164,23 @@ describe('AdditionalInfo', () => {
     it('renders multiple fields when configured', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                { field: 'email', translationKey: 'CREATE_PATIENT_EMAIL' },
-                { field: 'cluster', translationKey: 'CREATE_PATIENT_CLUSTER' },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                  {
+                    name: 'cluster',
+                    label: 'CREATE_PATIENT_CLUSTER',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             email: {
@@ -189,11 +202,16 @@ describe('AdditionalInfo', () => {
     it('returns null when no attributes are configured', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [],
+              },
+            ],
           },
         },
       } as any);
@@ -202,10 +220,10 @@ describe('AdditionalInfo', () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it('returns null when additionalPatientInformation is not configured', () => {
+    it('returns null when there is no additionalInfo block', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {},
+          registrationForm: { sections: [], blocks: [] },
         },
       } as any);
 
@@ -216,14 +234,23 @@ describe('AdditionalInfo', () => {
     it('only renders fields that exist in both API and config', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                { field: 'email', translationKey: 'CREATE_PATIENT_EMAIL' },
-                { field: 'nonExistentField', translationKey: 'SOME_FIELD' },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                  {
+                    name: 'nonExistentField',
+                    label: 'SOME_FIELD',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -252,14 +279,23 @@ describe('AdditionalInfo', () => {
     it('updates multiple fields independently', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                { field: 'email', translationKey: 'CREATE_PATIENT_EMAIL' },
-                { field: 'cluster', translationKey: 'CREATE_PATIENT_CLUSTER' },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                  {
+                    name: 'cluster',
+                    label: 'CREATE_PATIENT_CLUSTER',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             email: {
@@ -347,13 +383,18 @@ describe('AdditionalInfo', () => {
     it('uses custom pattern from config', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                { field: 'email', translationKey: 'CREATE_PATIENT_EMAIL' },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             email: {
@@ -428,14 +469,23 @@ describe('AdditionalInfo', () => {
     it('returns all field values for multiple fields', () => {
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                { field: 'email', translationKey: 'CREATE_PATIENT_EMAIL' },
-                { field: 'cluster', translationKey: 'CREATE_PATIENT_CLUSTER' },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'email', label: 'CREATE_PATIENT_EMAIL', shown: true },
+                  {
+                    name: 'cluster',
+                    label: 'CREATE_PATIENT_CLUSTER',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
           fieldValidation: {
             email: {
@@ -518,16 +568,22 @@ describe('AdditionalInfo', () => {
 
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                {
-                  field: 'customField',
-                  translationKey: 'CUSTOM_FIELD_LABEL',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  {
+                    name: 'customField',
+                    label: 'CUSTOM_FIELD_LABEL',
+                    shown: true,
+                  },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -554,16 +610,18 @@ describe('AdditionalInfo', () => {
 
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                {
-                  field: 'isActive',
-                  translationKey: 'IS_ACTIVE',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'isActive', label: 'IS_ACTIVE', shown: true },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -594,16 +652,18 @@ describe('AdditionalInfo', () => {
 
       mockUseRegistrationConfig.mockReturnValue({
         registrationConfig: {
-          patientInformation: {
-            additionalPatientInformation: {
-              translationKey: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
-              attributes: [
-                {
-                  field: 'bloodGroup',
-                  translationKey: 'BLOOD_GROUP',
-                },
-              ],
-            },
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                label: 'CREATE_PATIENT_SECTION_ADDITIONAL_INFO',
+                attributes: [
+                  { name: 'bloodGroup', label: 'BLOOD_GROUP', shown: true },
+                ],
+              },
+            ],
           },
         },
       } as any);
@@ -611,6 +671,87 @@ describe('AdditionalInfo', () => {
       render(<AdditionalInfo />);
 
       expect(screen.getByLabelText('BLOOD_GROUP')).toBeInTheDocument();
+    });
+  });
+
+  describe('Required marker', () => {
+    const configWith = (emailRequired: boolean) => ({
+      registrationConfig: {
+        registrationForm: {
+          sections: [],
+          blocks: [
+            {
+              type: 'additionalInfo',
+              section: 'additional',
+              attributes: [
+                {
+                  name: 'email',
+                  label: 'CREATE_PATIENT_EMAIL',
+                  required: emailRequired,
+                  shown: true,
+                },
+                {
+                  name: 'cluster',
+                  label: 'CREATE_PATIENT_CLUSTER',
+                  shown: true,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    it('shows the asterisk on a required attribute only', () => {
+      mockUseRegistrationConfig.mockReturnValue(configWith(true));
+
+      render(<AdditionalInfo />);
+
+      expect(
+        screen.getByTestId('person-attribute-input-email'),
+      ).toHaveTextContent('*');
+      expect(
+        screen.getByTestId('person-attribute-input-cluster'),
+      ).not.toHaveTextContent('*');
+    });
+
+    it('shows no asterisk when required is false', () => {
+      mockUseRegistrationConfig.mockReturnValue(configWith(false));
+
+      render(<AdditionalInfo />);
+
+      expect(
+        screen.getByTestId('person-attribute-input-email'),
+      ).not.toHaveTextContent('*');
+    });
+
+    it('does not draw an attribute with shown: false', () => {
+      mockUseRegistrationConfig.mockReturnValue({
+        registrationConfig: {
+          registrationForm: {
+            sections: [],
+            blocks: [
+              {
+                type: 'additionalInfo',
+                section: 'additional',
+                attributes: [
+                  { name: 'email', required: true, shown: false },
+                  { name: 'cluster', shown: true },
+                ],
+              },
+            ],
+          },
+        },
+      });
+
+      render(<AdditionalInfo />);
+
+      expect(
+        screen.queryByTestId('person-attribute-input-email'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByTestId('person-attribute-input-cluster'),
+      ).toBeInTheDocument();
     });
   });
 });

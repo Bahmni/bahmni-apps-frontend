@@ -10,6 +10,7 @@ import {
 import { usePersonAttributeFields } from '../../../hooks/usePersonAttributeFields';
 import type { PersonAttributesData } from '../../../models/patient';
 import { useRegistrationConfig } from '../../../providers/registrationConfig';
+import { getBlockAttributes } from '../../../providers/registrationConfig/blocks';
 
 import {
   getFieldsToShow,
@@ -39,9 +40,10 @@ export const ContactInfo = ({ initialData, ref }: ContactInfoProps) => {
   const { attributeFields } = usePersonAttributeFields();
   const { registrationConfig } = useRegistrationConfig();
 
-  const contactInfoConfig =
-    registrationConfig?.patientInformation?.contactInformation;
-  const configAttributes = contactInfoConfig?.attributes ?? [];
+  const configAttributes = useMemo(
+    () => getBlockAttributes(registrationConfig, 'contactInfo'),
+    [registrationConfig],
+  );
   const fieldValidationConfig = registrationConfig?.fieldValidation;
 
   const fieldsToShow = useMemo(
