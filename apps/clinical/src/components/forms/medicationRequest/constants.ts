@@ -6,6 +6,7 @@ export const MEDICATIONS_CONFIG_URL =
 export {
   MEDICATIONS_INPUT_CONTROL_KEY,
   DURATION_UNIT_OPTIONS,
+  MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
 } from '../../../constants/medications';
 
 export const VACCINATIONS_INPUT_CONTROL_KEY = 'vaccination';
