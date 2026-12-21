@@ -6,15 +6,16 @@ import {
   queueTileAdmittedIconId,
   queueTileId,
   queueTileTestId,
-} from '../../constants/queue';
-import { getQueueRowTitle, type QueueRowView } from '../../domain/mapQueueRow';
+} from '../queueLookup/constants';
+import type { QueueTileRow } from '../queueLookup/models';
 import styles from './styles/QueueTile.module.scss';
+import { getQueueTileTitle } from './utils';
 
-interface QueueTileProps {
-  row: QueueRowView;
+export interface QueueTileProps<Row extends QueueTileRow = QueueTileRow> {
+  row: Row;
   /** Show `extraIdentifier` instead of `identifier` (config `preferExtraIdInSearchResults`). */
   showExtraId: boolean;
-  onOpen: (row: QueueRowView) => void;
+  onOpen: (row: Row) => void;
 }
 
 /** The patient photo, lazy per rendered tile; the user icon replaces it when the image fails to load. */
@@ -44,9 +45,13 @@ const TilePhoto = ({ uuid }: { uuid: string }) => {
  * icon when admitted. A real button named "<name>, <identifier>[, Admitted]"; a row without a uuid is
  * `aria-disabled` and never activates (FR-QUEUE-027).
  */
-export const QueueTile = ({ row, showExtraId, onOpen }: QueueTileProps) => {
+export const QueueTile = <Row extends QueueTileRow>({
+  row,
+  showExtraId,
+  onOpen,
+}: QueueTileProps<Row>) => {
   const { t } = useTranslation();
-  const title = getQueueRowTitle(row);
+  const title = getQueueTileTitle(row);
   const identifier = showExtraId ? row.extraIdentifier : row.identifier;
   const showIdentifier = row.name !== '';
   const admittedLabel = t('INPATIENT_QUEUE_ROW_ADMITTED_ICON_LABEL');

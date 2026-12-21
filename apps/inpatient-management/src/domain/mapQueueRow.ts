@@ -1,13 +1,9 @@
 import { DEFAULT_SEARCH_COLUMNS } from '../constants/queue';
+import type { QueueTileRow } from '../types/queue';
 
 /** A queue row as the page renders it (derived, never stored; data-model.md). */
-export interface QueueRowView {
-  uuid: string;
-  name: string;
-  identifier: string;
-  extraIdentifier: string;
+export interface QueueRowView extends QueueTileRow {
   activeVisitUuid: string | null;
-  hasBeenAdmitted: boolean;
   /** The searchColumns joined with " - ": the text the filter matches. */
   display: string;
 }
@@ -73,10 +69,6 @@ export const mapQueueRow = (
     display: searchColumns.map((column) => asText(columns[column])).join(' - '),
   };
 };
-
-/** The tile title: the name, or the identifier when the name is empty (FR-QUEUE-035). */
-export const getQueueRowTitle = (row: QueueRowView): string =>
-  row.name || row.identifier;
 
 /** Rows whose display contains the text, case-insensitively, in the given order; empty text keeps every row. */
 export const filterQueueRows = (

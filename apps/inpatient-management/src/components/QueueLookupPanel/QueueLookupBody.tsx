@@ -1,11 +1,11 @@
 import { SkeletonPlaceholder } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
+import { QueueTileList } from '@bahmni/widgets';
 import {
   QUEUE_LOADING_TEST_ID,
   QUEUE_SKELETON_KEYS,
 } from '../../constants/queue';
 import type { QueueRowView } from '../../domain/mapQueueRow';
-import { QueueTileList } from '../QueueTileList';
 import { QueueLoadError } from './QueueLoadError';
 import styles from './styles/QueueLookupPanel.module.scss';
 

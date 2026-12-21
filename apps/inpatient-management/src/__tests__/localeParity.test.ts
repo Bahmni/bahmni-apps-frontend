@@ -40,6 +40,14 @@ const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map((name) =>
   path.resolve(WIDGETS_DIR, name),
 );
 
+// The patient queue widgets (tabs and counts, tiles, "All" search) translate with the host app's namespace too (R-47).
+const QUEUE_WIDGET_DIRS = [
+  'queueAllSearch',
+  'queueTabs',
+  'queueTile',
+  'queueTileList',
+].map((name) => path.resolve(WIDGETS_DIR, name));
+
 /** A key is present when it exists itself or both i18next plural variants (`_one`, `_other`) exist. */
 const hasKey = (locale: string[], key: string): boolean =>
   locale.includes(key) ||
@@ -121,6 +129,26 @@ describe('locale files', () => {
       'INPATIENT_BED_VIEW_TO_LIST',
       'INPATIENT_BED_VIEW_TO_GRID',
     ].forEach((key) => {
+      expect(hasKey(Object.keys(en), key)).toBe(true);
+      expect(hasKey(Object.keys(es), key)).toBe(true);
+    });
+  });
+
+  it('R-47: every key the shared queue tabs, tile and "All" search widgets use exists in the en and es locale files', () => {
+    const keys = usedKeys(QUEUE_WIDGET_DIRS.flatMap(collectSourceFiles));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'INPATIENT_QUEUE_COUNT_ARIA',
+        'INPATIENT_QUEUE_COUNT_ERROR_ARIA',
+        'INPATIENT_QUEUE_COUNT_LOADING_ARIA',
+        'INPATIENT_QUEUE_ROW_ADMITTED_ICON_LABEL',
+        'INPATIENT_QUEUE_SEARCHING',
+        'INPATIENT_QUEUE_TABS_ARIA',
+        'NO_RESULTS_FOUND',
+        'SEARCH_KEY',
+      ]),
+    );
+    keys.forEach((key) => {
       expect(hasKey(Object.keys(en), key)).toBe(true);
       expect(hasKey(Object.keys(es), key)).toBe(true);
     });

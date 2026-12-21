@@ -192,3 +192,16 @@ export type {
   BedStatus,
   BedViewMode,
 } from './bedLayout';
+
+// Patient queue display controls (provisional placement, R-51 c; the host app wires the data and ships the keys)
+export { QueueAllSearch, type QueueAllSearchProps } from './queueAllSearch';
+export {
+  QueueTabLabel,
+  QueueTabs,
+  type QueueTabLabelProps,
+  type QueueTabsProps,
+  type QueueTabsTab,
+} from './queueTabs';
+export { QueueTile, type QueueTileProps } from './queueTile';
+export { QueueTileList, type QueueTileListProps } from './queueTileList';
+export type { QueueTabCount, QueueTileRow } from './queueLookup';
