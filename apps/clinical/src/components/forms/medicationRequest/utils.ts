@@ -1,4 +1,5 @@
 import {
+  camelToScreamingSnakeCase,
   createBundleEntry,
   resolveComboBoxItems,
   MedicationFrequency as Frequency,
@@ -375,3 +376,15 @@ export function createMedicationRequestEntries({
   }
   return medicationRequestEntries;
 }
+
+export const getMedicationActionLabelKey = (action: string): string =>
+  `MEDICATION_ACTION_${camelToScreamingSnakeCase(action)}`;
+
+export const getConfiguredActions = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  const actions = value
+    .filter((action): action is string => typeof action === 'string')
+    .map((action) => action.trim())
+    .filter((action) => action !== '');
+  return [...new Set(actions)];
+};

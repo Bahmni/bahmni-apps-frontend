@@ -176,7 +176,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for medications form w
       >
         <div>
           <div
-            class="_grid_i0b21_1 selectedItem cds--subgrid cds--subgrid--narrow"
+            class="_grid_i0b21_1 cds--subgrid cds--subgrid--narrow"
             data-testid="selected-item"
           >
             <div
@@ -470,7 +470,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for vaccinations form 
       >
         <div>
           <div
-            class="_grid_i0b21_1 selectedItem cds--subgrid cds--subgrid--narrow"
+            class="_grid_i0b21_1 cds--subgrid cds--subgrid--narrow"
             data-testid="selected-item"
           >
             <div

@@ -182,6 +182,34 @@ describe('TaskList', () => {
     );
   });
 
+  describe('onTasksLoaded', () => {
+    it.each([
+      ['there are tasks', mockTasksBundle, true],
+      ['there are no tasks', { resourceType: 'Bundle', entry: [] }, false],
+    ])(
+      'reports once the tasks are fetched when %s',
+      async (_l, bundle, expected) => {
+        mockGetTasks.mockResolvedValue(bundle as any);
+        const onTasksLoaded = jest.fn();
+
+        render(
+          <TaskList
+            config={mockTasksControlConfigNoFitlers}
+            orderReference="order-1"
+            showEmptyStateMessage={false}
+            onTasksLoaded={onTasksLoaded}
+          />,
+          { wrapper: createWrapper() },
+        );
+
+        await waitFor(() =>
+          expect(onTasksLoaded).toHaveBeenCalledWith(expected),
+        );
+        expect(onTasksLoaded).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
+
   describe('Loading and Error States', () => {
     it('should display loading state while fetching', () => {
       mockGetTasks.mockImplementation(
