@@ -29,7 +29,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Actions,
   OrderActionType,
-  useOrderActions,
+  type OrderAction,
 } from '../components/orderActions';
 import { OrderNoteTooltip } from '../components/orderNoteTooltip';
 import {
@@ -42,6 +42,8 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
+import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
@@ -97,7 +99,16 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   const pacsViewerUrl = config?.pacsViewerUrl as string;
   const groupLinkedOrders = config?.groupLinkedOrders as boolean;
   const showInlineReport = config?.showInlineReport as boolean;
-  const { permittedActions, hasActions } = useOrderActions(config);
+  const { userPrivileges } = useUserPrivilege();
+  const permittedActions = useMemo(
+    () =>
+      filterByRequiredPrivilege(
+        config?.actions as OrderAction[] | undefined,
+        userPrivileges,
+      ),
+    [config?.actions, userPrivileges],
+  );
+  const hasActions = permittedActions.length > 0;
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
     new Set([0]),
   );

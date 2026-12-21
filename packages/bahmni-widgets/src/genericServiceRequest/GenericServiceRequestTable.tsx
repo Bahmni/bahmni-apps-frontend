@@ -22,7 +22,6 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   Actions,
   OrderActionType,
-  useOrderActions,
   type OrderAction,
 } from '../components/orderActions';
 import { OrderNoteTooltip } from '../components/orderNoteTooltip';
@@ -31,6 +30,8 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
+import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -92,7 +93,16 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   const tasksControlConfig = config?.tasksControlConfig as
     | Record<string, unknown>
     | undefined;
-  const { permittedActions, hasActions } = useOrderActions(config);
+  const { userPrivileges } = useUserPrivilege();
+  const permittedActions = useMemo(
+    () =>
+      filterByRequiredPrivilege(
+        config?.actions as OrderAction[] | undefined,
+        userPrivileges,
+      ),
+    [config?.actions, userPrivileges],
+  );
+  const hasActions = permittedActions.length > 0;
 
   const emptyEncounterFilter = shouldEnableEncounterFilter(
     episodeOfCareUuids,

@@ -25,7 +25,6 @@ import React, { useCallback, useMemo, useEffect, useState } from 'react';
 import {
   Actions,
   OrderActionType,
-  useOrderActions,
   type OrderAction,
 } from '../components/orderActions';
 import { OrderNoteTooltip } from '../components/orderNoteTooltip';
@@ -38,6 +37,8 @@ import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
+import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
   updateInvestigationsWithReportInfo,
@@ -98,7 +99,16 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const categoryName = config?.orderType as string;
   const numberOfVisits = config?.numberOfVisits as number;
-  const { permittedActions, hasActions } = useOrderActions(config);
+  const { userPrivileges } = useUserPrivilege();
+  const permittedActions = useMemo(
+    () =>
+      filterByRequiredPrivilege(
+        config?.actions as OrderAction[] | undefined,
+        userPrivileges,
+      ),
+    [config?.actions, userPrivileges],
+  );
+  const hasActions = permittedActions.length > 0;
   const [attachmentsTest, setAttachmentsTest] =
     useState<FormattedLabInvestigations>();
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
