@@ -15,6 +15,8 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   initAppI18n: jest.fn().mockResolvedValue(undefined),
   getConfig: jest.fn().mockResolvedValue({ config: {} }),
+  // The queue page reads its extension.json through this client: settle it here so no real request leaves the test.
+  fetchAppExtensions: jest.fn().mockResolvedValue({}),
   getVisitLocationUUID: jest.fn(),
   getUserLoginLocation: jest.fn(),
   get: jest.fn(),

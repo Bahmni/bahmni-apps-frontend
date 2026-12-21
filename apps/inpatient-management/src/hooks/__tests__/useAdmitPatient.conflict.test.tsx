@@ -107,7 +107,7 @@ describe('useAdmitPatient: the visit-type conflict branches', () => {
     expect(lastNotification()).toMatchObject({ type: 'error' });
   });
 
-  it('BM-ADMIT-14 (guard): a convert answered while no open visit is known behaves as a plain admit instead of ending a visit that does not exist', async () => {
+  it('a convert answered while no open visit is known behaves as a plain admit instead of ending a visit that does not exist', async () => {
     const { run } = setup();
 
     await run(admit({ branch: 'convert', visitSummary: null }));
@@ -174,7 +174,7 @@ describe('useAdmitPatient: a bed that is taken', () => {
     );
   });
 
-  it('DEF-ADMIT-18, BM-ADMIT-46, BM-ADMIT-09: a bed the fresh ward layout marks OCCUPIED is refused although it lists no patient and the cached layout still says AVAILABLE, without an identifier', async () => {
+  it('DEF-ADMIT-18, BM-ADMIT-46: a bed the fresh ward layout marks OCCUPIED is refused although it lists no patient and the cached layout still says AVAILABLE, without an identifier', async () => {
     mockLayout.mockResolvedValue(layoutResponse('OCCUPIED'));
     const { client, run } = setup();
     // A cached layout that never goes stale: only an explicit fresh read of the layout can see the change.

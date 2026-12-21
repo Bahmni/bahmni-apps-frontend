@@ -1,4 +1,4 @@
-import { PendingAssignmentBanner } from '@bahmni/widgets';
+import { AdtActionButtons, PendingAssignmentBanner } from '@bahmni/widgets';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
@@ -80,6 +80,7 @@ describe('dialogs and banner: accessibility', () => {
   it.each([
     ['idle', {}],
     ['in flight', { isPending: true, noteText: 'Needs isolation' }],
+    ['notes loading', { noteState: 'loading' as const }],
     ['notes unavailable', { noteState: 'unavailable' as const }],
     ['with a re-admission note', { readmissionNote: 'discharged' as const }],
   ])(
@@ -100,6 +101,19 @@ describe('dialogs and banner: accessibility', () => {
         onYes={jest.fn()}
         onContinue={jest.fn()}
         onClose={jest.fn()}
+      />,
+    );
+
+    expect(await axeResults()).toHaveNoViolations();
+  });
+
+  it('BM-ADMIT-44: the ADT row is accessible while the visit check has failed, with its Retry', async () => {
+    render(
+      <AdtActionButtons
+        controls={{ enabled: false, reason: null, showVisitCheckError: true }}
+        isPending={false}
+        onAdmit={jest.fn()}
+        onRetryVisitCheck={jest.fn()}
       />,
     );
 

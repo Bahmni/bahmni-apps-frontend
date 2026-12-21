@@ -21,7 +21,7 @@ const patient = (identifier: string | null) => ({
 });
 
 describe('getOccupantIdentifier', () => {
-  it('DEF-ADMIT-19, BM-ADMIT-27, DEF-DATA-12 / BM-DATA-48: takes the identifier, else the display text before the first separator, and never mutates the patient', () => {
+  it('DEF-DATA-12 / BM-DATA-48: takes the identifier, else the display text before the first separator, and never mutates the patient', () => {
     const fromDisplay = Object.freeze({
       identifier: null,
       display: 'IQ201 - Jane',

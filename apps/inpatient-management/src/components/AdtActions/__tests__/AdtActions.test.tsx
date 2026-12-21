@@ -111,7 +111,7 @@ describe('AdtActions: what the row shows', () => {
 
     const refetch = jest.fn();
     arrange({ visit: { isSuccess: false, isError: true, refetch } });
-    renderRow();
+    const { rerenderRow } = renderRow();
 
     expect(admitButton()).toBeDisabled();
     expect(
@@ -119,5 +119,12 @@ describe('AdtActions: what the row shows', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetch).toHaveBeenCalledTimes(1);
+
+    // The mocked visit hook does not re-render by itself: the real query does once the refetch succeeds.
+    arrange({ visit: { isSuccess: true, isError: false } });
+    rerenderRow();
+
+    expect(admitButton()).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });

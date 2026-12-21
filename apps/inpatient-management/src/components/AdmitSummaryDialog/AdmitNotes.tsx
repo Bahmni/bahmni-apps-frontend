@@ -1,6 +1,7 @@
 import { SkeletonText, TextArea } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
-import { ADT_IDS, adtTestId } from '../../constants/admit';
+import { adtTestId } from '@bahmni/widgets';
+import { ADT_IDS } from '../../constants/admit';
 import type { NoteState } from '../../hooks/useAdmitFlow';
 import styles from './styles/AdmitSummaryDialog.module.scss';
 

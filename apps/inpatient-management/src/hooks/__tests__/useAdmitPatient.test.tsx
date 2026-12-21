@@ -183,7 +183,7 @@ describe('useAdmitPatient: a plain admit', () => {
     );
   });
 
-  it('BM-ADMIT-09: when the verification read cannot be made the assignment, which succeeded, is still announced as a success (plan OP-1)', async () => {
+  it('plan OP-1: when the verification read cannot be made the assignment, which succeeded, is still announced as a success (plan OP-1)', async () => {
     mockBed
       .mockResolvedValueOnce(freeBedResponse)
       .mockRejectedValueOnce(failedRequest(500));
@@ -207,17 +207,19 @@ describe('useAdmitPatient: a plain admit', () => {
     expect(mockAssign).toHaveBeenCalledTimes(1);
   });
 
-  it('BM-ADMIT-10: a typed note and the notes concept reach the encounter as one observation; no concept gives none', async () => {
+  it('DEF-ADMIT-13, BM-ADMIT-10: a typed note and the notes concept reach the encounter as one trimmed observation; spaces only, or no concept, give none', async () => {
     const { run } = setup();
     const noteConcept = { uuid: 'c1', name: 'Adt Notes', dataType: 'Text' };
 
     await run(admit({ noteText: ' Needs isolation ', noteConcept }));
     await run(admit({ noteText: 'ignored', noteConcept: null }));
+    await run(admit({ noteText: '   ', noteConcept }));
 
     expect(bodyOfCall(mockCreate, 0).observations).toEqual([
       { concept: noteConcept, value: 'Needs isolation', groupMembers: [] },
     ]);
     expect(bodyOfCall(mockCreate, 1).observations).toEqual([]);
+    expect(bodyOfCall(mockCreate, 2).observations).toEqual([]);
   });
 
   it.each([
@@ -234,6 +236,12 @@ describe('useAdmitPatient: a plain admit', () => {
       'BM-ADMIT-22: no default visit type',
       () => mockConfig.mockReturnValue({ inpatientConfig: {} }),
       admit(),
+      'Please configure a default visit type',
+    ],
+    [
+      'BM-ADMIT-22: no default visit type even though the open visit type would resolve',
+      () => mockConfig.mockReturnValue({ inpatientConfig: {} }),
+      admit({ visitSummary: visitSummaryFixture({ visitType: 'OPD' }) }),
       'Please configure a default visit type',
     ],
     [
