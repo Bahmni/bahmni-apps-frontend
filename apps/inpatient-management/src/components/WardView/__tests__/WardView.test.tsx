@@ -1,12 +1,18 @@
+import type { AdmissionLocationDetailResponse } from '@bahmni/services';
+import {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  getBedById,
+  getBedsByPatient,
+} from '@bahmni/services';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { emptyCell } from '../../../domain/__tests__/factories';
-import { getBedByPatient, getBedDetails } from '../../../services/bed';
 import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../../services/ward';
-import type { AdmissionLocationLayout } from '../../../services/ward';
+  toWardEntries,
+  toDetailResponse,
+} from '../../../domain/__tests__/apiFixtures';
+import { emptyCell } from '../../../domain/__tests__/factories';
+import type { AdmissionLocationLayout } from '../../../types/ward';
 import {
   BEDS,
   GENERAL,
@@ -16,23 +22,22 @@ import {
   renderWardView,
 } from './wardViewFixtures';
 
-jest.mock('../../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 const mockGetDetail = getAdmissionLocationDetail as jest.Mock;
-const mockGetBed = getBedDetails as jest.Mock;
-const mockGetPatientBed = getBedByPatient as jest.Mock;
+const mockGetBed = getBedById as jest.Mock;
+const mockGetPatientBed = getBedsByPatient as jest.Mock;
 
 beforeEach(() => {
-  mockGetWards.mockResolvedValue(WARDS);
-  mockGetDetail.mockResolvedValue(GENERAL);
+  mockGetWards.mockResolvedValue(toWardEntries(WARDS));
+  mockGetDetail.mockResolvedValue(toDetailResponse(GENERAL));
   mockGetBed.mockReset();
   mockGetPatientBed.mockReset();
 });
@@ -117,9 +122,11 @@ describe('WardView: choose a ward', () => {
 
   it('BM-WARD-06: a room named like the ward (beds mapped on the ward itself) is listed with its beds', async () => {
     mockGetDetail.mockResolvedValue(
-      layout('W-EMG', 'Emergency', [
-        { room: 'Emergency Ward', statuses: available(4) },
-      ]),
+      toDetailResponse(
+        layout('W-EMG', 'Emergency', [
+          { room: 'Emergency Ward', statuses: available(4) },
+        ]),
+      ),
     );
     renderWardView(`${BEDS}?ward=W-EMG`);
 
@@ -136,8 +143,8 @@ describe('WardView: choose a ward', () => {
       {};
     mockGetDetail.mockImplementation(
       (uuid: string) =>
-        new Promise<AdmissionLocationLayout>((resolve) => {
-          answers[uuid] = resolve;
+        new Promise<AdmissionLocationDetailResponse>((resolve) => {
+          answers[uuid] = (value) => resolve(toDetailResponse(value));
         }),
     );
     const { location } = renderWardView();
@@ -198,10 +205,12 @@ describe('WardView: choose a room', () => {
     const withBeds = layout('W-GEN', 'General Ward', [
       { room: 'Room-A', statuses: ['OCCUPIED', 'AVAILABLE', 'AVAILABLE'] },
     ]);
-    mockGetDetail.mockResolvedValue({
-      ...withBeds,
-      bedLayouts: [...withBeds.bedLayouts, emptyCell(2, 1, 'Room-Empty')],
-    });
+    mockGetDetail.mockResolvedValue(
+      toDetailResponse({
+        ...withBeds,
+        bedLayouts: [...withBeds.bedLayouts, emptyCell(2, 1, 'Room-Empty')],
+      }),
+    );
     renderWardView(`${BEDS}?ward=W-GEN`);
 
     const roomA = await screen.findByRole('button', { name: /^Room-A,/ });

@@ -1,11 +1,11 @@
-import { Button, SkeletonPlaceholder } from '@bahmni/design-system';
+import { SkeletonPlaceholder, ToggleButtonGroup } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import {
   WARD_SELECTOR_ID,
   WARD_SKELETON_KEYS,
   wardButtonTestId,
 } from '../../constants/ward';
-import type { AdmissionLocationSummary } from '../../services/ward';
+import type { AdmissionLocationSummary } from '../../types/ward';
 import styles from './styles/WardSelector.module.scss';
 
 interface WardSelectorProps {
@@ -23,35 +23,24 @@ export const WardSelector = ({
   const { t } = useTranslation();
 
   return (
-    <div
+    <ToggleButtonGroup
       id={WARD_SELECTOR_ID}
-      role="group"
-      aria-label={t('INPATIENT_WARD_SELECTOR_ARIA')}
-      className={styles.wards}
-      data-testid="ward-selector-test-id"
-    >
-      {wards.map((ward) => {
-        const isSelected = ward.uuid === selectedWardUuid;
-        return (
-          <Button
-            key={ward.uuid}
-            kind={isSelected ? 'primary' : 'tertiary'}
-            aria-pressed={isSelected}
-            className={styles.ward}
-            testId={wardButtonTestId(ward.uuid)}
-            onClick={() => onSelect(ward.uuid)}
-          >
-            {ward.name}
-          </Button>
-        );
-      })}
-    </div>
+      ariaLabel={t('INPATIENT_WARD_SELECTOR_ARIA')}
+      testId="ward-selector-test-id"
+      selectedId={selectedWardUuid}
+      onSelect={onSelect}
+      items={wards.map((ward) => ({
+        id: ward.uuid,
+        label: ward.name,
+        testId: wardButtonTestId(ward.uuid),
+      }))}
+    />
   );
 };
 
 /** Placeholder buttons while the ward list loads (hidden from assistive technology; the region is `aria-busy`). */
 export const WardSelectorSkeleton = () => (
-  <div className={styles.wards} aria-hidden="true">
+  <div className={styles.skeletons} aria-hidden="true">
     {WARD_SKELETON_KEYS.map((key) => (
       <SkeletonPlaceholder
         key={key}

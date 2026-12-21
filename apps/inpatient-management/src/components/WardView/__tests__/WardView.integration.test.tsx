@@ -1,18 +1,21 @@
+import {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  getBedById,
+  getBedsByPatient,
+  assignBed,
+} from '@bahmni/services';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildBedsPath } from '../../../constants/routes';
+import {
+  toDetailResponse,
+  toWardEntries,
+  toBedResponse,
+} from '../../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../../domain/navigation';
 import { useAssignBed } from '../../../hooks/useAssignBed';
-import type { BedDetails } from '../../../services/bed';
-import {
-  assignBedToPatient,
-  getBedByPatient,
-  getBedDetails,
-} from '../../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../../services/ward';
+import type { BedDetails } from '../../../types/bed';
 import {
   BEDS,
   GENERAL,
@@ -22,15 +25,15 @@ import {
   renderWardView,
 } from './wardViewFixtures';
 
-jest.mock('../../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  assignBed: jest.fn(),
 }));
-jest.mock('../../../services/bed', () => ({
-  assignBedToPatient: jest.fn(),
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-}));
+
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useNotification: () => ({ addNotification: jest.fn() }),
@@ -38,9 +41,9 @@ jest.mock('@bahmni/widgets', () => ({
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 const mockGetDetail = getAdmissionLocationDetail as jest.Mock;
-const mockGetBed = getBedDetails as jest.Mock;
-const mockAssign = assignBedToPatient as jest.Mock;
-const mockGetPatientBed = getBedByPatient as jest.Mock;
+const mockGetBed = getBedById as jest.Mock;
+const mockAssign = assignBed as jest.Mock;
+const mockGetPatientBed = getBedsByPatient as jest.Mock;
 
 const BED_ROUTE = toAppPath(buildBedsPath({ bedId: 9 }));
 const SELECT_WARD_PROMPT = 'Select a ward to see its rooms.';
@@ -58,13 +61,15 @@ const bedDetails = (overrides: Partial<BedDetails>): BedDetails => ({
 });
 
 beforeEach(() => {
-  mockGetWards.mockResolvedValue(WARDS);
+  mockGetWards.mockResolvedValue(toWardEntries(WARDS));
   mockGetDetail.mockImplementation(async (uuid: string) =>
-    uuid === 'W-EMG'
-      ? layout('W-EMG', 'Emergency', [
-          { room: 'Emergency Ward', statuses: available(4) },
-        ])
-      : GENERAL,
+    toDetailResponse(
+      uuid === 'W-EMG'
+        ? layout('W-EMG', 'Emergency', [
+            { room: 'Emergency Ward', statuses: available(4) },
+          ])
+        : GENERAL,
+    ),
   );
 });
 
@@ -79,11 +84,13 @@ afterEach(() => {
 describe('WardView wiring: bed and patient context', () => {
   it('BM-WARD-42 (wiring): a bed mapped directly on the Emergency ward selects that ward and its room without a not-found message', async () => {
     mockGetBed.mockResolvedValue(
-      bedDetails({
-        wardUuid: 'H',
-        physicalLocationUuid: 'W-EMG',
-        roomName: 'Emergency Ward',
-      }),
+      toBedResponse(
+        bedDetails({
+          wardUuid: 'H',
+          physicalLocationUuid: 'W-EMG',
+          roomName: 'Emergency Ward',
+        }),
+      ),
     );
     renderWardView(BED_ROUTE);
 
@@ -138,9 +145,9 @@ describe('WardView wiring: counts after an assignment', () => {
       { room: 'Room-1', statuses: ['OCCUPIED', ...available(4)] },
       { room: 'Room-2', statuses: available(2) },
     ]);
-    mockGetDetail.mockImplementation(async () => server);
+    mockGetDetail.mockImplementation(async () => toDetailResponse(server));
     mockAssign.mockResolvedValue(
-      bedDetails({ bedId: 7, roomName: 'Room-2', patients: [] }),
+      toBedResponse(bedDetails({ bedId: 7, roomName: 'Room-2', patients: [] })),
     );
     renderWardView(`${BEDS}?ward=W-GEN`, <TransferTrigger />);
     await screen.findByRole('button', {

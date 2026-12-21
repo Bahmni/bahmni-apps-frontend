@@ -1,15 +1,10 @@
 @use "@carbon/react/scss/spacing" as *;
 
-// Ward buttons wrap onto several lines: nothing is fixed or offset, so the totals and rooms below never overlap.
-.wards {
+// Same wrapping row as the ward buttons, so the skeleton and the loaded group take the same room.
+.skeletons {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-03;
-}
-
-// At least a 44 px touch target (the Carbon button default is already 48 px).
-.ward {
-  min-block-size: $spacing-09;
 }
 
 .skeleton {

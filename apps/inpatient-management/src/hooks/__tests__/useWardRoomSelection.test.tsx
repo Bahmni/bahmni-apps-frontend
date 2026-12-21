@@ -1,3 +1,4 @@
+import { getAdmissionLocations } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -10,11 +11,13 @@ import {
 } from 'react-router';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
 import { toAppPath } from '../../domain/navigation';
-import type { BedDetails } from '../../services/bed/models';
-import { getAdmissionLocations } from '../../services/ward';
+import type { BedDetails } from '../../types/bed';
 import { useWardRoomSelection } from '../useWardRoomSelection';
 
-jest.mock('../../services/ward', () => ({ getAdmissionLocations: jest.fn() }));
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getAdmissionLocations: jest.fn(),
+}));
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 
@@ -23,8 +26,7 @@ const BED_ROUTE = toAppPath(buildBedsPath({ bedId: 9 }));
 const PATIENT_ROUTE = toAppPath(buildBedsPath({ patientUuid: 'P1' }));
 
 const ward = (uuid: string) => ({
-  uuid,
-  name: uuid,
+  ward: { uuid, name: uuid },
   totalBeds: 1,
   occupiedBeds: 0,
 });

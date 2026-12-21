@@ -1,20 +1,22 @@
+import { getBedById, getBedsByPatient } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
+import { toBedResponse } from '../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../domain/navigation';
-import type { BedDetails } from '../../services/bed';
-import { getBedByPatient, getBedDetails } from '../../services/bed';
+import type { BedDetails } from '../../types/bed';
 import { useWardContextBed } from '../useWardContextBed';
 
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
-const mockGetBed = getBedDetails as jest.Mock;
-const mockGetPatientBed = getBedByPatient as jest.Mock;
+const mockGetBed = getBedById as jest.Mock;
+const mockGetPatientBed = getBedsByPatient as jest.Mock;
 
 const bed: BedDetails = {
   bedId: 9,
@@ -56,7 +58,7 @@ afterEach(() => {
 
 describe('useWardContextBed', () => {
   it('FR-WARD-027: on the bed route the bed of the id is the context, pending until it loads', async () => {
-    mockGetBed.mockResolvedValue(bed);
+    mockGetBed.mockResolvedValue(toBedResponse(bed));
     const { result } = setup(toAppPath(buildBedsPath({ bedId: 9 })));
 
     expect(result.current).toEqual({
@@ -71,13 +73,13 @@ describe('useWardContextBed', () => {
   });
 
   it('BM-WARD-18: on the patient route the bed of the patient is the context, and a patient without a bed has none', async () => {
-    mockGetPatientBed.mockResolvedValue(bed);
+    mockGetPatientBed.mockResolvedValue([toBedResponse(bed)]);
     const withBed = setup(toAppPath(buildBedsPath({ patientUuid: 'P1' })));
     await waitFor(() => expect(withBed.result.current.contextBed).toEqual(bed));
     expect(mockGetPatientBed).toHaveBeenCalledWith('P1', undefined);
     expect(mockGetBed).not.toHaveBeenCalled();
 
-    mockGetPatientBed.mockResolvedValue(null);
+    mockGetPatientBed.mockResolvedValue([]);
     const withoutBed = setup(toAppPath(buildBedsPath({ patientUuid: 'P2' })));
     await waitFor(() =>
       expect(withoutBed.result.current.isContextPending).toBe(false),

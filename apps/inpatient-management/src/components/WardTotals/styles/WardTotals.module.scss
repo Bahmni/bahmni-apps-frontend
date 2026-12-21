@@ -1,22 +1,4 @@
-@use "@carbon/react/scss/spacing" as *;
-@use "@carbon/react/scss/type" as *;
-
+// The tile, its colours and its type styles come from the design system's `StatSummary`; the page only sizes it.
 .totals {
   flex: 0 0 auto;
-  background-color: var(--cds-layer-01);
-  border-inline-end: 1px solid var(--cds-border-subtle-01);
-}
-
-.total {
-  @include type-style("heading-compact-02");
-
-  margin-block-end: $spacing-03;
-}
-
-.line {
-  @include type-style("body-compact-01");
-}
-
-.count {
-  font-weight: 600;
 }

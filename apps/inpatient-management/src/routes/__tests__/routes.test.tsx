@@ -17,13 +17,13 @@ jest.mock('@bahmni/widgets', () => ({
 }));
 
 // The Bed Management page renders the Ward View, which reads the wards through the 002 hooks.
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocations: jest.fn().mockResolvedValue([]),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn().mockResolvedValue(null),
-  getBedByPatient: jest.fn().mockResolvedValue(null),
+  // A bed without a location: it gives the Ward View no ward or room context (as the unreadable bed did before).
+  getBedById: jest.fn().mockResolvedValue({ bedId: 9, bedNumber: 'B9' }),
+  getBedsByPatient: jest.fn().mockResolvedValue([]),
 }));
 
 jest.mock('../../providers/inpatientConfig', () => ({

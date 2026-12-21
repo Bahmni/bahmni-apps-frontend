@@ -8,7 +8,7 @@ import {
   readWardRoomParams,
   resolveWardRoomSelection,
 } from '../domain/wardRoomSelection';
-import type { BedDetails } from '../services/bed/models';
+import type { BedDetails } from '../types/bed';
 import { useWards } from './useWards';
 
 interface WardRoomSelectionApi {
