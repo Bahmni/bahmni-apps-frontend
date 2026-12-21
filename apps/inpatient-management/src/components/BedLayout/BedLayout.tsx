@@ -1,13 +1,14 @@
+import { BedGrid, BedToolbar, type BedToolbarSlots } from '@bahmni/widgets';
 import { useMemo } from 'react';
 import { BED_ANNOUNCEMENT_TEST_ID } from '../../constants/bed';
 import { buildBedGrid } from '../../domain/bedGrid';
+import { useBedCellViewResolver } from '../../hooks/useBedCellViewResolver';
 import { useBedClick } from '../../hooks/useBedClick';
 import { useBedLayoutContext } from '../../hooks/useBedLayoutContext';
 import { useRoomListView } from '../../hooks/useRoomListView';
 import { useBedViewMode } from '../../providers/bedViewMode';
 import { useInpatientConfig } from '../../providers/inpatientConfig';
-import { BedGrid } from '../BedGrid';
-import { BedToolbar, type BedToolbarSlots } from '../BedToolbar';
+import { BedLegend } from '../BedLegend';
 import { BedListPane } from './BedListPane';
 import styles from './styles/BedLayout.module.scss';
 
@@ -25,6 +26,7 @@ export const BedLayout = ({ printAction }: BedToolbarSlots) => {
     colorForTags = [],
     wardListPrintEnabled = false,
   } = inpatientConfig ?? {};
+  const getBedView = useBedCellViewResolver(colorForTags);
   const list = useRoomListView({ displayed, view, handler });
   const room = displayed?.room;
   const grid = useMemo(() => (room ? buildBedGrid(room.beds) : null), [room]);
@@ -33,8 +35,12 @@ export const BedLayout = ({ printAction }: BedToolbarSlots) => {
     <div className={styles.layout}>
       {room && (
         <BedToolbar
-          colorForTags={colorForTags}
-          showCurrent={mode !== 'none'}
+          legend={
+            <BedLegend
+              colorForTags={colorForTags}
+              showCurrent={mode !== 'none'}
+            />
+          }
           view={view}
           listAvailable={!!handler}
           onToggleView={toggle}
@@ -52,7 +58,7 @@ export const BedLayout = ({ printAction }: BedToolbarSlots) => {
           roomName={room.name}
           selectedBedId={selectedBedId}
           currentBedId={currentBedId}
-          colorForTags={colorForTags}
+          getBedView={getBedView}
           onSelect={onSelectBed}
         />
       )}

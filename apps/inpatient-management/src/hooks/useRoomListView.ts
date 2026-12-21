@@ -1,9 +1,6 @@
+import type { BedListSort, BedPrintContext } from '@bahmni/widgets';
 import { useState } from 'react';
-import {
-  getDisplayedRows,
-  type BedPrintContext,
-  type ListSort,
-} from '../domain/roomList';
+import { getDisplayedRows } from '../domain/roomList';
 import type { BedViewMode } from '../providers/bedViewMode';
 import type { Room } from '../types/ward';
 import { useRoomPatientList } from './useRoomPatientList';
@@ -47,7 +44,7 @@ export const useRoomListView = ({
   const scope = displayed ? `${displayed.wardUuid}:${displayed.room.name}` : '';
   const [sortState, setSortState] = useState<{
     scope: string;
-    sort: ListSort | null;
+    sort: BedListSort | null;
   }>({ scope, sort: null });
   const hasRows = (data?.rows.length ?? 0) > 0;
   if (!hasRows && sortState.sort !== null) {
@@ -71,7 +68,7 @@ export const useRoomListView = ({
     status: listStatus(handler, query),
     /** Remount key of the table: a new room or ward gives an unsorted table. */
     tableKey: scope,
-    setSort: (next: ListSort | null) => setSortState({ scope, sort: next }),
+    setSort: (next: BedListSort | null) => setSortState({ scope, sort: next }),
     printContext,
   };
 };

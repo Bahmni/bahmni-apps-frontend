@@ -16,9 +16,16 @@ const collectSourceFiles = (dir: string): string[] =>
 
 // The shared user menu (header) translates with the host app's namespace, so this app must ship its keys,
 // like admin, registration and appointments do. The app tests mock the widget, so check its source here.
-const USER_MENU_DIR = path.resolve(
+const WIDGETS_DIR = path.resolve(
   SRC_DIR,
-  '../../../packages/bahmni-widgets/src/userGlobalAction',
+  '../../../packages/bahmni-widgets/src',
+);
+const USER_MENU_DIR = path.resolve(WIDGETS_DIR, 'userGlobalAction');
+
+// The bed layout widgets (grid, list, toolbar) translate with the host app's namespace too (R-47). The cell widget
+// receives its texts from the app, so it has none.
+const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map((name) =>
+  path.resolve(WIDGETS_DIR, name),
 );
 
 /** A key is present when it exists itself or both i18next plural variants (`_one`, `_other`) exist. */
@@ -74,6 +81,29 @@ describe('locale files', () => {
     keys.forEach((key) => {
       expect(Object.keys(en)).toContain(key);
       expect(Object.keys(es)).toContain(key);
+    });
+  });
+
+  it('R-47: every key the shared bed grid, list and toolbar widgets use exists in the en and es locale files', () => {
+    const keys = usedKeys(BED_WIDGET_DIRS.flatMap(collectSourceFiles));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'INPATIENT_BED_GRID_ARIA',
+        'INPATIENT_BED_GRID_EMPTY',
+        'INPATIENT_BED_LIST_ARIA',
+        'INPATIENT_BED_LIST_EMPTY',
+        'INPATIENT_BED_LIST_UNAVAILABLE',
+        'INPATIENT_DATA_RETRY',
+      ]),
+    );
+    // The toolbar picks its toggle label with a conditional, which the key scan cannot see.
+    [
+      ...keys,
+      'INPATIENT_BED_VIEW_TO_LIST',
+      'INPATIENT_BED_VIEW_TO_GRID',
+    ].forEach((key) => {
+      expect(hasKey(Object.keys(en), key)).toBe(true);
+      expect(hasKey(Object.keys(es), key)).toBe(true);
     });
   });
 

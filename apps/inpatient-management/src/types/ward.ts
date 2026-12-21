@@ -1,7 +1,11 @@
-import type { PatientRef } from './bed';
-import type { BedTagMap } from './bedTag';
+import type {
+  BedGridCell,
+  BedGridRows,
+  BedLayoutItem,
+  BedLayoutRoom,
+} from '@bahmni/widgets';
 
-export type BedStatus = 'AVAILABLE' | 'OCCUPIED';
+export type { BedStatus } from '@bahmni/widgets';
 
 export interface AdmissionLocationSummary {
   uuid: string;
@@ -10,30 +14,10 @@ export interface AdmissionLocationSummary {
   occupiedBeds: number;
 }
 
-export interface BedLayoutItem {
-  rowNumber: number;
-  columnNumber: number;
-  /** `null` is an empty layout cell. */
-  bedId: number | null;
-  bedUuid: string | null;
-  bedNumber: string | null;
-  status: BedStatus | null;
-  /** The raw layout `location`. */
-  roomName: string;
-  bedTypeName: string | null;
-  bedTagMaps: BedTagMap[];
-  patient: PatientRef | null;
-  occupantCount: number;
-}
+export type { BedLayoutItem };
 
-export interface Room {
-  name: string;
-  totalBeds: number;
-  availableBeds: number;
-  occupiedBeds: number;
-  /** Includes empty cells (input of the grid builder). */
-  beds: BedLayoutItem[];
-}
+/** A room of a ward with its bed layout items (alias of the shared bed layout widget type). */
+export type Room = BedLayoutRoom;
 
 /** What the ward detail query returns: the DETAIL totals and the mapped layout items. */
 export interface AdmissionLocationLayout {
@@ -53,13 +37,7 @@ export interface AdmissionLocationDetail {
   rooms: Room[];
 }
 
-export interface BedCell {
-  rowNumber: number;
-  columnNumber: number;
-  isEmpty: boolean;
-  isAvailable: boolean;
-  /** `null` when the cell is empty. */
-  bed: BedLayoutItem | null;
-}
+/** One cell of the bed grid (alias of the shared bed layout widget type). */
+export type BedCell = BedGridCell;
 
-export type BedGrid = BedCell[][];
+export type BedGrid = BedGridRows;

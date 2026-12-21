@@ -164,3 +164,31 @@ export {
 } from './moduleTiles';
 
 export { deriveFormSchemaData } from './utils/Observations';
+
+// Bed layout display controls (provisional placement, R-51 c; the host app derives the view data and ships the keys)
+export { BedCell, type BedCellProps, type BedCellView } from './bedCell';
+export { BedGrid, type BedGridProps } from './bedGrid';
+export {
+  BedList,
+  listHeadingKey,
+  type BedListFailure,
+  type BedListProps,
+  type BedListStatus,
+} from './bedList';
+export {
+  BedToolbar,
+  type BedToolbarProps,
+  type BedToolbarSlots,
+} from './bedToolbar';
+export type {
+  BedGridCell,
+  BedGridRows,
+  BedLayoutItem,
+  BedLayoutPatient,
+  BedLayoutRoom,
+  BedListRow,
+  BedListSort,
+  BedPrintContext,
+  BedStatus,
+  BedViewMode,
+} from './bedLayout';

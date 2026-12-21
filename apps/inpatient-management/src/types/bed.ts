@@ -1,12 +1,9 @@
+import type { BedLayoutPatient } from '@bahmni/widgets';
+
 export type { AssignBedRequest } from '@bahmni/services';
 
-export interface PatientRef {
-  uuid: string;
-  identifier: string | null;
-  name: string | null;
-  gender: string | null;
-  age: number | null;
-}
+/** The patient on a bed (alias of the shared bed layout widget type). */
+export type PatientRef = BedLayoutPatient;
 
 export interface BedDetails {
   bedId: number;

@@ -1,3 +1,4 @@
+import type { BedToolbarSlots } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
@@ -9,7 +10,6 @@ import {
   useNavigate,
   type NavigateFunction,
 } from 'react-router';
-import type { BedToolbarSlots } from '../../components/BedToolbar';
 import { INPATIENT_ROUTES } from '../../constants/routes';
 import { toAppPath } from '../../domain/navigation';
 import {

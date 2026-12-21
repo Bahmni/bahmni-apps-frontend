@@ -1,1 +1,0 @@
-export { BedCell } from './BedCell';
