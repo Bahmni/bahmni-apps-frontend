@@ -6,7 +6,13 @@ export {
   type BahmniThemeConfig,
 } from './utils/applyTheme';
 
-export { useMediaQuery, useCssColorVariable, useWindowedRows } from './hooks';
+export {
+  useMediaQuery,
+  useCssColorVariable,
+  useReturnFocus,
+  useWindowedRows,
+} from './hooks';
+export { splitBoldSegments, type TextSegment } from './utils/boldSegments';
 export {
   DEFAULT_WINDOW_TILE_SIZE,
   getWindowBatchSize,

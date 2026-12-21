@@ -205,3 +205,16 @@ export {
 export { QueueTile, type QueueTileProps } from './queueTile';
 export { QueueTileList, type QueueTileListProps } from './queueTileList';
 export type { QueueTabCount, QueueTileRow } from './queueLookup';
+
+// ADT action display controls (provisional placement, R-51 c; the host app decides Admit and ships the keys)
+export {
+  ADMIT_REASON_KEYS,
+  ADT_SIBLING_LABEL_KEYS,
+  AdtActionButtons,
+  PendingAssignmentBanner,
+  type AdmitDisabledReason,
+  type AdtActionButtonsProps,
+  type AdtActionControls,
+  type AdtActionSlot,
+  type PendingAssignmentBannerProps,
+} from './adtActions';

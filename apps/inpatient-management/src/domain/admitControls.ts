@@ -1,18 +1,11 @@
+import type { AdmitReason, AdtActionControls } from '../types/adtActions';
 import type { AdtAvailability } from './adtAvailability';
 
-/** The single explanation shown for a disabled Admit button (FR-ADMIT-035). */
-export type AdmitReason =
-  | 'missingPrivileges'
-  | 'pendingAssignment'
-  | 'noBedSelected'
-  | null;
+export type { AdmitReason };
 
-export interface AdmitControlState {
+/** What the widget shows (`enabled`, `reason`, `showVisitCheckError`) plus whether the row is visible at all. */
+export interface AdmitControlState extends AdtActionControls {
   visible: boolean;
-  enabled: boolean;
-  reason: AdmitReason;
-  /** The separate "could not check the visit" message with Retry (FR-ADMIT-006). */
-  showVisitCheckError: boolean;
 }
 
 export interface AdmitControlInput {

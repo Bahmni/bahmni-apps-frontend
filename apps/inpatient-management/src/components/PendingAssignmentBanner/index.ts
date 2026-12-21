@@ -1,1 +1,0 @@
-export { PendingAssignmentBanner } from './PendingAssignmentBanner';

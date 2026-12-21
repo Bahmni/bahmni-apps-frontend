@@ -1,3 +1,4 @@
+import { PendingAssignmentBanner } from '@bahmni/widgets';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
@@ -16,7 +17,6 @@ import {
   arrangeAdmit,
   config,
 } from '../AdtActions/__tests__/admitPageFixtures';
-import { PendingAssignmentBanner } from '../PendingAssignmentBanner';
 import { VisitChangeDialog } from '../VisitChangeDialog';
 
 const mockAddNotification = jest.fn();

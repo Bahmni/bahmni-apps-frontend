@@ -1,13 +1,12 @@
 import fs from 'fs';
 import path from 'path';
+import { ADMIT_REASON_KEYS, ADT_SIBLING_LABEL_KEYS } from '@bahmni/widgets';
 import en from '../../public/locales/locale_en.json';
 import es from '../../public/locales/locale_es.json';
 import {
   ADMIT_CONFIG_ERROR_KEYS,
   ADMIT_READMISSION_KEYS,
-  ADMIT_REASON_KEYS,
   ADMIT_TITLE_KEYS,
-  ADT_SIBLING_LABEL_KEYS,
 } from '../constants/admit';
 
 const SRC_DIR = path.resolve(__dirname, '..');
@@ -56,6 +55,10 @@ const USER_MENU_DIR = path.resolve(WIDGETS_DIR, 'userGlobalAction');
 const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map((name) =>
   path.resolve(WIDGETS_DIR, name),
 );
+
+// The ADT action widgets (Admit, Transfer and Discharge buttons, pending-assignment banner) translate with the host
+// app's namespace too (R-47). Their reason and label keys are chosen from maps, which the key scan cannot see.
+const ADT_WIDGET_DIRS = [path.resolve(WIDGETS_DIR, 'adtActions')];
 
 // The patient queue widgets (tabs and counts, tiles, "All" search) translate with the host app's namespace too (R-47).
 const QUEUE_WIDGET_DIRS = [
@@ -172,6 +175,25 @@ describe('locale files', () => {
         'SEARCH_KEY',
       ]),
     );
+    keys.forEach((key) => {
+      expect(hasKey(Object.keys(en), key)).toBe(true);
+      expect(hasKey(Object.keys(es), key)).toBe(true);
+    });
+  });
+
+  it('R-47: every key the shared ADT action buttons and pending-assignment banner use exists in the en and es locale files', () => {
+    const keys = usedKeys(ADT_WIDGET_DIRS.flatMap(collectSourceFiles));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'ADMIT_KEY',
+        'INPATIENT_ADMIT_DISMISS',
+        'INPATIENT_ADMIT_PARTIAL_FAILURE',
+        'INPATIENT_ADMIT_RETRY_ASSIGN',
+        'INPATIENT_ADMIT_VISIT_CHECK_FAILED',
+        'INPATIENT_DATA_RETRY',
+      ]),
+    );
+    // The reason and sibling label keys of the maps are checked by BM-ADMIT-45 above.
     keys.forEach((key) => {
       expect(hasKey(Object.keys(en), key)).toBe(true);
       expect(hasKey(Object.keys(es), key)).toBe(true);

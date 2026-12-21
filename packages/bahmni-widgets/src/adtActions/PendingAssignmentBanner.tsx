@@ -1,9 +1,9 @@
 import { Button, InlineNotification } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
-import { ADT_IDS, adtTestId } from '../../constants/admit';
+import { ADT_ACTION_IDS, adtTestId } from './constants';
 import styles from './styles/PendingAssignmentBanner.module.scss';
 
-interface PendingAssignmentBannerProps {
+export interface PendingAssignmentBannerProps {
   bedNumber: string;
   isPending: boolean;
   onRetry: () => void;
@@ -21,8 +21,8 @@ export const PendingAssignmentBanner = ({
 
   return (
     <div
-      id={ADT_IDS.pendingBanner}
-      data-testid={adtTestId(ADT_IDS.pendingBanner)}
+      id={ADT_ACTION_IDS.pendingBanner}
+      data-testid={adtTestId(ADT_ACTION_IDS.pendingBanner)}
       className={styles.banner}
     >
       <InlineNotification

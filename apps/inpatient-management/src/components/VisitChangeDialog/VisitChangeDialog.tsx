@@ -1,4 +1,4 @@
-import { Modal } from '@bahmni/design-system';
+import { Modal, splitBoldSegments } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import {
   ADT_IDS,
@@ -6,7 +6,6 @@ import {
   DIALOG_PRIMARY_BUTTON_SELECTOR,
   adtTestId,
 } from '../../constants/admit';
-import { splitBoldSegments } from '../../domain/boldSegments';
 import styles from './styles/VisitChangeDialog.module.scss';
 
 interface VisitChangeDialogProps {
