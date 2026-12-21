@@ -3,12 +3,8 @@ import { OPENMRS_REST_V1 } from '@bahmni/services';
 /** Extension point of the queue entries in `ipd/extension.json` (FR-QUEUE-002). */
 export const QUEUE_EXTENSION_POINT_ID = 'org.bahmni.patient.search';
 
-/** The deployed queue definitions (legacy object map, unchanged: P2). */
-export const QUEUE_CONFIG_URL =
-  '/bahmni_config/openmrs/apps/ipd/extension.json';
-
-/** Dedicated lucene patient search of the "All" tab (FR-QUEUE-021). */
-export const LUCENE_SEARCH_URL = `${OPENMRS_REST_V1}/bahmni/search/patient/lucene`;
+/** The app whose `extension.json` holds the deployed queue definitions (legacy object map, unchanged: P2). */
+export const QUEUE_CONFIG_APP_NAME = 'ipd';
 
 /** Patient photo; the patient uuid is added as the `patientUuid` query parameter. */
 export const PATIENT_IMAGE_URL = `${OPENMRS_REST_V1}/patientImage`;

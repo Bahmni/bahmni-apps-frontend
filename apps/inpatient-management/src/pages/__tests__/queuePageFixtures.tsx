@@ -1,4 +1,9 @@
-import { get, getConfig, getIdentifierTypes } from '@bahmni/services';
+import {
+  fetchAppExtensions,
+  getIdentifierTypes,
+  getSqlSearchRows,
+  searchPatientsByAllIdentifiers,
+} from '@bahmni/services';
 import {
   NotificationProvider,
   useActivePractitioner,
@@ -16,11 +21,12 @@ import {
   useNavigate,
   type NavigateFunction,
 } from 'react-router';
+import { QUEUE_CONFIG_APP_NAME } from '../../constants/queue';
 import { INPATIENT_ROUTES } from '../../constants/routes';
+import { SHIPPED_EXTENSION_MAP } from '../../domain/__tests__/shippedExtension';
 import { InpatientDataError } from '../../domain/errors';
 import { toAppPath } from '../../domain/navigation';
-import type { QueueExtensionMap } from '../../services/queueConfig';
-import { SHIPPED_EXTENSION_MAP } from '../../services/queueConfig/__tests__/shippedExtension';
+import type { QueueExtensionMap } from '../../types/queue';
 import { QueuesPage } from '../QueuesPage';
 import { ConfigProvider, inpatientConfig } from './bedPageFixtures';
 
@@ -28,17 +34,18 @@ import { ConfigProvider, inpatientConfig } from './bedPageFixtures';
 type Mock = JestMock<(...args: never[]) => unknown>;
 const asMock = (fn: unknown): Mock => fn as Mock;
 
-// The page test files mock `@bahmni/services` (`get`, `getConfig`, `getIdentifierTypes`) and `@bahmni/widgets`
-// (`useActivePractitioner`, `useUserPrivilege`); this helper only arranges their answers.
-const mockGet = asMock(get);
-const mockGetConfig = asMock(getConfig);
+// The page test files mock `@bahmni/services` (`getSqlSearchRows`, `searchPatientsByAllIdentifiers`,
+// `fetchAppExtensions`, `getIdentifierTypes`) and `@bahmni/widgets` (`useActivePractitioner`, `useUserPrivilege`);
+// this helper only arranges their answers. The request URLs belong to the package clients and are tested there.
+const mockGetSqlSearchRows = asMock(getSqlSearchRows);
+const mockSearchPatients = asMock(searchPatientsByAllIdentifiers);
+const mockFetchAppExtensions = asMock(fetchAppExtensions);
 const mockGetIdentifierTypes = asMock(getIdentifierTypes);
 const mockPrivileges = asMock(useUserPrivilege);
 const mockPractitioner = asMock(useActivePractitioner);
 
-export const SQL_URL = '/openmrs/ws/rest/v1/bahmnicore/sql';
-export const LUCENE_URL = '/openmrs/ws/rest/v1/bahmni/search/patient/lucene';
-export const EXTENSION_URL = '/bahmni_config/openmrs/apps/ipd/extension.json';
+/** The app whose `extension.json` the page reads. */
+export const EXTENSION_APP = QUEUE_CONFIG_APP_NAME;
 
 export const QUEUES_URL = toAppPath(INPATIENT_ROUTES.queues);
 export const PATIENT_ROUTE_TEST_ID = 'patient-route-test-id';
@@ -111,9 +118,11 @@ export interface QueueServicesState {
 const resolveAnswer = <T,>(answer: Answer<T>): Promise<T> =>
   answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
 
-type Params = Record<string, string | undefined>;
-type Call = [string, { params?: Params }?];
-const calls = (): Call[] => mockGet.mock.calls as unknown as Call[];
+type Params = Record<string, string | number | boolean | undefined>;
+/** A call of `getSqlSearchRows(handler, params)`. */
+type Call = [string | undefined, Params?];
+const calls = (): Call[] =>
+  mockGetSqlSearchRows.mock.calls as unknown as Call[];
 
 /** Default answers of the mocked services: the shipped config, a few rows per lookup queue, a user with `app:adt`. */
 export const arrangeQueueServices = (
@@ -136,19 +145,13 @@ export const arrangeQueueServices = (
     ...overrides,
   };
 
-  // The page reads one config file, `ipd/extension.json` (BM-QUEUE-47 and `configCalls` look at the requested URLs).
-  mockGetConfig.mockImplementation((() =>
+  // The page reads one config file, `ipd/extension.json` (`configCalls` records the app names asked for).
+  mockFetchAppExtensions.mockImplementation((() =>
     resolveAnswer(state.config)) as never);
-  // An unknown URL has no responder: calling it throws, which fails the test that made the unexpected request.
-  const responders: Record<string, (params?: Params) => Promise<unknown>> = {
-    [SQL_URL]: (params) => resolveAnswer(state.rows[String(params?.q)] ?? []),
-    [LUCENE_URL]: () =>
-      resolveAnswer(state.searchResults).then((pageOfResults) => ({
-        pageOfResults,
-      })),
-  };
-  mockGet.mockImplementation(((url: string, options?: { params?: Params }) =>
-    responders[url](options?.params)) as never);
+  mockGetSqlSearchRows.mockImplementation(((handler: string | undefined) =>
+    resolveAnswer(state.rows[String(handler)] ?? [])) as never);
+  mockSearchPatients.mockImplementation((() =>
+    resolveAnswer(state.searchResults)) as never);
   mockGetIdentifierTypes.mockImplementation((() =>
     resolveAnswer(state.identifierTypes)) as never);
   mockPrivileges.mockReturnValue({
@@ -160,20 +163,19 @@ export const arrangeQueueServices = (
 
 /** Requests of the SQL queue handler (all handlers when none is given). */
 export const sqlCalls = (handler?: string): Call[] =>
-  calls().filter(
-    ([url, options]) =>
-      url === SQL_URL && (!handler || options?.params?.q === handler),
-  );
+  calls().filter(([calledHandler]) => !handler || calledHandler === handler);
 
 export const configCalls = (): unknown[] =>
-  mockGetConfig.mock.calls.filter(
-    ([url]) => (url as unknown as string) === EXTENSION_URL,
+  mockFetchAppExtensions.mock.calls.filter(
+    ([appName]) => (appName as unknown as string) === EXTENSION_APP,
   );
 
-/** Every URL requested through the shared client (`get`) or read as a config file (`getConfig`). */
-export const requestedUrls = (): string[] => [
-  ...calls().map(([url]) => url),
-  ...mockGetConfig.mock.calls.map(([url]) => url as unknown as string),
+/** Every target the page asks the clients for: the SQL handlers and the app whose config file is read. */
+export const requestedTargets = (): string[] => [
+  ...calls().map(([handler]) => String(handler)),
+  ...mockFetchAppExtensions.mock.calls.map(
+    ([appName]) => appName as unknown as string,
+  ),
 ];
 
 const LOCATION_COOKIE = 'bahmni.user.location';

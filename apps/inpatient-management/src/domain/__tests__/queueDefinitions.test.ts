@@ -1,6 +1,5 @@
 import type { UserPrivilege } from '@bahmni/services';
-import type { QueueDefinition } from '../../services/queue';
-import type { QueueExtensionMap } from '../../services/queueConfig';
+import type { QueueDefinition, QueueExtensionMap } from '../../types/queue';
 import {
   getVisibleQueues,
   parseQueueEntries,

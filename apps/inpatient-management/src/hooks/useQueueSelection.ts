@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { INPATIENT_SEARCH_PARAMS } from '../constants/app';
 import { LAST_QUEUE_STORAGE_KEY } from '../constants/queue';
 import { resolveSelectedQueueId } from '../domain/queueDefinitions';
-import type { QueueDefinition } from '../services/queue';
+import type { QueueDefinition } from '../types/queue';
 
 // sessionStorage can be missing or blocked (private window): the remembered queue is a convenience only.
 const readRemembered = (): string | null => {

@@ -10,7 +10,7 @@ import {
 import { useQueueNavigation } from '../../hooks/useQueueNavigation';
 import { useQueueRows } from '../../hooks/useQueueRows';
 import { useInpatientConfig } from '../../providers/inpatientConfig';
-import type { QueueDefinition } from '../../services/queue';
+import type { QueueDefinition } from '../../types/queue';
 import { QueueLookupBody } from './QueueLookupBody';
 import styles from './styles/QueueLookupPanel.module.scss';
 

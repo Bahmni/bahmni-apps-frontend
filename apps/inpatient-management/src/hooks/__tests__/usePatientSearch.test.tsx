@@ -1,4 +1,7 @@
-import { getUserLoginLocation } from '@bahmni/services';
+import {
+  getUserLoginLocation,
+  searchPatientsByAllIdentifiers,
+} from '@bahmni/services';
 import { useNotification } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -8,22 +11,19 @@ import {
   inpatientConfig,
 } from '../../pages/__tests__/bedPageFixtures';
 import type { InpatientConfig } from '../../providers/inpatientConfig/models';
-import { searchPatientsForQueues } from '../../services/patientSearch';
 import { usePatientSearch } from '../usePatientSearch';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: jest.fn(),
+  searchPatientsByAllIdentifiers: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useNotification: jest.fn(),
 }));
-jest.mock('../../services/patientSearch', () => ({
-  searchPatientsForQueues: jest.fn(),
-}));
 
-const mockSearch = searchPatientsForQueues as jest.Mock;
+const mockSearch = searchPatientsByAllIdentifiers as jest.Mock;
 const mockLoginLocation = getUserLoginLocation as jest.Mock;
 const addNotification = jest.fn();
 

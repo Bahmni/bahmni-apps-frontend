@@ -7,6 +7,7 @@ import { blobToDataUrl } from '../../utils';
 import {
   PATIENT_RESOURCE_URL,
   PATIENT_LUCENE_SEARCH_URL,
+  PATIENT_LUCENE_SEARCH_ENDPOINT,
   PATIENT_CUSTOM_ATTRIBUTE_SEARCH_URL,
   IDENTIFIER_TYPES_URL,
   APP_SETTINGS_URL,
@@ -27,6 +28,7 @@ import {
   formatPatientContact,
   formatPatientData,
   searchPatientByNameOrId,
+  searchPatientsByAllIdentifiers,
   searchPatientByCustomAttribute,
   getFormattedPatientById,
   getPrimaryIdentifierType,
@@ -944,6 +946,80 @@ describe('Patient Service', () => {
 
       expect(result.birthtime).toBe('1990-01-01T08:30:00+05:30');
     });
+  });
+
+  describe('searchPatientsByAllIdentifiers', () => {
+    it('sends the lucene request with exactly the all-identifiers parameter set and the trimmed term, and returns the rows', async () => {
+      mockedGet.mockResolvedValueOnce({ pageOfResults: [{ uuid: 'P1' }] });
+
+      const rows = await searchPatientsByAllIdentifiers({
+        term: '  SpikeOne ',
+        loginLocationUuid: 'L1',
+      });
+
+      expect(mockedGet).toHaveBeenCalledTimes(1);
+      expect(mockedGet).toHaveBeenCalledWith(PATIENT_LUCENE_SEARCH_ENDPOINT, {
+        params: {
+          filterOnAllIdentifiers: true,
+          q: 'SpikeOne',
+          startIndex: 0,
+          identifier: 'SpikeOne',
+          loginLocationUuid: 'L1',
+        },
+      });
+      expect(PATIENT_LUCENE_SEARCH_ENDPOINT).toBe(
+        '/openmrs/ws/rest/v1/bahmni/search/patient/lucene',
+      );
+      expect(rows).toEqual([{ uuid: 'P1' }]);
+    });
+
+    it('sends the filter-out attribute pair only when both fields are set', async () => {
+      mockedGet.mockResolvedValue({ pageOfResults: [] });
+
+      await searchPatientsByAllIdentifiers({
+        term: 'x',
+        loginLocationUuid: 'L1',
+        filterOut: { attrName: 'unknownPatient', attrValue: 'true' },
+      });
+      expect(mockedGet.mock.calls[0][1]?.params).toMatchObject({
+        attributeToFilterOut: 'unknownPatient',
+        attributeValueToFilterOut: 'true',
+      });
+
+      await searchPatientsByAllIdentifiers({
+        term: 'x',
+        loginLocationUuid: 'L1',
+      });
+      expect(mockedGet.mock.calls[1][1]?.params).not.toHaveProperty(
+        'attributeToFilterOut',
+      );
+      expect(mockedGet.mock.calls[1][1]?.params).not.toHaveProperty(
+        'attributeValueToFilterOut',
+      );
+
+      await searchPatientsByAllIdentifiers({
+        term: 'x',
+        loginLocationUuid: 'L1',
+        filterOut: { attrName: '', attrValue: '' },
+      });
+      expect(mockedGet.mock.calls[2][1]?.params).not.toHaveProperty(
+        'attributeToFilterOut',
+      );
+    });
+
+    it.each([[{}], [null]])(
+      'gives no rows for a response without a pageOfResults array (%j)',
+      async (response) => {
+        mockedGet.mockResolvedValueOnce(response);
+
+        await expect(
+          searchPatientsByAllIdentifiers({
+            term: 'x',
+            loginLocationUuid: 'L1',
+          }),
+        ).resolves.toEqual([]);
+      },
+    );
   });
 
   describe('searchPatientByCustomAttribute', () => {

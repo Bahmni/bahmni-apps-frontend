@@ -1,7 +1,6 @@
 import { hasPrivilege, type UserPrivilege } from '@bahmni/services';
 import { QUEUE_EXTENSION_POINT_ID } from '../constants/queue';
-import type { QueueDefinition } from '../services/queue';
-import type { QueueExtensionMap } from '../services/queueConfig';
+import type { QueueDefinition, QueueExtensionMap } from '../types/queue';
 
 /** The queue entries (point `org.bahmni.patient.search`, type `config`, with an id) of the extension map, in file order. */
 export const parseQueueEntries = (map: QueueExtensionMap): QueueDefinition[] =>

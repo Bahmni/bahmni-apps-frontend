@@ -8,6 +8,7 @@ import { blobToDataUrl } from '../utils';
 import {
   PATIENT_CUSTOM_ATTRIBUTE_SEARCH_URL,
   PATIENT_LUCENE_SEARCH_URL,
+  PATIENT_LUCENE_SEARCH_ENDPOINT,
   PATIENT_RESOURCE_URL,
   IDENTIFIER_TYPES_URL,
   APP_SETTINGS_URL,
@@ -47,6 +48,10 @@ import {
   TelecomAttributeTypeMapping,
   FhirRelatedPerson,
   FhirRelatedPersonBundle,
+  PatientAllIdentifiersSearchRequest,
+  PatientLuceneParams,
+  PatientLuceneResponse,
+  PatientLuceneRowResponse,
 } from './models';
 
 export const mapGenderFromFhir = (fhirGender: string): string => {
@@ -261,6 +266,37 @@ export const searchPatientByNameOrId = async (
 
   return searchResultsBundle;
 };
+
+/**
+ * GET bahmni/search/patient/lucene: the patients matching a name or any identifier. Always the first page; the
+ * optional filter-out attribute pair is sent only when both of its fields are non-empty. A response without a
+ * `pageOfResults` array gives no rows.
+ */
+export const searchPatientsByAllIdentifiers = async ({
+  term,
+  loginLocationUuid,
+  filterOut,
+}: PatientAllIdentifiersSearchRequest): Promise<PatientLuceneRowResponse[]> => {
+  const trimmed = term.trim();
+  const params: PatientLuceneParams = {
+    filterOnAllIdentifiers: true,
+    q: trimmed,
+    startIndex: 0,
+    identifier: trimmed,
+    loginLocationUuid,
+    ...(filterOut?.attrName &&
+      filterOut.attrValue && {
+        attributeToFilterOut: filterOut.attrName,
+        attributeValueToFilterOut: filterOut.attrValue,
+      }),
+  };
+  const response = await get<PatientLuceneResponse | null>(
+    PATIENT_LUCENE_SEARCH_ENDPOINT,
+    { params },
+  );
+  return Array.isArray(response?.pageOfResults) ? response.pageOfResults : [];
+};
+
 /**
  * Search patient by Custom Attributes (phone, address, program fields)
  * @param searchTerm - The search value entered by user
