@@ -1,4 +1,4 @@
-import type { ActiveVisit, VisitSummary } from '../services/visit/models';
+import type { ActiveVisit, VisitSummary } from '../types/visit';
 
 /** The LAST visit, the one the ADT flows work on (legacy `_.last`, FR-DATA-020). */
 export const pickVisitForAdt = (visits: ActiveVisit[]): ActiveVisit | null =>

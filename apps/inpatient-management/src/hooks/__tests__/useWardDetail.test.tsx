@@ -1,10 +1,11 @@
+import { getAdmissionLocationDetail } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { getAdmissionLocationDetail } from '../../services/ward';
 import { useWardDetail } from '../useWardDetail';
 
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   getAdmissionLocationDetail: jest.fn(),
 }));
 
@@ -25,11 +26,7 @@ const bed = (bedId: number, roomName: string) => ({
   bedUuid: `b${bedId}`,
   bedNumber: `B${bedId}`,
   status: 'AVAILABLE',
-  roomName,
-  bedTypeName: null,
-  bedTagMaps: [],
-  patient: null,
-  occupantCount: 0,
+  location: roomName,
 });
 
 afterEach(() => mockGetDetail.mockReset());
@@ -37,8 +34,7 @@ afterEach(() => mockGetDetail.mockReset());
 describe('useWardDetail', () => {
   it('FR-DATA-032: requests the ward and exposes its layout grouped into rooms', async () => {
     mockGetDetail.mockResolvedValue({
-      uuid: 'w1',
-      name: 'ICU',
+      ward: { uuid: 'w1', name: 'ICU' },
       totalBeds: 5,
       occupiedBeds: 2,
       bedLayouts: [bed(1, '10'), bed(2, '2')],

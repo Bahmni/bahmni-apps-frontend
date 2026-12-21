@@ -1,4 +1,4 @@
-import type { SortDirection, TableRow } from '../services/wardList/models';
+import type { SortDirection, TableRow } from '../types/wardList';
 
 /** Column headings of a SQL result: the keys of its first row (FR-DATA-016). */
 export const getTableHeadings = (rows: TableRow[]): string[] =>

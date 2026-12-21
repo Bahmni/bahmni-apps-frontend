@@ -1,35 +1,33 @@
-import { getUserLoginLocation } from '@bahmni/services';
+import {
+  getOpenVisitsByPatient,
+  getUserLoginLocation,
+  getVisitLocationUUID,
+  getVisitSummary,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import {
-  getActiveVisits,
-  getVisitLocation,
-  getVisitSummary,
-} from '../../services/visit';
 import { useActiveVisit } from '../useActiveVisit';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: jest.fn(),
-}));
-jest.mock('../../services/visit', () => ({
-  getActiveVisits: jest.fn(),
-  getVisitLocation: jest.fn(),
+  getOpenVisitsByPatient: jest.fn(),
+  getVisitLocationUUID: jest.fn(),
   getVisitSummary: jest.fn(),
 }));
 
 const mockLoginLocation = getUserLoginLocation as jest.Mock;
-const mockVisits = getActiveVisits as jest.Mock;
-const mockVisitLocation = getVisitLocation as jest.Mock;
+const mockVisits = getOpenVisitsByPatient as jest.Mock;
+const mockVisitLocation = getVisitLocationUUID as jest.Mock;
 const mockSummary = getVisitSummary as jest.Mock;
 
 const visit = (uuid: string, locationUuid: string) => ({
   uuid,
-  visitTypeName: 'IPD',
+  visitType: { name: 'IPD' },
   startDatetime: null,
   stopDatetime: null,
-  locationUuid,
+  location: { uuid: locationUuid },
 });
 
 const wrapper = ({ children }: { children: ReactNode }) => (

@@ -1,8 +1,8 @@
+import { assignBed } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { assignBedToPatient } from '../../services/bed';
-import { getAdtInvalidationKeys } from '../../services/queryKeys';
+import { getAdtInvalidationKeys } from '../queryKeys';
 import { useAssignBed } from '../useAssignBed';
 
 const mockAddNotification = jest.fn();
@@ -10,9 +10,12 @@ const mockAddNotification = jest.fn();
 jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: mockAddNotification }),
 }));
-jest.mock('../../services/bed', () => ({ assignBedToPatient: jest.fn() }));
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  assignBed: jest.fn(),
+}));
 
-const mockAssign = assignBedToPatient as jest.Mock;
+const mockAssign = assignBed as jest.Mock;
 
 const variables = { bedId: 3, patientUuid: 'p1', encounterUuid: 'e1' };
 
@@ -40,9 +43,11 @@ describe('useAssignBed', () => {
   it('DEF-DATA-09 / DEF-DATA-24 / BM-DATA-28: a successful assignment invalidates the ADT key set of the bed, its ward (also the physical location a ward-mapped bed sits on) and room, and patches no cache by hand', async () => {
     mockAssign.mockResolvedValue({
       bedId: 3,
-      wardUuid: 'w1',
-      physicalLocationUuid: 'E',
-      roomName: 'R1',
+      physicalLocation: {
+        uuid: 'E',
+        name: 'R1',
+        parentLocation: { uuid: 'w1' },
+      },
       patients: [],
     });
     const { invalidate, setQueryData, wrapper } = setup();
@@ -65,13 +70,7 @@ describe('useAssignBed', () => {
   });
 
   it('BM-DATA-28: a response without a ward or room invalidates the whole ward and room-list prefixes', async () => {
-    mockAssign.mockResolvedValue({
-      bedId: 3,
-      wardUuid: null,
-      physicalLocationUuid: null,
-      roomName: null,
-      patients: [],
-    });
+    mockAssign.mockResolvedValue({ bedId: 3, patients: [] });
     const { invalidate, wrapper } = setup();
     const { result } = renderHook(() => useAssignBed(), { wrapper });
 

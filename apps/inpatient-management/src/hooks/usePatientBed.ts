@@ -1,7 +1,8 @@
+import { getBedsByPatient } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
-import { getBedByPatient } from '../services/bed';
-import { inpatientKeys } from '../services/queryKeys';
+import { toFirstBedDetails } from '../domain/mappers/bedMapper';
+import { inpatientKeys } from './queryKeys';
 
 /** The bed of a patient (of one visit when given), or `null`; disabled until the patient is known. */
 export const usePatientBed = (
@@ -10,7 +11,10 @@ export const usePatientBed = (
 ) =>
   useQuery({
     queryKey: inpatientKeys.patientBed(patientUuid ?? '', visitUuid),
-    queryFn: () => getBedByPatient(patientUuid as string, visitUuid),
+    queryFn: async () =>
+      toFirstBedDetails(
+        await getBedsByPatient(patientUuid as string, visitUuid),
+      ),
     enabled: !!patientUuid,
     ...OCCUPANCY_POLLING_OPTIONS,
   });

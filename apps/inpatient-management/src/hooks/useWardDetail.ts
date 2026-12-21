@@ -1,11 +1,11 @@
-import { useTranslation } from '@bahmni/services';
+import { getAdmissionLocationDetail, useTranslation } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
+import { toAdmissionLocationLayout } from '../domain/mappers/wardMapper';
 import { buildAdmissionLocationDetail } from '../domain/rooms';
-import { inpatientKeys } from '../services/queryKeys';
-import { getAdmissionLocationDetail } from '../services/ward';
-import type { AdmissionLocationLayout } from '../services/ward';
+import type { AdmissionLocationLayout } from '../types/ward';
+import { inpatientKeys } from './queryKeys';
 
 /** One ward with its rooms grouped and counted from the layout; disabled until a ward uuid is known. */
 export const useWardDetail = (wardUuid: string | undefined) => {
@@ -17,7 +17,11 @@ export const useWardDetail = (wardUuid: string | undefined) => {
   );
   return useQuery({
     queryKey: inpatientKeys.ward(wardUuid ?? ''),
-    queryFn: () => getAdmissionLocationDetail(wardUuid as string),
+    queryFn: async () =>
+      toAdmissionLocationLayout(
+        await getAdmissionLocationDetail(wardUuid as string),
+        wardUuid as string,
+      ),
     enabled: !!wardUuid,
     select,
     ...OCCUPANCY_POLLING_OPTIONS,

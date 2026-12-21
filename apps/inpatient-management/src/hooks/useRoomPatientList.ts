@@ -1,7 +1,9 @@
+import { getSqlSearchRows } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
-import { inpatientKeys } from '../services/queryKeys';
-import { getRoomPatientList } from '../services/wardList';
+import { toRoomPatientList } from '../domain/mappers/wardListMapper';
+import type { TableRow } from '../types/wardList';
+import { inpatientKeys } from './queryKeys';
 
 /** The patient list of a room; nothing is fetched until both the configured SQL handler and the room are known. */
 export const useRoomPatientList = (
@@ -10,11 +12,12 @@ export const useRoomPatientList = (
 ) =>
   useQuery({
     queryKey: inpatientKeys.roomList(roomName ?? ''),
-    queryFn: () =>
-      getRoomPatientList({
-        handler: handler as string,
-        roomName: roomName as string,
-      }),
+    queryFn: async () =>
+      toRoomPatientList(
+        await getSqlSearchRows<TableRow>(handler as string, {
+          location_name: roomName as string,
+        }),
+      ),
     enabled: !!handler && !!roomName,
     ...OCCUPANCY_POLLING_OPTIONS,
   });

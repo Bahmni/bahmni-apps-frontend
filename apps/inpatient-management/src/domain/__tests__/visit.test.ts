@@ -1,4 +1,4 @@
-import type { ActiveVisit, VisitSummary } from '../../services/visit/models';
+import type { ActiveVisit, VisitSummary } from '../../types/visit';
 import {
   isAdmitted,
   isDischarged,

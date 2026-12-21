@@ -1,4 +1,4 @@
-import type { BedStatus } from '../services/ward/models';
+import type { BedStatus } from '../types/ward';
 
 /**
  * Normalises the raw layout status: an empty cell has none, `AVAILABLE` stays, any other value counts as

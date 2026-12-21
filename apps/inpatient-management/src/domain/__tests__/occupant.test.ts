@@ -1,4 +1,4 @@
-import type { BedDetails } from '../../services/bed/models';
+import type { BedDetails } from '../../types/bed';
 import { getOccupantIdentifier, isBedOccupiedForAssignment } from '../occupant';
 
 const bed = (patients: BedDetails['patients']): BedDetails => ({

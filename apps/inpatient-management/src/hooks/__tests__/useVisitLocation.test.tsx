@@ -1,19 +1,18 @@
-import { getUserLoginLocation } from '@bahmni/services';
+import { getUserLoginLocation, getVisitLocationUUID } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { mapInpatientError } from '../../domain/errors';
-import { getVisitLocation } from '../../services/visit';
 import { useVisitLocation } from '../useVisitLocation';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: jest.fn(),
+  getVisitLocationUUID: jest.fn(),
 }));
-jest.mock('../../services/visit', () => ({ getVisitLocation: jest.fn() }));
 
 const mockLoginLocation = getUserLoginLocation as jest.Mock;
-const mockGetVisitLocation = getVisitLocation as jest.Mock;
+const mockGetVisitLocation = getVisitLocationUUID as jest.Mock;
 
 const setup = () => {
   // The client default retries failed queries with a delay: a derived failure must not wait for it.

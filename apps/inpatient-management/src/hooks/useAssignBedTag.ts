@@ -1,6 +1,6 @@
+import { assignBedTag } from '@bahmni/services';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { assignBedTag } from '../services/bedTag';
-import { getTagEditInvalidationKeys } from '../services/queryKeys';
+import { getTagEditInvalidationKeys } from './queryKeys';
 import { useMutationErrorNotification } from './useMutationErrorNotification';
 
 /** Tags a bed of a ward; on success only that ward's detail and the room lists are refetched. */

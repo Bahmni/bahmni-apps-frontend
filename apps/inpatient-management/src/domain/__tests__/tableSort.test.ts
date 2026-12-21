@@ -1,4 +1,4 @@
-import type { TableRow } from '../../services/wardList/models';
+import type { TableRow } from '../../types/wardList';
 import { getTableHeadings, nextTableSort, sortTableRows } from '../tableSort';
 
 const ids = (rows: TableRow[]) => rows.map((row) => row.Id);

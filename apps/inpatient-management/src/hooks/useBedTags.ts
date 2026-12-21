@@ -1,6 +1,6 @@
+import { getBedTags } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { getBedTags } from '../services/bedTag';
-import { inpatientKeys } from '../services/queryKeys';
+import { inpatientKeys } from './queryKeys';
 
 /** The bed tag master data; never invalidated by tag assignment (FR-DATA-038). */
 export const useBedTags = () =>

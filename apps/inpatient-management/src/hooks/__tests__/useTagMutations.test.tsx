@@ -1,8 +1,8 @@
+import { assignBedTag, unassignBedTag } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { assignBedTag, unassignBedTag } from '../../services/bedTag';
-import { getTagEditInvalidationKeys } from '../../services/queryKeys';
+import { getTagEditInvalidationKeys } from '../queryKeys';
 import { useAssignBedTag } from '../useAssignBedTag';
 import { useUnassignBedTag } from '../useUnassignBedTag';
 
@@ -11,7 +11,8 @@ const mockAddNotification = jest.fn();
 jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: mockAddNotification }),
 }));
-jest.mock('../../services/bedTag', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
   assignBedTag: jest.fn(),
   unassignBedTag: jest.fn(),
 }));

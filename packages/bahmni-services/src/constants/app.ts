@@ -29,4 +29,6 @@ export const SESSION_URL = OPENMRS_REST_V1 + '/session';
 export const VISIT_LOCATION_UUID =
   OPENMRS_REST_V1 + '/bahmnicore/visitLocation/';
 export const BAHMNI_SQL_URL = OPENMRS_REST_V1 + '/bahmnicore/sql';
+/** The `v` parameter asking the REST framework for the full representation. */
+export const FULL_REPRESENTATION = 'full';
 export const BAHMNI_REPORTS_URL = '/bahmnireports';

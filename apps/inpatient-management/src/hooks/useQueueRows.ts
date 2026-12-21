@@ -1,11 +1,17 @@
+import { getSqlSearchRows } from '@bahmni/services';
 import { useActivePractitioner } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_QUERY_OPTIONS } from '../config/tanstackQuery';
 import { MAX_QUERY_RETRIES } from '../constants/data';
 import { InpatientDataError } from '../domain/errors';
-import { inpatientKeys } from '../services/queryKeys';
-import { getQueueRows, type QueueDefinition } from '../services/queue';
+import {
+  type QueueRowResponse,
+  toQueueRows,
+  toQueueSqlParams,
+} from '../domain/mappers/queueMapper';
+import type { QueueDefinition } from '../types/queue';
 import { readLoginLocationUuid } from './loginLocation';
+import { inpatientKeys } from './queryKeys';
 
 /**
  * The rows of one queue tab. The login location is read inside `queryFn` (a missing cookie surfaces as
@@ -16,13 +22,18 @@ export const useQueueRows = (definition: QueueDefinition | undefined) => {
   const { practitioner } = useActivePractitioner();
   return useQuery({
     queryKey: inpatientKeys.queue(definition?.id ?? ''),
-    queryFn: () => {
+    queryFn: async () => {
       const loginLocationUuid = readLoginLocationUuid();
       if (!loginLocationUuid) throw new InpatientDataError('locationMissing');
-      return getQueueRows(definition as QueueDefinition, {
-        loginLocationUuid,
-        providerUuid: practitioner?.uuid,
-      });
+      const queue = definition as QueueDefinition;
+      const rows = await getSqlSearchRows<QueueRowResponse>(
+        queue.searchHandler,
+        toQueueSqlParams(queue, {
+          loginLocationUuid,
+          providerUuid: practitioner?.uuid,
+        }),
+      );
+      return toQueueRows(rows);
     },
     enabled: !!definition,
     retry: (failureCount, error) =>

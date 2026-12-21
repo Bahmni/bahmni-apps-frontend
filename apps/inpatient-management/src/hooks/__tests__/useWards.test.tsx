@@ -1,3 +1,4 @@
+import { getAdmissionLocations } from '@bahmni/services';
 import {
   QueryClient,
   QueryClientProvider,
@@ -6,16 +7,17 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { queryClientConfig } from '../../config/tanstackQuery';
-import { getAdmissionLocations } from '../../services/ward';
 import { useWards } from '../useWards';
 
-jest.mock('../../services/ward', () => ({ getAdmissionLocations: jest.fn() }));
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getAdmissionLocations: jest.fn(),
+}));
 
 const mockGetWards = getAdmissionLocations as jest.Mock;
 
 const ward = (name: string) => ({
-  uuid: name,
-  name,
+  ward: { uuid: name, name },
   totalBeds: 1,
   occupiedBeds: 0,
 });

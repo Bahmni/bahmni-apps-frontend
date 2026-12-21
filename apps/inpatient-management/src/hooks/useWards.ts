@@ -1,11 +1,11 @@
-import { useTranslation } from '@bahmni/services';
+import { getAdmissionLocations, useTranslation } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
+import { toAdmissionLocationSummaries } from '../domain/mappers/wardMapper';
 import { sortByName } from '../domain/rooms';
-import { inpatientKeys } from '../services/queryKeys';
-import { getAdmissionLocations } from '../services/ward';
-import type { AdmissionLocationSummary } from '../services/ward';
+import type { AdmissionLocationSummary } from '../types/ward';
+import { inpatientKeys } from './queryKeys';
 
 /** The wards, sorted by name (numeric, locale-aware); kept fresh as occupancy data (FR-DATA-027, FR-DATA-040). */
 export const useWards = () => {
@@ -16,7 +16,8 @@ export const useWards = () => {
   );
   return useQuery({
     queryKey: inpatientKeys.wards(),
-    queryFn: getAdmissionLocations,
+    queryFn: async () =>
+      toAdmissionLocationSummaries(await getAdmissionLocations()),
     select,
     ...OCCUPANCY_POLLING_OPTIONS,
   });
