@@ -975,8 +975,17 @@ describe('PatientRegister', () => {
       });
     };
 
+    const originalLocation = window.location;
+
     beforeEach(() => {
       mockMutateAsyncRunsCheck();
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
     });
 
     it('should show the iframe with the configured URL, without an error notification, when Save finds other patients', async () => {
@@ -1067,7 +1076,6 @@ describe('PatientRegister', () => {
       enableDuplicateDetection();
       mockMatches(duplicate);
       const search = '?appointmentNumber=AP1&appointmentUuid=a1';
-      const originalLocation = window.location;
       const assign = jest.fn();
       const replace = jest.fn();
       Object.defineProperty(window, 'location', {
@@ -1080,41 +1088,34 @@ describe('PatientRegister', () => {
           replace,
         },
       });
-      try {
-        renderComponent();
-        fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
-        const frame = (await screen.findByTestId(
-          'duplicate-patient-frame',
-        )) as HTMLIFrameElement;
-        const mutation = mockMutateAsync.mock.results[0].value;
+      renderComponent();
+      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
+      const frame = (await screen.findByTestId(
+        'duplicate-patient-frame',
+      )) as HTMLIFrameElement;
+      const mutation = mockMutateAsync.mock.results[0].value;
 
-        act(() => {
-          window.dispatchEvent(
-            new MessageEvent('message', {
-              data: { type: 'RELOAD', retainedPatientUuid: 'retained-uuid' },
-              origin: originalLocation.origin,
-              source: frame.contentWindow,
-            }),
-          );
-        });
-
-        await expect(mutation).resolves.toEqual({
-          blockedByDuplicates: [duplicate],
-        });
-        expect(mockAddNotification).not.toHaveBeenCalled();
-        expect(replace).toHaveBeenCalledWith(
-          `/bahmni-v2/registration/patient/retained-uuid${search}`,
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: 'RELOAD', retainedPatientUuid: 'retained-uuid' },
+            origin: originalLocation.origin,
+            source: frame.contentWindow,
+          }),
         );
-        expect(assign).not.toHaveBeenCalled();
-        expect(
-          screen.queryByTestId('duplicate-patient-frame'),
-        ).not.toBeInTheDocument();
-      } finally {
-        Object.defineProperty(window, 'location', {
-          configurable: true,
-          value: originalLocation,
-        });
-      }
+      });
+
+      await expect(mutation).resolves.toEqual({
+        blockedByDuplicates: [duplicate],
+      });
+      expect(mockAddNotification).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenCalledWith(
+        `/bahmni-v2/registration/patient/retained-uuid${search}`,
+      );
+      expect(assign).not.toHaveBeenCalled();
+      expect(
+        screen.queryByTestId('duplicate-patient-frame'),
+      ).not.toBeInTheDocument();
     });
 
     it('should send the saved primary identifier first for the current applicant when editing', async () => {

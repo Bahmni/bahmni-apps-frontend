@@ -27,13 +27,17 @@ import Profile, { ProfileRef } from '../../components/forms/profile/Profile';
 import { RegistrationActions } from '../../components/registrationActions/RegistrationActions';
 import {
   BAHMNI_REGISTRATION_SEARCH,
+  BLOCKED_BY_DUPLICATES,
   getPatientUrl,
   getPatientUrlExternal,
 } from '../../constants/app';
 
 import { useAdditionalIdentifiers } from '../../hooks/useAdditionalIdentifiers';
 import { useCreatePatient } from '../../hooks/useCreatePatient';
-import { useDuplicateReview } from '../../hooks/useDuplicateReview';
+import {
+  DuplicateReviewOutcome,
+  useDuplicateReview,
+} from '../../hooks/useDuplicateReview';
 import { usePatientDetails } from '../../hooks/usePatientDetails';
 import { useRelationshipValidation } from '../../hooks/useRelationshipValidation';
 import { useUpdatePatient } from '../../hooks/useUpdatePatient';
@@ -149,7 +153,7 @@ const PatientRegister = () => {
 
   const handleMergeReload = useCallback(
     (retainedPatientUuid: string) => {
-      finishDuplicateReview('HOLD');
+      finishDuplicateReview(DuplicateReviewOutcome.HOLD);
       window.location.replace(
         `${getPatientUrlExternal(retainedPatientUuid)}${window.location.search}`,
       );
@@ -271,7 +275,7 @@ const PatientRegister = () => {
           additionalIdentifiersInitialData,
           checkDuplicates,
         });
-        if (response && 'blockedByDuplicates' in response) return null;
+        if (response && BLOCKED_BY_DUPLICATES in response) return null;
         if (response?.id) {
           const displayName =
             [response.name?.[0]?.given?.join(' '), response.name?.[0]?.family]
@@ -288,7 +292,7 @@ const PatientRegister = () => {
           ...formData,
           checkDuplicates,
         });
-        if (response && 'blockedByDuplicates' in response) return null;
+        if (response && BLOCKED_BY_DUPLICATES in response) return null;
         if (response?.id) {
           setSavedPatientUuid(response.id);
           navigate(getPatientUrl(response.id));
@@ -462,8 +466,10 @@ const PatientRegister = () => {
               patients={duplicateReviewData.duplicatePatients}
               currentPatient={duplicateReviewData.currentPatient}
               isTrustedOrigin={isTrustedDuplicateOrigin}
-              onClose={() => finishDuplicateReview('HOLD')}
-              onProceed={() => finishDuplicateReview('PROCEED')}
+              onClose={() => finishDuplicateReview(DuplicateReviewOutcome.HOLD)}
+              onProceed={() =>
+                finishDuplicateReview(DuplicateReviewOutcome.PROCEED)
+              }
               onReload={handleMergeReload}
             />
           )}

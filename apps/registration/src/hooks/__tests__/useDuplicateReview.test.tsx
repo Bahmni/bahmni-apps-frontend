@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Patient } from 'fhir/r4';
 import { DuplicateCheckFailedError } from '../../utils/duplicatesFoundError';
-import { useDuplicateReview } from '../useDuplicateReview';
+import {
+  DuplicateReviewOutcome,
+  useDuplicateReview,
+} from '../useDuplicateReview';
 
 const mockAddNotification = jest.fn();
 const mockFindDuplicates = jest.fn();
@@ -96,7 +99,9 @@ describe('useDuplicateReview', () => {
       expect(result.current.duplicateReviewData).not.toBeNull(),
     );
 
-    act(() => result.current.finishDuplicateReview('PROCEED'));
+    act(() =>
+      result.current.finishDuplicateReview(DuplicateReviewOutcome.PROCEED),
+    );
 
     await expect(check).resolves.toEqual([]);
     expect(result.current.duplicateReviewData).toBeNull();
@@ -113,7 +118,9 @@ describe('useDuplicateReview', () => {
       expect(result.current.duplicateReviewData).not.toBeNull(),
     );
 
-    act(() => result.current.finishDuplicateReview('HOLD'));
+    act(() =>
+      result.current.finishDuplicateReview(DuplicateReviewOutcome.HOLD),
+    );
 
     await expect(check).resolves.toEqual([duplicate]);
     expect(result.current.duplicateReviewData).toBeNull();

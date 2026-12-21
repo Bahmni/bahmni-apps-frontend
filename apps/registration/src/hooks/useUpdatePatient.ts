@@ -14,6 +14,7 @@ import { useNotification } from '@bahmni/widgets';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Patient } from 'fhir/r4';
 import type { RelationshipData } from '../components/forms/patientRelationships/PatientRelationships';
+import { BLOCKED_BY_DUPLICATES } from '../constants/app';
 import {
   BasicInfoData,
   PersonAttributesData,
@@ -81,7 +82,8 @@ export const useUpdatePatient = () => {
       if (formData.checkDuplicates) {
         const duplicates = await formData.checkDuplicates(payload);
 
-        if (duplicates.length > 0) return { blockedByDuplicates: duplicates };
+        if (duplicates.length > 0)
+          return { [BLOCKED_BY_DUPLICATES]: duplicates };
       }
 
       const patient = await updateFhirPatient<Patient>(
@@ -117,7 +119,7 @@ export const useUpdatePatient = () => {
       return patient;
     },
     onSuccess: (response, variables) => {
-      if (response && 'blockedByDuplicates' in response) return;
+      if (response && BLOCKED_BY_DUPLICATES in response) return;
       addNotification({
         title: t('NOTIFICATION_SUCCESS_TITLE'),
         message: t('NOTIFICATION_PATIENT_UPDATED_SUCCESSFULLY'),

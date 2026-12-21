@@ -6,7 +6,10 @@ import { withSavedIdentifiers } from '../utils/duplicatePatientView';
 import { DuplicateCheckFailedError } from '../utils/duplicatesFoundError';
 import { useDuplicateCheck } from './useDuplicateCheck';
 
-export type DuplicateReviewOutcome = 'PROCEED' | 'HOLD';
+export enum DuplicateReviewOutcome {
+  PROCEED = 'PROCEED',
+  HOLD = 'HOLD',
+}
 
 export interface DuplicateReviewData {
   duplicatePatients: Patient[];
@@ -72,10 +75,13 @@ export const useDuplicateReview = ({
       duplicates,
       withSavedIdentifiers(payload, savedIdentifiers),
     );
-    return outcome === 'PROCEED' ? [] : duplicates;
+    return outcome === DuplicateReviewOutcome.PROCEED ? [] : duplicates;
   };
 
-  useEffect(() => () => settleReview.current?.('HOLD'), []);
+  useEffect(
+    () => () => settleReview.current?.(DuplicateReviewOutcome.HOLD),
+    [],
+  );
 
   return {
     checkDuplicates: isEnabled ? checkDuplicates : undefined,

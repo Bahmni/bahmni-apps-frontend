@@ -15,6 +15,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { Patient } from 'fhir/r4';
 import { useNavigate } from 'react-router';
 import type { RelationshipData } from '../components/forms/patientRelationships/PatientRelationships';
+import { BLOCKED_BY_DUPLICATES } from '../constants/app';
 import {
   BasicInfoData,
   PersonAttributesData,
@@ -80,7 +81,8 @@ export const useCreatePatient = () => {
           buildPayload(formData.profile),
         );
 
-        if (duplicates.length > 0) return { blockedByDuplicates: duplicates };
+        if (duplicates.length > 0)
+          return { [BLOCKED_BY_DUPLICATES]: duplicates };
       }
 
       let identifierValue: string | undefined;
@@ -117,7 +119,7 @@ export const useCreatePatient = () => {
       return patient;
     },
     onSuccess: async (response) => {
-      if (response && 'blockedByDuplicates' in response) return;
+      if (response && BLOCKED_BY_DUPLICATES in response) return;
       addNotification({
         title: t('NOTIFICATION_SUCCESS_TITLE'),
         message: t('NOTIFICATION_PATIENT_SAVED_SUCCESSFULLY'),
