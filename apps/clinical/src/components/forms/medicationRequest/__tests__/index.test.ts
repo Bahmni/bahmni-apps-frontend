@@ -121,8 +121,16 @@ describe('medicationRequest index registration', () => {
       const entry = getRegisteredInputControls().find((e) => e.key === key);
       entry?.createBundleEntries?.(ctx);
 
+      const expectedEntries =
+        key === 'vaccination'
+          ? selectedMedicationRequests.map((entry) => ({
+              ...entry,
+              actions: ['dispense'],
+            }))
+          : selectedMedicationRequests;
+
       expect(mockCreateEntries).toHaveBeenCalledWith({
-        selectedMedicationRequests: selectedMedicationRequests,
+        selectedMedicationRequests: expectedEntries,
         encounterSubject: ctx.encounterSubject,
         encounterReference: ctx.encounterReference,
         practitionerUUID: ctx.practitionerUUID,

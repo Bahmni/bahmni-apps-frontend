@@ -30,6 +30,7 @@ import {
   calculateTotalQuantity,
   findAttr,
   getInvalidProps,
+  getMedicationActionLabelKey,
   isImmediateFrequency,
 } from '../utils';
 
@@ -40,6 +41,7 @@ export interface SelectedMedicationRequestItemProps {
   attributes: InputControlAttributes[];
   cdssRules?: CDSSRule[];
   medicationReasons?: MedicationReason[];
+  actions?: string[];
 }
 
 const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps> =
@@ -51,6 +53,7 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
       attributes,
       cdssRules,
       medicationReasons,
+      actions: configuredActions = [],
     }) => {
       const {
         updateDosage,
@@ -67,6 +70,7 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
         updateDispenseUnit,
         updateNote,
         updateMedicationReason,
+        toggleAction,
       } = useMedicationRequestStore(inputControlType);
       const { t } = useTranslation();
       const isMedicationRequest =
@@ -90,6 +94,7 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
         doseForm,
         note,
         medicationReason,
+        actions: selectedActions = [],
         errors,
       } = entry;
 
@@ -187,6 +192,8 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
           });
         }
       }, []);
+
+      const showActions = isMedicationRequest && configuredActions.length > 0;
 
       const medicationName = display.split('(')[0];
       const medicationDetails = display.includes('(')
@@ -534,6 +541,38 @@ const SelectedMedicationRequestItem: React.FC<SelectedMedicationRequestItemProps
                 {dispenseQuantity} {dispenseUnit?.name ?? ''}
               </span>
             </Column>
+            {showActions && (
+              <Column sm={4} md={8} lg={16} className={styles.actionSection}>
+                <div
+                  id={`${inputControlType}-actions-${id}`}
+                  data-testid={`${inputControlType}-actions-${id}-test-id`}
+                  className={styles.actionDivider}
+                />
+                <span className={styles.actionLabel}>
+                  {t('MEDICATION_ACTION_LABEL')}
+                </span>
+                <div className={styles.actionCheckboxes}>
+                  {configuredActions.map((action) => (
+                    <Checkbox
+                      key={action}
+                      id={`${inputControlType}-action-${action}-checkbox-${id}`}
+                      data-testid={`${inputControlType}-action-${action}-checkbox-${id}-test-id`}
+                      labelText={t(getMedicationActionLabelKey(action), {
+                        defaultValue: action,
+                      })}
+                      checked={selectedActions.includes(action)}
+                      onChange={() => toggleAction(id, action)}
+                    />
+                  ))}
+                </div>
+                <span
+                  className={styles.actionNote}
+                  data-testid={`${inputControlType}-actions-note-${id}-test-id`}
+                >
+                  {t('MEDICATION_ACTION_NOTE')}
+                </span>
+              </Column>
+            )}
           </Grid>
           {findAttr('note', attributes) && (hasNote || noteRequired) && (
             <TextAreaWClose
