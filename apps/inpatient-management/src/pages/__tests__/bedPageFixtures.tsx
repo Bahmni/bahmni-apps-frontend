@@ -10,9 +10,9 @@ import type {
   InpatientConfig,
   InpatientConfigContextType,
 } from '../../providers/inpatientConfig/models';
-import type { PatientRef } from '../../services/bed';
-import type { BedGrid, BedLayoutItem } from '../../services/ward';
-import type { TableRow } from '../../services/wardList/models';
+import type { PatientRef } from '../../types/bed';
+import type { BedGrid, BedLayoutItem } from '../../types/ward';
+import type { TableRow } from '../../types/wardList';
 
 /** A patient reference as the layout maps it (identifier may be absent). */
 export const patientRef = (

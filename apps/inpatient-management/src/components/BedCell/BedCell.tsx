@@ -1,4 +1,4 @@
-import { Button, Icon } from '@bahmni/design-system';
+import { Button, Icon, useCssColorVariable } from '@bahmni/design-system';
 import { useRef } from 'react';
 import {
   BED_ID_ATTRIBUTE,
@@ -9,9 +9,8 @@ import {
   bedTestId,
 } from '../../constants/bed';
 import { useBedCellView } from '../../hooks/useBedCellView';
-import { useCssColorVariable } from '../../hooks/useCssColorVariable';
 import type { ColorForTag } from '../../providers/inpatientConfig/models';
-import type { BedLayoutItem } from '../../services/ward';
+import type { BedLayoutItem } from '../../types/ward';
 import styles from './styles/BedCell.module.scss';
 
 interface BedCellProps {

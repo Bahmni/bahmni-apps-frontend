@@ -14,18 +14,14 @@ import {
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
-}));
-jest.mock('../../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
 }));
 
 beforeEach(arrangePanelServices);

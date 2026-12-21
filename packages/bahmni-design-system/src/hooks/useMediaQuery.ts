@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** True while the media query matches; `false` when the browser has no `matchMedia` (research D11). */
+/** True while the media query matches; `false` when the browser has no `matchMedia`. */
 export const useMediaQuery = (query: string): boolean => {
   const subscribe = useCallback(
     (onChange: () => void) => {

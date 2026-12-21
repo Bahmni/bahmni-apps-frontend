@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BedViewMode } from '../../../providers/bedViewMode';
-import type { Room } from '../../../services/ward';
+import type { Room } from '../../../types/ward';
 import {
   BedToolbar,
   type BedPrintContext,

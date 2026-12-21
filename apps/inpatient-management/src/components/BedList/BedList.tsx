@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from '../../domain/roomList';
 import { compareTableValues } from '../../domain/tableSort';
-import type { TableRow } from '../../services/wardList/models';
+import type { TableRow } from '../../types/wardList';
 import styles from './styles/BedList.module.scss';
 
 interface BedListProps {

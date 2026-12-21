@@ -7,7 +7,7 @@ import {
   patientRef,
   roomBeds,
 } from '../../../pages/__tests__/bedPageFixtures';
-import type { BedLayoutItem } from '../../../services/ward';
+import type { BedLayoutItem } from '../../../types/ward';
 import { BedGrid } from '../BedGrid';
 
 interface GridProps {

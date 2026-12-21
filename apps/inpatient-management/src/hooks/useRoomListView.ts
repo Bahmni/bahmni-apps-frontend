@@ -5,7 +5,7 @@ import {
   type ListSort,
 } from '../domain/roomList';
 import type { BedViewMode } from '../providers/bedViewMode';
-import type { Room } from '../services/ward';
+import type { Room } from '../types/ward';
 import { useRoomPatientList } from './useRoomPatientList';
 
 type ListStatus = 'loading' | 'error' | 'success' | 'unavailable';

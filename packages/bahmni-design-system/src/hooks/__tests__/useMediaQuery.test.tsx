@@ -7,7 +7,7 @@ describe('useMediaQuery', () => {
     window.matchMedia = original;
   });
 
-  it('BM-BED-45: follows the media query and updates when it changes', () => {
+  it('follows the media query and updates when it changes', () => {
     let matches = false;
     let notify = () => undefined as void;
     window.matchMedia = jest.fn().mockImplementation(() => ({

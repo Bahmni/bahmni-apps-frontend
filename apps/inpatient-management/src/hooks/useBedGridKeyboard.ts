@@ -1,7 +1,7 @@
 import { useCallback, type KeyboardEvent } from 'react';
 import { BED_ID_ATTRIBUTE, bedSelector } from '../constants/bed';
 import { getArrowTarget, type ArrowKey } from '../domain/gridNavigation';
-import type { BedGrid } from '../services/ward';
+import type { BedGrid } from '../types/ward';
 
 const ARROW_KEYS: readonly string[] = [
   'ArrowLeft',

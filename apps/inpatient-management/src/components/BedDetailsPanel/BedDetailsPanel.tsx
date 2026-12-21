@@ -4,6 +4,7 @@ import {
   Button,
   SkeletonText,
   Tag,
+  useMediaQuery,
 } from '@bahmni/design-system';
 import {
   getFormattedAge,
@@ -27,9 +28,8 @@ import { mapGenderCode } from '../../domain/patientDetails';
 import { sortTagMapsByName } from '../../domain/tagColor';
 import { useBedLayoutContext } from '../../hooks/useBedLayoutContext';
 import { useBedPanelPatient } from '../../hooks/useBedPanelPatient';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSelectedTargetBed } from '../../hooks/useSelectedTargetBed';
-import type { BedTagMap } from '../../services/bedTag/models';
+import type { BedTagMap } from '../../types/bedTag';
 import { WardDataError } from '../WardDataError';
 import { BedDetailRow } from './BedDetailRow';
 import styles from './styles/BedDetailsPanel.module.scss';

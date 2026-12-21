@@ -1,4 +1,10 @@
-import { getFormattedPatientById } from '@bahmni/services';
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+  getBedById,
+  getBedsByPatient,
+  getFormattedPatientById,
+} from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
@@ -6,6 +12,11 @@ import { subMonths } from 'date-fns';
 import type { Mock as JestMock } from 'jest-mock';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../../constants/routes';
+import {
+  toBedResponse,
+  toDetailResponse,
+  toWardEntries,
+} from '../../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../../domain/navigation';
 import {
   availableBed,
@@ -13,11 +24,6 @@ import {
   patientRef,
   tagMap,
 } from '../../../pages/__tests__/bedPageFixtures';
-import { getBedByPatient, getBedDetails } from '../../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../../services/ward';
 import { BedDetailsPanel, type BedDetailsPanelSlots } from '../BedDetailsPanel';
 
 /** A module mock whose answers each test arranges (the `jest` namespace is not available to the lib typecheck). */
@@ -27,8 +33,8 @@ const asMock = (fn: unknown): Mock => fn as Mock;
 // The panel test files mock these modules (`jest.mock` in each file); this helper only arranges their answers.
 export const mockDemographics = asMock(getFormattedPatientById);
 export const mockPrivileges = asMock(useUserPrivilege);
-export const mockBedDetails = asMock(getBedDetails);
-export const mockPatientBed = asMock(getBedByPatient);
+export const mockBedDetails = asMock(getBedById);
+export const mockPatientBed = asMock(getBedsByPatient);
 
 export const SCOPE = '?ward=W&room=R';
 export const patientUrl = (search = SCOPE) =>
@@ -86,26 +92,30 @@ export const bedDetails = (bedId: number) => ({
 
 /** Default answers: ward W with room R (beds 1, 7 tagged, 8 in conflict), P1 without a bed, a male patient aged 14 months. */
 export const arrangePanelServices = () => {
-  asMock(getAdmissionLocations).mockResolvedValue([
-    { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 1 },
-  ]);
-  asMock(getAdmissionLocationDetail).mockResolvedValue({
-    uuid: 'W',
-    name: 'General Ward',
-    totalBeds: 3,
-    occupiedBeds: 1,
-    bedLayouts: [
-      availableBed(1, { roomName: 'R' }),
-      availableBed(7, {
-        roomName: 'R',
-        bedTagMaps: [tagMap('Oxygen', 2), tagMap('ICU', 1)],
-      }),
-      occupiedBed(8, patientRef('P2'), { roomName: 'R', occupantCount: 2 }),
-    ],
-  });
-  mockPatientBed.mockResolvedValue(null);
+  asMock(getAdmissionLocations).mockResolvedValue(
+    toWardEntries([
+      { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 1 },
+    ]),
+  );
+  asMock(getAdmissionLocationDetail).mockResolvedValue(
+    toDetailResponse({
+      uuid: 'W',
+      name: 'General Ward',
+      totalBeds: 3,
+      occupiedBeds: 1,
+      bedLayouts: [
+        availableBed(1, { roomName: 'R' }),
+        availableBed(7, {
+          roomName: 'R',
+          bedTagMaps: [tagMap('Oxygen', 2), tagMap('ICU', 1)],
+        }),
+        occupiedBed(8, patientRef('P2'), { roomName: 'R', occupantCount: 2 }),
+      ],
+    }),
+  );
+  mockPatientBed.mockResolvedValue([]);
   mockBedDetails.mockImplementation((bedId: number) =>
-    Promise.resolve(bedDetails(bedId)),
+    Promise.resolve(toBedResponse(bedDetails(bedId))),
   );
   mockDemographics.mockResolvedValue(demographics());
   mockPrivileges.mockReturnValue({ userPrivileges: [] });

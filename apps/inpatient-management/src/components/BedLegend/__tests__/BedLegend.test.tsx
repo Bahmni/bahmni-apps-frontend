@@ -68,10 +68,10 @@ describe('BedLegend', () => {
       .map((item) => item.querySelector('[aria-hidden="true"]') as HTMLElement);
 
     expect(swatches.every((swatch) => swatch !== null)).toBe(true);
-    expect(swatches[3].style.getPropertyValue('--bed-tag-color')).toBe(
+    expect(swatches[3].style.getPropertyValue('--legend-swatch-color')).toBe(
       '#ff0000',
     );
-    expect(swatches[4].style.getPropertyValue('--bed-tag-color')).toBe(
+    expect(swatches[4].style.getPropertyValue('--legend-swatch-color')).toBe(
       '#D3D3D3',
     );
   });

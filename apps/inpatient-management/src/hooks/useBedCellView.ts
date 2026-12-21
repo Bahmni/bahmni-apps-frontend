@@ -1,3 +1,4 @@
+import { sanitizeCssColor } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import type { TFunction } from 'i18next';
 import { DEFAULT_BED_TAG_COLOR } from '../constants/data';
@@ -5,11 +6,10 @@ import { getOccupantIdentifier } from '../domain/occupant';
 import {
   getTagTextTone,
   resolveBedTagColor,
-  sanitizeCssColor,
   sortTagMapsByName,
 } from '../domain/tagColor';
 import type { ColorForTag } from '../providers/inpatientConfig/models';
-import type { BedLayoutItem } from '../services/ward';
+import type { BedLayoutItem } from '../types/ward';
 
 interface BedCellView {
   isOccupied: boolean;

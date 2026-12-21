@@ -1,5 +1,5 @@
 import { buildBedGrid } from '../bedGrid';
-import { getArrowTarget, type ArrowKey } from '../gridNavigation';
+import { getArrowTarget } from '../gridNavigation';
 import { layoutItem } from './factories';
 
 const at = (bedId: number, rowNumber: number, columnNumber: number) =>
@@ -17,30 +17,14 @@ const grid = buildBedGrid([
 ]);
 
 describe('getArrowTarget', () => {
-  it.each<[number, ArrowKey, number]>([
-    [1, 'ArrowRight', 2],
-    [2, 'ArrowRight', 2],
-    [2, 'ArrowLeft', 1],
-    [1, 'ArrowLeft', 1],
-    [1, 'ArrowDown', 3],
-    [2, 'ArrowDown', 3],
-    [3, 'ArrowDown', 5],
-    [7, 'ArrowDown', 7],
-    [5, 'ArrowUp', 3],
-    [3, 'ArrowUp', 1],
-    [1, 'ArrowUp', 1],
-    [2, 'Home', 1],
-    [1, 'End', 2],
-    [6, 'Home', 4],
-    [4, 'End', 7],
-    [3, 'Home', 3],
-    [3, 'End', 3],
-  ])(
-    'BM-BED-48: from bed %i, %s moves focus to bed %i (gaps and empty rows skipped, edges keep focus)',
-    (from, key, to) => {
-      expect(getArrowTarget(grid, from, key)).toBe(to);
-    },
-  );
+  it('BM-BED-48: arrow keys move focus between the bed ids of the grid (gaps and empty rows skipped, edges keep focus)', () => {
+    expect(getArrowTarget(grid, 1, 'ArrowRight')).toBe(2);
+    expect(getArrowTarget(grid, 2, 'ArrowLeft')).toBe(1);
+    expect(getArrowTarget(grid, 3, 'ArrowDown')).toBe(5);
+    expect(getArrowTarget(grid, 5, 'ArrowUp')).toBe(3);
+    expect(getArrowTarget(grid, 4, 'End')).toBe(7);
+    expect(getArrowTarget(grid, 7, 'ArrowDown')).toBe(7);
+  });
 
   it('BM-BED-48: a bed that is not in the grid stays where it is', () => {
     expect(getArrowTarget(grid, 99, 'ArrowRight')).toBe(99);

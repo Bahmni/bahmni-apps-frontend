@@ -1,4 +1,11 @@
-import { getFormattedPatientById } from '@bahmni/services';
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+  getBedById,
+  getBedsByPatient,
+  getFormattedPatientById,
+  getSqlSearchRows,
+} from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,15 +14,13 @@ import { flushUpdates, settleQueries } from '../../__tests__/settle';
 import { failedRequest } from '../../components/WardView/__tests__/wardViewFixtures';
 import { TABLET_QUERY } from '../../constants/bed';
 import { buildBedsPath } from '../../constants/routes';
+import {
+  toDetailResponse,
+  toWardEntries,
+} from '../../domain/__tests__/apiFixtures';
 import { emptyCell } from '../../domain/__tests__/factories';
 import { toAppPath } from '../../domain/navigation';
-import { getBedByPatient, getBedDetails } from '../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../services/ward';
-import type { BedLayoutItem } from '../../services/ward';
-import { getRoomPatientList } from '../../services/wardList';
+import type { BedLayoutItem } from '../../types/ward';
 import {
   availableBed,
   occupiedBed,
@@ -27,35 +32,33 @@ import { ListMode, renderBedPage } from './renderBedPage';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
 }));
-jest.mock('../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-}));
-jest.mock('../../services/wardList', () => ({ getRoomPatientList: jest.fn() }));
 
 const mockDetail = getAdmissionLocationDetail as jest.Mock;
-const mockRoomList = getRoomPatientList as jest.Mock;
+const mockRoomList = getSqlSearchRows as jest.Mock;
 
 const PATIENT = `${toAppPath(buildBedsPath({ patientUuid: 'P1' }))}?ward=W&room=R`;
 const HANDLER = { wardListSqlSearchHandler: 'Bahmni.Bed.List' };
 
 const serve = (bedLayouts: BedLayoutItem[]) =>
-  mockDetail.mockResolvedValue({
-    uuid: 'W',
-    name: 'General Ward',
-    totalBeds: bedLayouts.length,
-    occupiedBeds: 1,
-    bedLayouts,
-  });
+  mockDetail.mockResolvedValue(
+    toDetailResponse({
+      uuid: 'W',
+      name: 'General Ward',
+      totalBeds: bedLayouts.length,
+      occupiedBeds: 1,
+      bedLayouts,
+    }),
+  );
 
 beforeEach(() => {
   (useUserPrivilege as jest.Mock).mockReturnValue({ userPrivileges: [] });
@@ -66,12 +69,14 @@ beforeEach(() => {
     gender: 'female',
     birthDate: '1990-01-01',
   });
-  (getAdmissionLocations as jest.Mock).mockResolvedValue([
-    { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 1 },
-  ]);
-  (getBedByPatient as jest.Mock).mockResolvedValue(null);
-  (getBedDetails as jest.Mock).mockResolvedValue(null);
-  mockRoomList.mockResolvedValue({ headings: ['Bed', 'Name'], rows: [] });
+  (getAdmissionLocations as jest.Mock).mockResolvedValue(
+    toWardEntries([
+      { uuid: 'W', name: 'General Ward', totalBeds: 3, occupiedBeds: 1 },
+    ]),
+  );
+  (getBedsByPatient as jest.Mock).mockResolvedValue([]);
+  (getBedById as jest.Mock).mockResolvedValue(null);
+  mockRoomList.mockResolvedValue([]);
   serve([
     availableBed(1, { roomName: 'R', bedTagMaps: [tagMap('Lost')] }),
     occupiedBed(2, patientRef('P1'), { roomName: 'R' }),
@@ -125,10 +130,7 @@ describe('BedManagementPage accessibility', () => {
   });
 
   it('BM-BED-43: the list with rows and an empty list have no violations', async () => {
-    mockRoomList.mockResolvedValue({
-      headings: ['Bed', 'Name'],
-      rows: [{ Bed: 'G2', Name: 'Jane Doe' }],
-    });
+    mockRoomList.mockResolvedValue([{ Bed: 'G2', Name: 'Jane Doe' }]);
     const withRows = renderBedPage(PATIENT, {
       extra: <ListMode />,
       config: HANDLER,
@@ -138,7 +140,7 @@ describe('BedManagementPage accessibility', () => {
     expect(await axe(withRows.container)).toHaveNoViolations();
     withRows.unmount();
 
-    mockRoomList.mockResolvedValue({ headings: [], rows: [] });
+    mockRoomList.mockResolvedValue([]);
     const empty = renderBedPage(PATIENT, {
       extra: <ListMode />,
       config: HANDLER,
@@ -252,13 +254,10 @@ describe('BedManagementPage accessibility', () => {
     expect(await axe(unconfigured.container)).toHaveNoViolations();
     unconfigured.unmount();
 
-    mockRoomList.mockResolvedValue({
-      headings: ['Bed', 'Name'],
-      rows: [
-        { Bed: 'G1', Name: 'Bob' },
-        { Bed: 'G2', Name: 'Alice' },
-      ],
-    });
+    mockRoomList.mockResolvedValue([
+      { Bed: 'G1', Name: 'Bob' },
+      { Bed: 'G2', Name: 'Alice' },
+    ]);
     const sorted = renderBedPage(PATIENT, {
       extra: <ListMode />,
       config: HANDLER,

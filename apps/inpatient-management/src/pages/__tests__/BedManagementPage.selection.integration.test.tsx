@@ -3,6 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { failedRequest } from '../../components/WardView/__tests__/wardViewFixtures';
 import { BED_ANNOUNCEMENT_TEST_ID } from '../../constants/bed';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
+import {
+  toBedResponse,
+  toDetailResponse,
+} from '../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../domain/navigation';
 import { occupiedBed, patientRef, setTestLanguage } from './bedPageFixtures';
 import {
@@ -20,20 +24,16 @@ import { renderBedPage as renderPage } from './renderBedPage';
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useUserPrivilege: jest.fn(),
 }));
-jest.mock('../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-}));
-jest.mock('../../services/wardList', () => ({ getRoomPatientList: jest.fn() }));
 
 beforeEach(arrangeBedServices);
 afterEach(async () => {
@@ -105,22 +105,24 @@ describe('BedManagementPage wiring: bed selection', () => {
   });
 
   it('BM-BED-60: when the occupant has no name the announcement uses the identifier', async () => {
-    mockDetail.mockResolvedValue({
-      uuid: 'W-GEN',
-      name: 'General Ward',
-      totalBeds: 2,
-      occupiedBeds: 2,
-      bedLayouts: [
-        occupiedBed(2, patientRef('P1'), { roomName: 'Room-1' }),
-        occupiedBed(
-          8,
-          patientRef('P2', { name: null, identifier: 'ABC200002' }),
-          {
-            roomName: 'Room-1',
-          },
-        ),
-      ],
-    });
+    mockDetail.mockResolvedValue(
+      toDetailResponse({
+        uuid: 'W-GEN',
+        name: 'General Ward',
+        totalBeds: 2,
+        occupiedBeds: 2,
+        bedLayouts: [
+          occupiedBed(2, patientRef('P1'), { roomName: 'Room-1' }),
+          occupiedBed(
+            8,
+            patientRef('P2', { name: null, identifier: 'ABC200002' }),
+            {
+              roomName: 'Room-1',
+            },
+          ),
+        ],
+      }),
+    );
     renderPage(patientUrl('P1', SCOPE));
     await userEvent.click(await bed(/Bed G8/));
 
@@ -169,7 +171,9 @@ describe('BedManagementPage wiring: bed selection', () => {
 describe('BedManagementPage wiring: details panel', () => {
   it('BM-BED-11: clicking an occupied bed without patient context opens the bed route and shows its occupant in Patient Details', async () => {
     mockBedDetails.mockImplementation((bedId: number) =>
-      Promise.resolve(bedDetails(bedId, { patients: bedId === 8 ? [P2] : [] })),
+      Promise.resolve(
+        toBedResponse(bedDetails(bedId, { patients: bedId === 8 ? [P2] : [] })),
+      ),
     );
     const probe = renderPage(`${toAppPath(INPATIENT_ROUTES.beds)}${SCOPE}`);
     await userEvent.click(await bed(/Bed G8/));
@@ -180,7 +184,9 @@ describe('BedManagementPage wiring: details panel', () => {
   });
 
   it('BM-BED-21: a route bed that is not in the displayed room selects no bed, keeps the occupant in Patient Details and leaves Bed Details blank', async () => {
-    mockBedDetails.mockResolvedValue(bedDetails(8, { patients: [P2] }));
+    mockBedDetails.mockResolvedValue(
+      toBedResponse(bedDetails(8, { patients: [P2] })),
+    );
     renderPage(
       `${toAppPath(buildBedsPath({ bedId: 8 }))}?ward=W-GEN&room=Room-2`,
     );

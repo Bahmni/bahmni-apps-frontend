@@ -1,34 +1,32 @@
-import { getFormattedPatientById } from '@bahmni/services';
+import {
+  getAdmissionLocationDetail,
+  getAdmissionLocations,
+  getBedById,
+  getBedsByPatient,
+  getFormattedPatientById,
+} from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { INPATIENT_ROUTES, buildBedsPath } from '../../constants/routes';
+import { toBedResponse } from '../../domain/__tests__/apiFixtures';
 import { toAppPath } from '../../domain/navigation';
 import { patientRef } from '../../pages/__tests__/bedPageFixtures';
-import { getBedByPatient, getBedDetails } from '../../services/bed';
-import type { BedDetails } from '../../services/bed';
-import {
-  getAdmissionLocationDetail,
-  getAdmissionLocations,
-} from '../../services/ward';
+import type { BedDetails } from '../../types/bed';
 import { useBedPanelPatient } from '../useBedPanelPatient';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
-}));
-jest.mock('../../services/ward', () => ({
   getAdmissionLocations: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
 }));
 
 const mockDemographics = getFormattedPatientById as jest.Mock;
-const mockBedDetails = getBedDetails as jest.Mock;
-const mockPatientBed = getBedByPatient as jest.Mock;
+const mockBedDetails = getBedById as jest.Mock;
+const mockPatientBed = getBedsByPatient as jest.Mock;
 
 const bedDetails = (patientUuids: string[]): BedDetails => ({
   bedId: 9,
@@ -74,7 +72,7 @@ const setup = (url: string) => {
 beforeEach(() => {
   (getAdmissionLocations as jest.Mock).mockResolvedValue([]);
   (getAdmissionLocationDetail as jest.Mock).mockResolvedValue(null);
-  mockPatientBed.mockResolvedValue(null);
+  mockPatientBed.mockResolvedValue([]);
   mockDemographics.mockResolvedValue({ id: 'P1', fullName: 'Name P1' });
 });
 
@@ -91,11 +89,11 @@ describe('useBedPanelPatient', () => {
   });
 
   it('FR-BED-010: bed mode uses the first occupant of the route bed, and no patient when the bed is free', async () => {
-    mockBedDetails.mockResolvedValue(bedDetails(['P7', 'P8']));
+    mockBedDetails.mockResolvedValue(toBedResponse(bedDetails(['P7', 'P8'])));
     const occupied = setup(toAppPath(buildBedsPath({ bedId: 9 })));
     await waitFor(() => expect(occupied.current.patientUuid).toBe('P7'));
 
-    mockBedDetails.mockResolvedValue(bedDetails([]));
+    mockBedDetails.mockResolvedValue(toBedResponse(bedDetails([])));
     mockDemographics.mockClear();
     const free = setup(toAppPath(buildBedsPath({ bedId: 10 })));
     await waitFor(() => expect(mockBedDetails).toHaveBeenCalledTimes(2));

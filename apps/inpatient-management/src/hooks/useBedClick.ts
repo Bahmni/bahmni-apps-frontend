@@ -1,7 +1,7 @@
 import { useTranslation } from '@bahmni/services';
 import { matchPath } from 'react-router';
 import { INPATIENT_ROUTES } from '../constants/routes';
-import type { BedLayoutItem } from '../services/ward';
+import type { BedLayoutItem } from '../types/ward';
 import { useBedAnnouncement } from './useBedAnnouncement';
 import { useBedLayoutContext } from './useBedLayoutContext';
 import { useBedSelection } from './useBedSelection';
