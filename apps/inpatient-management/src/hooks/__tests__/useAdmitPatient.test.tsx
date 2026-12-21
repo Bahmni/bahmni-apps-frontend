@@ -1,9 +1,10 @@
 import { act } from '@testing-library/react';
 import {
+  admitBedResponse,
   encounterConfigFixture,
   visitSummaryFixture,
 } from '../../domain/__tests__/admitFixtures';
-import { getAdtInvalidationKeys } from '../../services/queryKeys';
+import { getAdtInvalidationKeys } from '../queryKeys';
 import {
   admission,
   admit,
@@ -11,7 +12,8 @@ import {
   bodyOfCall,
   failedRequest,
   freeBed,
-  layout,
+  freeBedResponse,
+  layoutResponse,
   mockAssign,
   mockBed,
   mockConfig,
@@ -31,19 +33,14 @@ jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: mockAddNotification }),
   useActivePractitioner: () => ({ practitioner: { uuid: 'pr-1' } }),
 }));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getBedById: jest.fn(),
+  assignBed: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('../loginLocation', () => ({ readLoginLocationUuid: jest.fn() }));
 jest.mock('../useSelectedTargetBed');
@@ -64,11 +61,11 @@ describe('useAdmitPatient: a plain admit', () => {
     const calls: string[] = [];
     mockBed.mockImplementation(() => {
       calls.push('bed');
-      return Promise.resolve(freeBed);
+      return Promise.resolve(freeBedResponse);
     });
     mockLayout.mockImplementation(() => {
       calls.push('layout');
-      return Promise.resolve(layout());
+      return Promise.resolve(layoutResponse());
     });
     mockCreate.mockImplementation(() => {
       calls.push('encounter');
@@ -76,7 +73,7 @@ describe('useAdmitPatient: a plain admit', () => {
     });
     mockAssign.mockImplementation(() => {
       calls.push('assign');
-      return Promise.resolve(freeBed);
+      return Promise.resolve(freeBedResponse);
     });
     const { client, run } = setup();
     // A cached read that would block the bed: only a fresh read passes.
@@ -159,10 +156,11 @@ describe('useAdmitPatient: a plain admit', () => {
   });
 
   it('DEF-ADMIT-10, BM-ADMIT-36: a second patient on the bed in the verification read replaces the success toast by a warning, and everything is invalidated', async () => {
-    mockBed.mockResolvedValueOnce(freeBed).mockResolvedValueOnce({
-      ...freeBed,
-      patients: [{ uuid: 'p1' }, { uuid: 'p2' }],
-    });
+    mockBed
+      .mockResolvedValueOnce(freeBedResponse)
+      .mockResolvedValueOnce(
+        admitBedResponse({ patients: [{ uuid: 'p1' }, { uuid: 'p2' }] }),
+      );
     const { invalidatedKeys, run } = setup();
 
     const outcome = await run(admit());
@@ -187,7 +185,7 @@ describe('useAdmitPatient: a plain admit', () => {
 
   it('BM-ADMIT-09: when the verification read cannot be made the assignment, which succeeded, is still announced as a success (plan OP-1)', async () => {
     mockBed
-      .mockResolvedValueOnce(freeBed)
+      .mockResolvedValueOnce(freeBedResponse)
       .mockRejectedValueOnce(failedRequest(500));
     const { run } = setup();
 

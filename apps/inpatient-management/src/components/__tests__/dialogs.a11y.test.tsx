@@ -25,6 +25,18 @@ jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getFormattedPatientById: jest.fn(),
   searchConceptByName: jest.fn(),
+  getAdmissionLocations: jest.fn(),
+  getAdmissionLocationDetail: jest.fn(),
+  getBedById: jest.fn(),
+  getBedsByPatient: jest.fn(),
+  assignBed: jest.fn(),
+  getSqlSearchRows: jest.fn(),
+  getOpenVisitsByPatient: jest.fn(),
+  getVisitSummary: jest.fn(),
+  getVisitLocationUUID: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
@@ -34,28 +46,6 @@ jest.mock('@bahmni/widgets', () => ({
 }));
 jest.mock('../../hooks/loginLocation', () => ({
   readLoginLocationUuid: () => 'login-1',
-}));
-jest.mock('../../services/ward', () => ({
-  getAdmissionLocations: jest.fn(),
-  getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  getBedByPatient: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../services/wardList', () => ({ getRoomPatientList: jest.fn() }));
-jest.mock('../../services/visit', () => ({
-  getActiveVisits: jest.fn(),
-  getVisitSummary: jest.fn(),
-  getVisitLocation: jest.fn(),
-}));
-jest.mock('../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
 }));
 
 beforeEach(arrangeAdmit);

@@ -1,4 +1,4 @@
-import type { VisitSummary } from '../services/visit/models';
+import type { VisitSummary } from '../types/visit';
 import type { AdmitBranch } from './admitBranch';
 import type { BedSnapshot } from './admitFlow';
 import type { AdmitConfigCode, NoteConcept } from './admitRequest';

@@ -82,7 +82,6 @@ describe('toBedDetails', () => {
       });
     },
   );
-  });
 
   it('BM-DATA-53: the identifier field wins over the display', () => {
     const bed = toBedDetails(

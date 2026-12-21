@@ -1,21 +1,24 @@
+import {
+  assignBed,
+  createAdtEncounter,
+  endVisitAndCreateAdtEncounter,
+  getAdmissionLocationDetail,
+  getBedById,
+  getVisitTypes,
+} from '@bahmni/services';
+import type { AdtEncounterRequest } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { Mock as JestMock } from 'jest-mock';
 import type { ReactNode } from 'react';
 import {
+  admitBedResponse,
   encounterConfigFixture,
   visitSummaryFixture,
 } from '../../domain/__tests__/admitFixtures';
+import { toDetailResponse } from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
 import { useInpatientConfig } from '../../providers/inpatientConfig';
-import {
-  createAdmissionEncounter,
-  endVisitAndCreateEncounter,
-} from '../../services/adtEncounter';
-import type { AdmitRequest } from '../../services/adtEncounter';
-import { assignBedToPatient, getBedDetails } from '../../services/bed';
-import { getEncounterConfig } from '../../services/encounterConfig';
-import { getAdmissionLocationDetail } from '../../services/ward';
 import type { AdmitChainInput, AdmitInput, AdmitOutcome } from '../admitChain';
 import { readLoginLocationUuid } from '../loginLocation';
 import { useAdmitPatient } from '../useAdmitPatient';
@@ -28,12 +31,12 @@ const asAsync = (fn: unknown): AsyncMock => fn as AsyncMock;
 const asSync = (fn: unknown): SyncMock => fn as SyncMock;
 
 // The test files `jest.mock` these modules; this helper only arranges their answers.
-export const mockBed = asAsync(getBedDetails);
+export const mockBed = asAsync(getBedById);
 export const mockLayout = asAsync(getAdmissionLocationDetail);
-export const mockCreate = asAsync(createAdmissionEncounter);
-export const mockEndVisit = asAsync(endVisitAndCreateEncounter);
-export const mockAssign = asAsync(assignBedToPatient);
-export const mockEncounterConfig = asAsync(getEncounterConfig);
+export const mockCreate = asAsync(createAdtEncounter);
+export const mockEndVisit = asAsync(endVisitAndCreateAdtEncounter);
+export const mockAssign = asAsync(assignBed);
+export const mockEncounterConfig = asAsync(getVisitTypes);
 export const mockLocation = asSync(readLoginLocationUuid);
 export const mockSelected = asSync(useSelectedTargetBed);
 export const mockConfig = asSync(useInpatientConfig);
@@ -45,12 +48,14 @@ export const BED = {
   wardName: 'General Ward',
   roomName: 'Room-1',
 };
+/** The cached view model of the free bed (cache seeds) and the API answers of the mocked clients. */
 export const freeBed = {
   bedId: 8,
   bedNumber: 'G4',
   wardUuid: 'w1',
   patients: [],
 };
+export const freeBedResponse = admitBedResponse();
 export const layout = (status: 'AVAILABLE' | 'OCCUPIED' = 'AVAILABLE') => ({
   uuid: 'w1',
   name: 'General Ward',
@@ -58,6 +63,9 @@ export const layout = (status: 'AVAILABLE' | 'OCCUPIED' = 'AVAILABLE') => ({
   occupiedBeds: 0,
   bedLayouts: [layoutItem({ bedId: 8, status })],
 });
+export const layoutResponse = (
+  status: 'AVAILABLE' | 'OCCUPIED' = 'AVAILABLE',
+) => toDetailResponse(layout(status));
 export const admission = {
   encounterUuid: 'e1',
   visitUuid: 'v1',
@@ -99,11 +107,11 @@ export const failedRequest = (status: number, data?: unknown): Error =>
 
 /** The default answers of every module mock; `clearSelectedBed` is the spy of the test. */
 export const arrangeHookMocks = (clearSelectedBed: unknown): void => {
-  mockBed.mockResolvedValue(freeBed);
-  mockLayout.mockResolvedValue(layout());
+  mockBed.mockResolvedValue(freeBedResponse);
+  mockLayout.mockResolvedValue(layoutResponse());
   mockCreate.mockResolvedValue(admission);
   mockEndVisit.mockResolvedValue(admission);
-  mockAssign.mockResolvedValue(freeBed);
+  mockAssign.mockResolvedValue(freeBedResponse);
   mockEncounterConfig.mockResolvedValue(encounterConfigFixture());
   mockLocation.mockReturnValue('loc-1');
   mockSelected.mockReturnValue({ clearSelectedBed });
@@ -144,5 +152,8 @@ export const notificationsOf = (spy: {
   spy.mock.calls.map(([notification]) => notification as NotificationRecord);
 
 /** The request body of a call of an encounter service mock (the typed mocks see their arguments as `never`). */
-export const bodyOfCall = (mock: AsyncMock, call: number): AdmitRequest =>
-  mock.mock.calls[call][0] as unknown as AdmitRequest;
+export const bodyOfCall = (
+  mock: AsyncMock,
+  call: number,
+): AdtEncounterRequest =>
+  mock.mock.calls[call][0] as unknown as AdtEncounterRequest;

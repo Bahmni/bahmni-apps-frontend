@@ -1,14 +1,18 @@
 import { act } from '@testing-library/react';
-import { visitSummaryFixture } from '../../domain/__tests__/admitFixtures';
-import { getAdtInvalidationKeys } from '../../services/queryKeys';
+import {
+  admitBedResponse,
+  visitSummaryFixture,
+} from '../../domain/__tests__/admitFixtures';
+import { getAdtInvalidationKeys } from '../queryKeys';
 import {
   admission,
   admit,
   arrangeHookMocks,
   bodyOfCall,
   failedRequest,
-  freeBed,
+  freeBedResponse,
   layout,
+  layoutResponse,
   mockAssign,
   mockBed,
   mockCreate,
@@ -25,19 +29,14 @@ jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: mockAddNotification }),
   useActivePractitioner: () => ({ practitioner: { uuid: 'pr-1' } }),
 }));
-jest.mock('../../services/bed', () => ({
-  getBedDetails: jest.fn(),
-  assignBedToPatient: jest.fn(),
-}));
-jest.mock('../../services/ward', () => ({
+jest.mock('@bahmni/services', () => ({
+  ...jest.requireActual('@bahmni/services'),
+  getBedById: jest.fn(),
+  assignBed: jest.fn(),
   getAdmissionLocationDetail: jest.fn(),
-}));
-jest.mock('../../services/adtEncounter', () => ({
-  createAdmissionEncounter: jest.fn(),
-  endVisitAndCreateEncounter: jest.fn(),
-}));
-jest.mock('../../services/encounterConfig', () => ({
-  getEncounterConfig: jest.fn(),
+  createAdtEncounter: jest.fn(),
+  endVisitAndCreateAdtEncounter: jest.fn(),
+  getVisitTypes: jest.fn(),
 }));
 jest.mock('../loginLocation', () => ({ readLoginLocationUuid: jest.fn() }));
 jest.mock('../useSelectedTargetBed');
@@ -60,7 +59,7 @@ describe('useAdmitPatient: the visit-type conflict branches', () => {
     const calls: string[] = [];
     mockBed.mockImplementation(() => {
       calls.push('bed');
-      return Promise.resolve(freeBed);
+      return Promise.resolve(freeBedResponse);
     });
     mockEndVisit.mockImplementation(() => {
       calls.push('endVisit');
@@ -145,10 +144,9 @@ describe('useAdmitPatient: the visit-type conflict branches', () => {
 });
 
 describe('useAdmitPatient: a bed that is taken', () => {
-  const occupied = {
-    ...freeBed,
+  const occupied = admitBedResponse({
     patients: [{ uuid: 'p2', identifier: 'IQ201', name: 'Jane Doe' }],
-  };
+  });
 
   it('BM-ADMIT-26: a patient on the bed in the fresh read refuses the admit with their identifier, creates nothing, clears the selection and refreshes the grid', async () => {
     mockBed.mockResolvedValue(occupied);
@@ -177,7 +175,7 @@ describe('useAdmitPatient: a bed that is taken', () => {
   });
 
   it('DEF-ADMIT-18, BM-ADMIT-46, BM-ADMIT-09: a bed the fresh ward layout marks OCCUPIED is refused although it lists no patient and the cached layout still says AVAILABLE, without an identifier', async () => {
-    mockLayout.mockResolvedValue(layout('OCCUPIED'));
+    mockLayout.mockResolvedValue(layoutResponse('OCCUPIED'));
     const { client, run } = setup();
     // A cached layout that never goes stale: only an explicit fresh read of the layout can see the change.
     client.setQueryData(['inpatient', 'ward', 'w1'], layout('AVAILABLE'));

@@ -1,7 +1,7 @@
+import type { AdtEncounterRequest } from '@bahmni/services';
 import { ADMISSION_ENCOUNTER_TYPE } from '../constants/admit';
-import type { AdmitRequest } from '../services/adtEncounter/models';
-import type { EncounterConfig } from '../services/encounterConfig/models';
-import type { VisitSummary } from '../services/visit/models';
+import type { EncounterConfig } from '../types/encounterConfig';
+import type { VisitSummary } from '../types/visit';
 import type { AdmitBranch } from './admitBranch';
 import { getEncounterTypeUuid, getVisitTypeUuid } from './encounterConfig';
 import { isVisitOpen } from './visit';
@@ -84,7 +84,7 @@ export const buildAdmitRequest = (input: {
   noteText: string;
   locationUuid: string;
   practitionerUuid: string;
-}): AdmitRequest => {
+}): AdtEncounterRequest => {
   if (!input.practitionerUuid) {
     throw new Error('An admission needs the uuid of the active practitioner');
   }

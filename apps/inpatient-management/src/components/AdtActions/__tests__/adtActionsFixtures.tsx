@@ -1,4 +1,12 @@
-import { searchConceptByName } from '@bahmni/services';
+import {
+  assignBed,
+  createAdtEncounter,
+  endVisitAndCreateAdtEncounter,
+  getAdmissionLocationDetail,
+  getBedById,
+  getVisitTypes,
+  searchConceptByName,
+} from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -9,9 +17,11 @@ import {
 } from '@testing-library/react';
 import type { Mock as JestMock } from 'jest-mock';
 import {
+  admitBedResponse,
   encounterConfigFixture,
   visitSummaryFixture,
 } from '../../../domain/__tests__/admitFixtures';
+import { toDetailResponse } from '../../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../../domain/__tests__/factories';
 import { useActiveVisit } from '../../../hooks/useActiveVisit';
 import { useBedLayoutContext } from '../../../hooks/useBedLayoutContext';
@@ -19,13 +29,6 @@ import { usePatientBed } from '../../../hooks/usePatientBed';
 import { usePatientDemographics } from '../../../hooks/usePatientDemographics';
 import { useSelectedTargetBed } from '../../../hooks/useSelectedTargetBed';
 import { useInpatientConfig } from '../../../providers/inpatientConfig';
-import {
-  createAdmissionEncounter,
-  endVisitAndCreateEncounter,
-} from '../../../services/adtEncounter';
-import { assignBedToPatient, getBedDetails } from '../../../services/bed';
-import { getEncounterConfig } from '../../../services/encounterConfig';
-import { getAdmissionLocationDetail } from '../../../services/ward';
 import { AdtActions } from '../AdtActions';
 
 /** Module mocks whose answers each test arranges (the `jest` namespace is not available to the lib typecheck). */
@@ -43,12 +46,12 @@ export const mockDemographics = asSync(usePatientDemographics);
 export const mockSelected = asSync(useSelectedTargetBed);
 export const mockConfig = asSync(useInpatientConfig);
 export const mockConcept = asAsync(searchConceptByName);
-export const mockBed = asAsync(getBedDetails);
+export const mockBed = asAsync(getBedById);
 export const mockLayout = asAsync(getAdmissionLocationDetail);
-export const mockAssign = asAsync(assignBedToPatient);
-export const mockCreate = asAsync(createAdmissionEncounter);
-export const mockEndVisit = asAsync(endVisitAndCreateEncounter);
-export const mockEncounterConfig = asAsync(getEncounterConfig);
+export const mockAssign = asAsync(assignBed);
+export const mockCreate = asAsync(createAdtEncounter);
+export const mockEndVisit = asAsync(endVisitAndCreateAdtEncounter);
+export const mockEncounterConfig = asAsync(getVisitTypes);
 
 export const ALL = [
   'Assign Beds',
@@ -63,19 +66,16 @@ export const SELECTED = {
   wardName: 'General Ward',
   roomName: 'General Ward Room-1',
 };
-export const freeBed = {
-  bedId: 8,
-  bedNumber: 'G4',
-  wardUuid: 'w1',
-  patients: [],
-};
-export const layoutOf = (bedId: number) => ({
-  uuid: 'w1',
-  name: 'General Ward',
-  totalBeds: 1,
-  occupiedBeds: 0,
-  bedLayouts: [layoutItem({ bedId, status: 'AVAILABLE' })],
-});
+/** The API answers of the mocked clients (`beds/{id}`, the ward layout). */
+const freeBed = admitBedResponse();
+export const layoutOf = (bedId: number) =>
+  toDetailResponse({
+    uuid: 'w1',
+    name: 'General Ward',
+    totalBeds: 1,
+    occupiedBeds: 0,
+    bedLayouts: [layoutItem({ bedId, status: 'AVAILABLE' })],
+  });
 
 /** The shared client rethrows `new Error(message, { cause: axiosError })`; mirrors `errors.test.ts`. */
 export const failedRequest = (status: number): Error =>
