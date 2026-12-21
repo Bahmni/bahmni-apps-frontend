@@ -16,8 +16,8 @@ Bahmni is an open-source healthcare information system designed to serve healthc
 
 ## Prerequisites
 
-- Node.js (v18.x or later recommended)
-- Yarn (v1.22.x or later recommended)
+- Node.js (v22.22 or later)
+- Yarn 4, managed through [Corepack](https://yarnpkg.com/corepack): run `corepack enable` once (on Node.js 25 or later, first run `npm install -g corepack`)
 
 ## Getting Started
 
