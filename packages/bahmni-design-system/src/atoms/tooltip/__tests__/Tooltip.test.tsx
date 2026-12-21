@@ -10,13 +10,11 @@ const DESCRIPTION = 'You need more privileges';
 
 const renderTooltip = () =>
   render(
-    <>
-      <Tooltip description={DESCRIPTION} testId="tooltip-test-id">
-        <Button aria-disabled="true" kind="ghost" size="sm">
-          Edit
-        </Button>
-      </Tooltip>
-    </>,
+    <Tooltip description={DESCRIPTION} testId="tooltip-test-id">
+      <Button aria-disabled="true" kind="ghost" size="sm">
+        Edit
+      </Button>
+    </Tooltip>,
   );
 
 const isOpen = () =>
