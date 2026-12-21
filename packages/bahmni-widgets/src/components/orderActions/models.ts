@@ -1,5 +1,5 @@
 export enum OrderActionType {
-  Cancel = 'cancel',
+  CANCEL = 'cancel',
 }
 
 export interface OrderAction {

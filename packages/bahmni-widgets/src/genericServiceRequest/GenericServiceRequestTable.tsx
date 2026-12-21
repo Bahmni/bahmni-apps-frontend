@@ -56,7 +56,7 @@ const getAvailableActions = (
 ): OrderAction[] =>
   actions.filter(
     (action) =>
-      action.type !== OrderActionType.Cancel ||
+      action.type !== OrderActionType.CANCEL ||
       (request.status !== ServiceRequestStatus.Completed &&
         request.status !== ServiceRequestStatus.Revoked),
   );

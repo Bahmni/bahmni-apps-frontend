@@ -7,7 +7,7 @@ export const handleOrderAction = (
   serviceRequest: ServiceRequest | undefined,
   categoryName: string,
 ): void => {
-  if (action.type !== OrderActionType.Cancel || !serviceRequest) return;
+  if (action.type !== OrderActionType.CANCEL || !serviceRequest) return;
   const orderToCancel: ServiceRequest = {
     ...serviceRequest,
     category: [{ text: categoryName }],

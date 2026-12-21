@@ -408,7 +408,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   ) =>
     permittedActions.filter(
       (action) =>
-        action.type !== OrderActionType.Cancel ||
+        action.type !== OrderActionType.CANCEL ||
         isCancelAllowed(investigation, primaryInvestigation),
     );
 
