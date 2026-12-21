@@ -17,7 +17,7 @@ import {
   formatDateTime,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo } from 'react';
 
 import {
   Actions,
@@ -30,7 +30,7 @@ import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
-import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   ServiceRequestViewModel,
@@ -93,7 +93,8 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   const tasksControlConfig = config?.tasksControlConfig as
     | Record<string, unknown>
     | undefined;
-  const { userPrivileges } = useUserPrivilege();
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
   const permittedActions = useMemo(
     () =>
       filterByRequiredPrivilege(

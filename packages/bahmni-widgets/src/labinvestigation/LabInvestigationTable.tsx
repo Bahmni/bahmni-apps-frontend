@@ -20,7 +20,13 @@ import {
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
-import React, { useCallback, useMemo, useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useMemo,
+  useEffect,
+  useState,
+} from 'react';
 
 import {
   Actions,
@@ -37,7 +43,7 @@ import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
-import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
@@ -99,7 +105,8 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
   const { addNotification } = useNotification();
   const categoryName = config?.orderType as string;
   const numberOfVisits = config?.numberOfVisits as number;
-  const { userPrivileges } = useUserPrivilege();
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
   const permittedActions = useMemo(
     () =>
       filterByRequiredPrivilege(

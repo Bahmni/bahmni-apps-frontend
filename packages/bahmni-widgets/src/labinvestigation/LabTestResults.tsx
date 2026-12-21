@@ -1,4 +1,4 @@
-import { SortableDataTable } from '@bahmni/design-system';
+import { DataTable } from '@bahmni/design-system';
 import { useTranslation, getDiagnosticReportBundle } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo } from 'react';
@@ -88,8 +88,8 @@ const LabTestResults: React.FC<LabTestResultsProps> = ({ test }) => {
   }
 
   return (
-    <SortableDataTable
-      headers={tableHeaders}
+    <DataTable
+      columns={tableHeaders}
       rows={tableRows}
       loading={isLoading}
       errorStateMessage={isError ? t('LAB_TEST_ERROR_LOADING') : undefined}
