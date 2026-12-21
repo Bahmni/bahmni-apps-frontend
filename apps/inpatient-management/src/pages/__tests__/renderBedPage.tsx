@@ -1,5 +1,9 @@
 import type { BedToolbarSlots } from '@bahmni/widgets';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  type QueryClientConfig,
+} from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
 import {
@@ -36,11 +40,13 @@ export interface PageOptions extends BedToolbarSlots {
   extra?: ReactNode;
   /** `null`: the deployment config is not available. */
   config?: Partial<InpatientConfig> | null;
+  /** Replaces the default test client options (retry off), for example with the app's own cache defaults. */
+  queryConfig?: QueryClientConfig;
 }
 
 export const renderBedPage = (
   url: string,
-  { extra, config, printAction }: PageOptions = {},
+  { extra, config, printAction, queryConfig }: PageOptions = {},
 ) => {
   const probe = {} as Probe;
   const LocationProbe = () => {
@@ -49,9 +55,9 @@ export const renderBedPage = (
     probe.navigate = useNavigate();
     return null;
   };
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const client = new QueryClient(
+    queryConfig ?? { defaultOptions: { queries: { retry: false } } },
+  );
   const view = render(
     <QueryClientProvider client={client}>
       <ConfigProvider config={config === null ? null : inpatientConfig(config)}>

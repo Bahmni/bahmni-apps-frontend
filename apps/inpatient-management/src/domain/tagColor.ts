@@ -2,7 +2,7 @@ import { getReadableTextTone } from '@bahmni/design-system';
 import { TEXT_TONE_LUMINANCE_THRESHOLD } from '../constants/bed';
 import { DEFAULT_BED_TAG_COLOR } from '../constants/data';
 import type { ColorForTag } from '../providers/inpatientConfig/models';
-import type { BedTagMap } from '../types/bedTag';
+import type { BedTag, BedTagMap } from '../types/bedTag';
 
 const MULTI_TAG_KEY = 'MULTITAG_KEY';
 const MULTI_TAG_LABEL = 'MultiTag';
@@ -34,13 +34,13 @@ export const resolveBedTagColor = (
 
 const tagNameCollator = new Intl.Collator('en', { sensitivity: 'base' });
 
+/** Orders two tags by name (case-insensitive), then id: the one display order of every tag list (FR-TAG-005). */
+export const compareTagsByName = (a: BedTag, b: BedTag): number =>
+  tagNameCollator.compare(a.name, b.name) || a.id - b.id;
+
 /** Tag maps sorted by tag name, then id, for display: the server returns an unordered Set (FR-DATA-009). */
 export const sortTagMapsByName = (bedTagMaps: BedTagMap[]): BedTagMap[] =>
-  [...bedTagMaps].sort(
-    (a, b) =>
-      tagNameCollator.compare(a.bedTag.name, b.bedTag.name) ||
-      a.bedTag.id - b.bedTag.id,
-  );
+  [...bedTagMaps].sort((a, b) => compareTagsByName(a.bedTag, b.bedTag));
 
 /**
  * Text tone for a tag background (FR-BED-003, DEF-BED-08): dark text above the luminance threshold, light below;

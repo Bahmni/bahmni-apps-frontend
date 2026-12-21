@@ -1,0 +1,18 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+
+.wrapper {
+  display: inline-flex;
+  margin-inline-start: $spacing-03;
+}
+
+// Looks unavailable but stays focusable, so the reason in its tooltip can be read (aria-disabled, not `disabled`).
+.unavailable {
+  color: $text-disabled;
+  cursor: not-allowed;
+
+  &:hover {
+    background-color: transparent;
+    color: $text-disabled;
+  }
+}

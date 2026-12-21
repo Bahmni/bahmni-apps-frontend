@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { AdtActions } from '../components/AdtActions';
 import { BedDetailsPanel } from '../components/BedDetailsPanel';
 import { BedLayout } from '../components/BedLayout';
+import { EditBedTags } from '../components/EditBedTags';
 import { WardView } from '../components/WardView';
 import styles from './styles/BedManagementPage.module.scss';
 
@@ -20,7 +21,10 @@ export const BedManagementPage = ({ printAction }: BedToolbarSlots) => {
     >
       <div className={styles.panel}>
         <BedDetailsPanel
-          slots={{ adtActions: <AdtActions key={patientUuid ?? 'none'} /> }}
+          slots={{
+            adtActions: <AdtActions key={patientUuid ?? 'none'} />,
+            editTagsAction: <EditBedTags />,
+          }}
         />
       </div>
       <div className={styles.content}>

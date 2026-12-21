@@ -5,6 +5,9 @@ export const ASSIGN_BEDS_PRIVILEGE = 'Assign Beds';
 export const EDIT_ADMISSION_LOCATIONS_PRIVILEGE = 'Edit Admission Locations';
 export const EDIT_ENCOUNTERS_PRIVILEGE = 'Edit Encounters';
 export const EDIT_BED_TAGS_PRIVILEGE = 'Edit Bed Tags';
+/** Server privileges the tag-map writes and `GET bedTag` also need (spec 008 FR-TAG-021). */
+export const GET_BED_TAGS_PRIVILEGE = 'Get Bed Tags';
+export const GET_BEDS_PRIVILEGE = 'Get Beds';
 
 /** The only spelling of the search parameter names used by the app. */
 export const INPATIENT_SEARCH_PARAMS = {

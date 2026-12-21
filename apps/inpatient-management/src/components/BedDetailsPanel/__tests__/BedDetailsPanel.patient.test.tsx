@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { subDays, subMonths } from 'date-fns';
+import { format, subDays, subMonths } from 'date-fns';
 import { setTestLanguage } from '../../../pages/__tests__/bedPageFixtures';
 import {
   arrangePanelServices,
@@ -65,7 +65,9 @@ describe('BedDetailsPanel patient values', () => {
   it('DEF-BED-13, BM-BED-59: age is written with unit words in en and es, never as raw keys', async () => {
     const age = async (birthDate: Date, label = 'Age:') => {
       mockDemographics.mockResolvedValue(
-        demographics({ birthDate: birthDate.toISOString().slice(0, 10) }),
+        // The app reads the date in local time, so the fixture is written in local time too (a UTC date is a day off
+        // between local midnight and UTC midnight).
+        demographics({ birthDate: format(birthDate, 'yyyy-MM-dd') }),
       );
       const view = renderPanel(patientUrl());
       await screen.findByText('Jane Doe');

@@ -1,0 +1,45 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.context {
+  @include type-style("label-01");
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03 $spacing-05;
+  margin-block-end: $spacing-05;
+  color: $text-secondary;
+}
+
+.status {
+  @include type-style("helper-text-01");
+
+  margin: $spacing-03 0 0;
+  color: $text-secondary;
+}
+
+// At least 480 px wide from 1024 px up; below 600 px Carbon's modal container is already the full width (a sheet).
+.dialog {
+  :global(.cds--modal-container) {
+    @media (min-width: 64rem) {
+      min-inline-size: 30rem;
+    }
+  }
+}
+
+.failures {
+  max-inline-size: none;
+  margin-block-start: $spacing-05;
+}
+
+.failureList {
+  margin: 0;
+  padding-inline-start: $spacing-05;
+}
+
+.partial {
+  @include type-style("body-compact-01");
+
+  margin: $spacing-03 0 0;
+}

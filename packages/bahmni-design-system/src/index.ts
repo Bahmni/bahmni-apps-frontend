@@ -51,6 +51,7 @@ export { Breadcrumb, type BreadcrumbProps } from './atoms/breadcrumb';
 export { Tile, type TileProps } from './atoms/tile';
 export { ClickableTile, type ClickableTileProps } from './atoms/clickableTile';
 export { Tag, type TagProps } from './atoms/tag';
+export { Tooltip, type TooltipProps } from './atoms/tooltip';
 export { SelectableTag, type SelectableTagProps } from './atoms/selectableTag';
 export {
   Icon,
@@ -125,6 +126,12 @@ export {
   type ToggleButtonGroupProps,
   type ToggleButtonGroupItem,
 } from './molecules/toggleButtonGroup';
+export {
+  TagPicker,
+  type TagPickerProps,
+  type TagPickerItem,
+  type TagPickerLabels,
+} from './molecules/tagPicker';
 export {
   OccupancyTile,
   type OccupancyTileProps,
