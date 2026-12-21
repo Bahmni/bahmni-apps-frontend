@@ -6,9 +6,10 @@ import {
   getEncounterSessionSnapshot,
   dispatchConsultationStart,
 } from '@bahmni/services';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
-import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { useEncounterSession } from '../../../hooks/useEncounterSession';
 import { usePatientVisit } from '../../../hooks/usePatientVisit';
 import { useClinicalConfig } from '../../../providers/clinicalConfig';
@@ -42,6 +43,8 @@ jest.mock('@bahmni/widgets', () => ({
   })),
   usePatientUUID: jest.fn(() => 'patient-uuid'),
   useHasPrivilege: jest.fn(() => true),
+  useNotification: jest.fn(() => ({ addNotification: jest.fn() })),
+  useUserPrivilege: jest.fn(() => ({ userPrivileges: [] })),
 }));
 
 jest.mock('../../../hooks/usePatientVisit', () => ({
@@ -137,7 +140,13 @@ describe('PatientHeader Component', () => {
 
   // Helper function to render with props
   const renderComponent = (props = {}) => {
-    return render(<PatientHeader {...defaultProps} {...props} />);
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PatientHeader {...defaultProps} {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
   };
   const mockTranslate = jest.fn((key: string) => {
     const translations: Record<string, string> = {
@@ -168,6 +177,18 @@ describe('PatientHeader Component', () => {
       isLoading: false,
       error: null,
       refetch: jest.fn(),
+    });
+  });
+
+  describe('Print button', () => {
+    it('renders Print before the New Consultation button', () => {
+      renderComponent();
+      const print = screen.getByTestId('document-print-button-mock');
+      const consultation = screen.getByTestId('consultation-action-button');
+      expect(
+        print.compareDocumentPosition(consultation) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
   });
 
@@ -437,9 +458,7 @@ describe('PatientHeader Component', () => {
       expect(getEncounterSessionSnapshot().canEditOrCreate).toBe(true);
 
       // Simulate patient change by re-rendering with different patientUUID
-      const { unmount } = await act(async () =>
-        render(<PatientHeader isActionAreaVisible={false} />),
-      );
+      const { unmount } = await act(async () => renderComponent());
 
       // The component should call resetEncounterSession on mount when patient changes
       // Since usePatientUUID is mocked to 'patient-uuid' and prevRef starts null, reset fires

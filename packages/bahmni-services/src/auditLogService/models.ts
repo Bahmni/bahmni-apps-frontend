@@ -23,7 +23,9 @@ export type AuditEventType =
   | 'REOPEN_EOC'
   | 'UPLOAD_PATIENT_DOCUMENT'
   | 'START_VISIT'
-  | 'RUN_REPORT';
+  | 'RUN_REPORT'
+  | 'USER_LOGIN_LOCATION_SUCCESS'
+  | 'USER_LOGIN_LOCATION_FAILED';
 
 // Query params accepted by the audit log list (GET) endpoint.
 // Mirrors the legacy `auditLogController`/`auditLogService` request shape.
