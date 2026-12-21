@@ -1,9 +1,15 @@
 import {
   FHIR_LAB_ORDER_CONCEPT_TYPE_EXTENSION_URL,
+  filterReplacementEntries,
   formatDateTime,
+  getServiceRequestsFromBundle,
 } from '@bahmni/services';
 import { Bundle, ServiceRequest, DiagnosticReport, Observation } from 'fhir/r4';
-import { extractAttachmentsFromDiagnosticReport } from '../utils/Investigations';
+import {
+  type CancellationDetails,
+  extractAttachmentsFromDiagnosticReport,
+  getCancellationDetailsByReplacedId,
+} from '../utils/Investigations';
 import {
   FormattedLabInvestigations,
   LabInvestigationPriority,
@@ -15,37 +21,21 @@ export enum REFERENCE_RANGE_CODE {
   NORMAL = 'normal',
 }
 
-export function filterLabInvestigationEntries(
+export function getLabInvestigationServiceRequests(
   labInvestigationBundle: Bundle<ServiceRequest>,
-): ServiceRequest[] {
-  if (!labInvestigationBundle.entry) return [];
-
-  const replacedIds = new Set(
-    labInvestigationBundle.entry
-      .flatMap((entry) => entry.resource?.replaces ?? [])
-      .map((ref) => ref.reference?.split('/').pop()) // extract ID from reference like "ServiceRequest/xyz"
-      .filter(Boolean), // remove undefined/null
-  );
-
-  // Filter out entries that either have a "replaces" field or are being replaced
-  const filteredEntries = labInvestigationBundle.entry.filter((entry) => {
-    const entryId = entry.resource?.id;
-    const isReplacer = (entry.resource?.replaces?.length ?? 0) > 0;
-    const isReplaced = replacedIds.has(entryId);
-    return !isReplacer && !isReplaced;
-  });
-
-  const filteredBundle: Bundle<ServiceRequest> = {
-    ...labInvestigationBundle,
-    entry: filteredEntries,
+): {
+  orders: ServiceRequest[];
+  cancellationDetailsByOrderId: Map<string, CancellationDetails>;
+} {
+  const serviceRequests = getServiceRequestsFromBundle(labInvestigationBundle);
+  return {
+    orders: filterReplacementEntries(
+      serviceRequests,
+      (serviceRequest) => serviceRequest.replaces,
+    ),
+    cancellationDetailsByOrderId:
+      getCancellationDetailsByReplacedId(serviceRequests),
   };
-
-  const labInvestigations =
-    filteredBundle.entry
-      ?.map((entry) => entry.resource)
-      .filter((r): r is ServiceRequest => r !== undefined) ?? [];
-
-  return labInvestigations;
 }
 
 /**
@@ -83,6 +73,7 @@ export const determineInvestigationType = (labTest: ServiceRequest): string => {
 export function formatLabInvestigations(
   labInvestigations: ServiceRequest[],
   t: (key: string) => string,
+  cancellationDetailsByOrderId: Map<string, CancellationDetails> = new Map(),
 ): FormattedLabInvestigations[] {
   return labInvestigations.map((labTest) => {
     const priority = mapLabInvestigationPriority(labTest);
@@ -96,6 +87,7 @@ export function formatLabInvestigations(
 
     const testType = determineInvestigationType(labTest);
     const note = labTest.note?.[0]?.text;
+    const cancellationDetails = cancellationDetailsByOrderId.get(labTest.id!);
 
     return {
       id: labTest.id!,
@@ -108,6 +100,8 @@ export function formatLabInvestigations(
       result: undefined,
       testType,
       note,
+      status: labTest.status.toLowerCase(),
+      ...(cancellationDetails && { cancellationDetails }),
     };
   });
 }

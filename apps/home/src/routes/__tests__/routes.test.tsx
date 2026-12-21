@@ -33,6 +33,10 @@ jest.mock('../../components/LoginPage', () => ({
   LoginPage: () => <div data-testid="login-page" />,
 }));
 
+jest.mock('../../components/LocationPage', () => ({
+  LocationPage: () => <div data-testid="location-page" />,
+}));
+
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -63,6 +67,22 @@ describe('home routes', () => {
     });
   });
 
+  describe('/location', () => {
+    it('renders the location page', async () => {
+      renderAt('/location');
+
+      expect(await screen.findByTestId('location-page')).toBeInTheDocument();
+    });
+
+    it('does not mount the authenticated layout', async () => {
+      renderAt('/location');
+
+      await screen.findByTestId('location-page');
+      expect(screen.queryByTestId('authenticated-layout')).toBeNull();
+      expect(mockLayoutMounted).not.toHaveBeenCalled();
+    });
+  });
+
   describe.each([
     ['/', 'home-page'],
     ['/credits', 'credits'],
@@ -81,8 +101,11 @@ describe('home routes', () => {
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
   });
 
-  it('declares / and /credits as authenticated routes and /login as public', () => {
+  it('declares / and /credits as authenticated routes and /login, /location as public', () => {
     expect(routes.map((route) => route.path)).toEqual(['/', '/credits']);
-    expect(publicRoutes.map((route) => route.path)).toEqual(['/login']);
+    expect(publicRoutes.map((route) => route.path)).toEqual([
+      '/login',
+      '/location',
+    ]);
   });
 });
