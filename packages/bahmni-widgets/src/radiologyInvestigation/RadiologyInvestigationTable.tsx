@@ -27,6 +27,12 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Actions,
+  OrderActionType,
+  useOrderActions,
+} from '../components/orderActions';
+import { OrderNoteTooltip } from '../components/orderNoteTooltip';
+import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
 } from '../genericServiceRequest/models';
@@ -34,8 +40,6 @@ import { getStatusDotClassName } from '../genericServiceRequest/utils';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
-import { Actions, OrderActionType, useOrderActions } from '../orderActions';
-import { OrderNoteTooltip } from '../orderNoteTooltip';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import {

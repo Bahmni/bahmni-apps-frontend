@@ -1,6 +1,6 @@
 import { hasPrivilege } from '@bahmni/services';
 import { useContext, useMemo } from 'react';
-import { UserPrivilegeContext } from '../../userPrivileges/UserPrivilegeContext';
+import { UserPrivilegeContext } from '../../../userPrivileges/UserPrivilegeContext';
 import type { OrderAction } from '../models';
 
 export const useOrderActions = (config?: Record<string, unknown>) => {

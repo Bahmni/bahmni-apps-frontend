@@ -19,16 +19,16 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo } from 'react';
 
-import { useCancellationDetails } from '../hooks/useCancellationDetails';
-import { usePatientUUID } from '../hooks/usePatientUUID';
-import { useNotification } from '../notification';
 import {
   Actions,
   OrderActionType,
   useOrderActions,
   type OrderAction,
-} from '../orderActions';
-import { OrderNoteTooltip } from '../orderNoteTooltip';
+} from '../components/orderActions';
+import { OrderNoteTooltip } from '../components/orderNoteTooltip';
+import { useCancellationDetails } from '../hooks/useCancellationDetails';
+import { usePatientUUID } from '../hooks/usePatientUUID';
+import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
 import {

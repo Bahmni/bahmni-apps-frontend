@@ -5,7 +5,7 @@ import {
   CancellationDetails,
   getOrderTooltipData,
   hasCancellationDetails,
-} from '../utils/Investigations';
+} from '../../utils/Investigations';
 import styles from './styles/OrderNoteTooltip.module.scss';
 
 interface OrderNoteTooltipProps {
