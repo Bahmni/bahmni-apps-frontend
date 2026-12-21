@@ -138,7 +138,7 @@ export const isViewFormDataVisible = (
       return false;
     }
 
-    if (view.requiredPrivileges.length === 0) {
+    if (view.requiredPrivilege.length === 0) {
       return true;
     }
 
@@ -146,7 +146,7 @@ export const isViewFormDataVisible = (
       userPrivileges.map((privilege) => privilege.name),
     );
 
-    return view.requiredPrivileges.every((requiredPrivilege) =>
+    return view.requiredPrivilege.every((requiredPrivilege) =>
       userPrivilegeNames.has(requiredPrivilege),
     );
   }

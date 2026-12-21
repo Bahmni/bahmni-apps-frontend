@@ -1867,7 +1867,6 @@ describe('GenericServiceRequestTable', () => {
       orderedBy: 'Dr. Test',
       orderedDate: '2023-12-01T10:30:00.000Z',
       status,
-      serviceRequest: fhirRequest(id),
     });
 
     const renderWithPrivileges = (privileges: UserPrivilege[] | null) => {
@@ -1896,6 +1895,13 @@ describe('GenericServiceRequestTable', () => {
     };
 
     beforeEach(() => {
+      mockGetServiceRequests.mockResolvedValue({
+        resourceType: 'Bundle',
+        type: 'searchset',
+        entry: ['open-1', 'done-1', 'cancelled-1'].map((id) => ({
+          resource: fhirRequest(id),
+        })),
+      });
       mockGroupByDate.mockReturnValue([
         {
           date: '2023-12-01',
