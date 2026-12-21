@@ -135,6 +135,7 @@ export const mockSelectedMedication: MedicationInputEntry = {
   startDate: new Date('2025-01-01T00:00:00.000Z'),
   instruction: null,
   errors: {},
+  actions: [],
   hasBeenValidated: false,
   dispenseQuantity: 10,
   dispenseUnit: { uuid: 'mg-uuid', name: 'mg' },
@@ -156,6 +157,7 @@ export const mockMinimalMedicationEntry: MedicationInputEntry = {
   isPRN: false,
   instruction: null,
   errors: {},
+  actions: [],
   hasBeenValidated: false,
   dispenseQuantity: 0,
   dispenseUnit: null,
@@ -181,6 +183,7 @@ export const mockEmptyMedicationEntry: MedicationInputEntry = {
   isPRN: false,
   instruction: null,
   errors: {},
+  actions: [],
   hasBeenValidated: false,
   dispenseQuantity: 0,
   dispenseUnit: null,
@@ -202,6 +205,7 @@ export const mockSelectedVaccination: MedicationInputEntry = {
   startDate: new Date('2025-01-01T00:00:00.000Z'),
   instruction: null,
   errors: {},
+  actions: [],
   hasBeenValidated: false,
   dispenseQuantity: 1,
   dispenseUnit: { uuid: 'ml-uuid', name: 'ml' },
@@ -264,6 +268,7 @@ export const mockSelectedMedicationWithAllErrors: MedicationInputEntry = {
     note: 'MEDICATION_REQUEST_INPUT_CONTROL_NOTE_REQUIRED',
     reason: 'MEDICATION_REQUEST_INPUT_CONTROL_REASON_REQUIRED',
   },
+  actions: [],
   hasBeenValidated: true,
 };
 
@@ -298,6 +303,7 @@ export const makeMockStore = (overrides = {}) => ({
   addItem: jest.fn(),
   removeItem: jest.fn(),
   updateDosage: jest.fn(),
+  toggleAction: jest.fn(),
   updateDosageUnit: jest.fn(),
   updateFrequency: jest.fn(),
   updateRoute: jest.fn(),
@@ -339,6 +345,7 @@ export const mockMedicationEntry: MedicationInputEntry = {
   dispenseQuantity: 14,
   dispenseUnit: null,
   errors: {},
+  actions: [],
   hasBeenValidated: true,
 };
 
