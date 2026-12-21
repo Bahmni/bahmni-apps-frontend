@@ -10,6 +10,7 @@ import {
   getFormattedError,
   getCategoryUuidFromOrderTypes,
   getServiceRequests,
+  getServiceRequestsFromBundle,
   groupByDate,
   shouldEnableEncounterFilter,
   useTranslation,
@@ -17,6 +18,7 @@ import {
   formatDateTime,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
+import type { ServiceRequest } from 'fhir/r4';
 import React, { useCallback, useContext, useEffect, useMemo } from 'react';
 
 import {
@@ -32,6 +34,7 @@ import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import { filterByRequiredPrivilege } from '../userPrivileges/utils';
+import { indexServiceRequestsById } from '../utils/Investigations';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -66,13 +69,21 @@ const fetchServiceRequests = async (
   categoryUuid: string,
   patientUUID: string,
   encounterUuids?: string[],
-): Promise<ServiceRequestViewModel[]> => {
+): Promise<{
+  serviceRequests: ServiceRequestViewModel[];
+  serviceRequestsById: Map<string, ServiceRequest>;
+}> => {
   const response = await getServiceRequests(
     categoryUuid,
     patientUUID,
     encounterUuids,
   );
-  return mapServiceRequest(response);
+  return {
+    serviceRequests: mapServiceRequest(response),
+    serviceRequestsById: indexServiceRequestsById(
+      getServiceRequestsFromBundle(response),
+    ),
+  };
 };
 
 /**
@@ -177,7 +188,8 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     t,
   ]);
 
-  const serviceRequests = useMemo(() => data ?? [], [data]);
+  const serviceRequests = useMemo(() => data?.serviceRequests ?? [], [data]);
+  const serviceRequestsById = data?.serviceRequestsById;
   const cancellationDetailsByOrderId = useCancellationDetails(serviceRequests);
   const isLoading = isLoadingOrderTypes || isLoadingServiceRequests;
   const isError = isOrderTypesError || isServiceRequestsError;
@@ -285,7 +297,7 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
             <Actions
               actions={getAvailableActions(permittedActions, request)}
               orderId={request.id}
-              serviceRequest={request.serviceRequest}
+              serviceRequest={serviceRequestsById?.get(request.id)}
               categoryName={categoryName}
             />
           );
@@ -294,7 +306,13 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
+    [
+      t,
+      cancellationDetailsByOrderId,
+      permittedActions,
+      categoryName,
+      serviceRequestsById,
+    ],
   );
 
   return (

@@ -19,7 +19,7 @@ import {
   formatDateTime,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import type { DiagnosticReport } from 'fhir/r4';
+import type { DiagnosticReport, ServiceRequest } from 'fhir/r4';
 import React, {
   useCallback,
   useContext,
@@ -47,6 +47,7 @@ import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
+  indexServiceRequestsById,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
 import AttachmentViewer from './AttachmentViewer';
@@ -82,7 +83,10 @@ const fetchLabInvestigations = async (
   t: (key: string) => string,
   encounterUuids?: string[],
   numberOfVisits?: number,
-): Promise<FormattedLabInvestigations[]> => {
+): Promise<{
+  labTests: FormattedLabInvestigations[];
+  serviceRequestsById: Map<string, ServiceRequest>;
+}> => {
   const bundle = await getLabInvestigationsBundle(
     patientUUID,
     category,
@@ -92,7 +96,10 @@ const fetchLabInvestigations = async (
 
   const { orders, cancellationDetailsByOrderId } =
     getLabInvestigationServiceRequests(bundle);
-  return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
+  return {
+    labTests: formatLabInvestigations(orders, t, cancellationDetailsByOrderId),
+    serviceRequestsById: indexServiceRequestsById(orders),
+  };
 };
 
 const LabInvestigationTable: React.FC<WidgetProps> = ({
@@ -146,7 +153,7 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
     isError: isLabInvestigationsError,
     error: labInvestigationsError,
     refetch: refetchLabInvestigations,
-  } = useQuery<FormattedLabInvestigations[]>({
+  } = useQuery({
     queryKey: [
       'labInvestigations',
       categoryUuid,
@@ -205,9 +212,10 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
   ]);
 
   const labTests: FormattedLabInvestigations[] = useMemo(
-    () => labTestsData ?? [],
+    () => labTestsData?.labTests ?? [],
     [labTestsData],
   );
+  const serviceRequestsById = labTestsData?.serviceRequestsById;
   const cancellationDetailsByOrderId = useCancellationDetails(labTests);
   const isLoading = isLoadingOrderTypes || isLoadingLabInvestigations;
   const hasError = isOrderTypesError || isLabInvestigationsError;
@@ -325,7 +333,7 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
             <Actions
               actions={getAvailableActions(permittedActions, test)}
               orderId={test.id}
-              serviceRequest={test.serviceRequest}
+              serviceRequest={serviceRequestsById?.get(test.id)}
               categoryName={categoryName}
             />
           );
@@ -333,7 +341,13 @@ const LabInvestigationTable: React.FC<WidgetProps> = ({
           return null;
       }
     },
-    [t, cancellationDetailsByOrderId, permittedActions, categoryName],
+    [
+      t,
+      cancellationDetailsByOrderId,
+      permittedActions,
+      categoryName,
+      serviceRequestsById,
+    ],
   );
 
   if (hasError) {

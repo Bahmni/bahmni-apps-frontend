@@ -94,7 +94,6 @@ export function mapServiceRequest(
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(note && { note }),
       ...(cancellationDetails && { cancellationDetails }),
-      serviceRequest: order,
     };
   });
 }

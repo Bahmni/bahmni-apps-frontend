@@ -18,13 +18,14 @@ import {
   getDiagnosticReports,
   getFormattedError,
   getPatientRadiologyInvestigationBundleWithImagingStudy,
+  getServiceRequestsFromBundle,
   groupByDate,
   shouldEnableEncounterFilter,
   useSubscribeConsultationSaved,
   useTranslation,
 } from '@bahmni/services';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import type { DiagnosticReport } from 'fhir/r4';
+import type { DiagnosticReport, ServiceRequest } from 'fhir/r4';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
   Actions,
@@ -46,6 +47,7 @@ import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
 import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
+  indexServiceRequestsById,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
@@ -72,14 +74,22 @@ const fetchRadiologyInvestigations = async (
   category: string,
   encounterUuids?: string[],
   numberOfVisits?: number,
-): Promise<RadiologyInvestigationViewModel[]> => {
+): Promise<{
+  investigations: RadiologyInvestigationViewModel[];
+  serviceRequestsById: Map<string, ServiceRequest>;
+}> => {
   const response = await getPatientRadiologyInvestigationBundleWithImagingStudy(
     patientUUID!,
     category,
     encounterUuids,
     numberOfVisits,
   );
-  return createRadiologyInvestigationViewModels(response);
+  return {
+    investigations: createRadiologyInvestigationViewModels(response),
+    serviceRequestsById: indexServiceRequestsById(
+      getServiceRequestsFromBundle(response),
+    ),
+  };
 };
 
 /**
@@ -222,7 +232,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
 
   const processedInvestigations = useMemo(() => {
     const filteredInvestigations = filterReplacementEntries(
-      data ?? [],
+      data?.investigations ?? [],
       (investigation) => investigation.replaces,
     );
 
@@ -252,7 +262,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  const investigations = useMemo(() => data ?? [], [data]);
+  const investigations = useMemo(() => data?.investigations ?? [], [data]);
+  const serviceRequestsById = data?.serviceRequestsById;
   const cancellationDetailsByOrderId = useCancellationDetails(investigations);
 
   // Fetch reports independent of the other accordion
@@ -495,7 +506,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           <Actions
             actions={getRowActions(investigation, primaryInvestigation)}
             orderId={investigation.id}
-            serviceRequest={investigation.serviceRequest}
+            serviceRequest={serviceRequestsById?.get(investigation.id)}
             categoryName={categoryName}
           />
         );
