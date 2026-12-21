@@ -15,12 +15,16 @@ import {
 import { transferFlowReducer } from '../domain/transferFlow';
 import {
   toCurrentBed,
-  type CurrentBed,
-  type MoveTarget,
   type PendingMove,
   VisitCheck,
 } from '../domain/transferTypes';
-import { useAdmitNotes, type NoteState } from './useAdmitNotes';
+import {
+  buildDischargeDialog,
+  buildTransferDialog,
+  type DischargeDialogState,
+  type TransferDialogState,
+} from './transferDischargeDialogs';
+import { useAdmitNotes } from './useAdmitNotes';
 import { useAdtActionState } from './useAdtActionState';
 import { useAdtNotify } from './useAdtNotify';
 import { useDischargePatient } from './useDischargePatient';
@@ -28,33 +32,6 @@ import { useDischargeVisitCheck } from './useDischargeVisitCheck';
 import { usePendingMove } from './usePendingMove';
 import { useSelectedTargetBed } from './useSelectedTargetBed';
 import { useTransferPatient } from './useTransferPatient';
-
-export interface TransferDialogState {
-  open: boolean;
-  from: CurrentBed | null;
-  to: MoveTarget | null;
-  patientName: string;
-  conceptName: string;
-  noteState: NoteState;
-  noteText: string;
-  isPending: boolean;
-  onNoteChange: (value: string) => void;
-  onSubmit: () => void;
-  onCancel: () => void;
-}
-
-export interface DischargeDialogState {
-  open: boolean;
-  bed: CurrentBed | null;
-  patientName: string;
-  conceptName: string;
-  noteState: NoteState;
-  noteText: string;
-  isPending: boolean;
-  onNoteChange: (value: string) => void;
-  onSubmit: () => void;
-  onCancel: () => void;
-}
 
 export interface TransferDischargeFlow {
   transferSlot: AdtActionSlot;
@@ -281,35 +258,22 @@ export const useTransferDischargeFlow = (
       reasonId: dischargeReasonId,
       isPending: visitCheck.isPending || discharge.isPending,
     },
-    transferDialog: {
-      open: transferState.step === 'dialog',
-      from: transferState.step === 'dialog' ? transferState.from : null,
-      to: transferState.step === 'dialog' ? transferState.to : null,
+    transferDialog: buildTransferDialog(transferState, {
       patientName,
-      conceptName: transferNotes.conceptName,
-      noteState: transferNotes.noteState,
-      noteText: transferNotes.noteText,
+      notes: transferNotes,
       isPending: transfer.isPending,
-      onNoteChange: transferNotes.setNoteText,
+      anyPending: isPending,
       onSubmit: onTransferSubmit,
-      onCancel: () => {
-        if (!isPending) closeTransfer();
-      },
-    },
-    dischargeDialog: {
-      open: dischargeState.step === 'dialog',
-      bed: dischargeState.step === 'dialog' ? dischargeState.bed : null,
+      onClose: closeTransfer,
+    }),
+    dischargeDialog: buildDischargeDialog(dischargeState, {
       patientName,
-      conceptName: dischargeNotes.conceptName,
-      noteState: dischargeNotes.noteState,
-      noteText: dischargeNotes.noteText,
+      notes: dischargeNotes,
       isPending: discharge.isPending,
-      onNoteChange: dischargeNotes.setNoteText,
+      anyPending: isPending,
       onSubmit: onDischargeSubmit,
-      onCancel: () => {
-        if (!isPending) closeDischarge();
-      },
-    },
+      onClose: closeDischarge,
+    }),
     transferReasonKey: controls.transfer.reason,
     dischargeReasonKey: controls.discharge.reason,
     transferReasonId: TRANSFER_DISCHARGE_IDS.transferReason,

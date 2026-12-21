@@ -49,7 +49,7 @@ export type TransferOutcome =
   | { kind: 'no-active-visit' }
   | { kind: 'visit-check-failed' }
   | { kind: 'bed-taken'; occupantIdentifier: string | null }
-  | { kind: 'partial'; pending: PendingMove }
+  | { kind: 'partial'; pending: PendingMove; serverMessage?: string }
   | {
       kind: 'config-error';
       code: 'ENCOUNTER_TYPE_MISSING' | 'VISIT_TYPE_UNKNOWN';

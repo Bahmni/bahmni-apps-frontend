@@ -4,7 +4,7 @@ import {
   getOpenVisitsByPatient,
 } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
-import { InpatientDataError } from '../domain/errors';
+import { InpatientDataError, mapInpatientError } from '../domain/errors';
 import { toAdmitResponse } from '../domain/mappers/adtEncounterMapper';
 import { toActiveVisit } from '../domain/mappers/visitMapper';
 import {
@@ -45,7 +45,7 @@ const findOpenVisit = async (
   return pickAdtVisit(visits, visitLocationUuid);
 };
 
-/** Steps 4-5 plus the settle data: assign under the encounter and verify; a failed assign is the partial outcome. */
+/** Steps 4-5 plus the settle data: assign under the encounter and verify; a failed assign is the partial outcome and keeps the server's detail line (AD-12 b). */
 const assignAndVerify = async (
   deps: TransferChainDeps,
   pending: PendingMove,
@@ -56,8 +56,13 @@ const assignAndVerify = async (
       patientUuid: pending.patientUuid,
       encounterUuid: pending.encounterUuid,
     });
-  } catch {
-    return { kind: 'partial', pending };
+  } catch (error) {
+    const { serverMessage } = mapInpatientError(error);
+    return {
+      kind: 'partial',
+      pending,
+      ...(serverMessage !== undefined && { serverMessage }),
+    };
   }
   return {
     kind: 'success',

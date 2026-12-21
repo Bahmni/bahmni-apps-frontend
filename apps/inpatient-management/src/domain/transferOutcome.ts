@@ -65,17 +65,21 @@ export const describeTransferOutcome = (
             : t('INPATIENT_ADMIT_BED_MARKED_OCCUPIED'),
         },
       ];
-    case 'partial':
+    case 'partial': {
+      const message = t('INPATIENT_XFER_PARTIAL_FAILURE', {
+        bedNumber: outcome.pending.toBedNumber,
+        currentBedNumber: outcome.pending.fromBedNumber,
+      });
       return [
         {
           type: 'error',
           titleKey: XFER_TITLE_KEYS.error,
-          message: t('INPATIENT_XFER_PARTIAL_FAILURE', {
-            bedNumber: outcome.pending.toBedNumber,
-            currentBedNumber: outcome.pending.fromBedNumber,
-          }),
+          message: outcome.serverMessage
+            ? `${message} (${outcome.serverMessage})`
+            : message,
         },
       ];
+    }
     case 'config-error':
       return [
         {

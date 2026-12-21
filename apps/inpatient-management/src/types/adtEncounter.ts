@@ -4,3 +4,6 @@ export interface AdmitResponse {
   visitUuid: string;
   patientUuid: string;
 }
+
+/** The same uuids for a saved DISCHARGE encounter. */
+export type DischargeResult = AdmitResponse;

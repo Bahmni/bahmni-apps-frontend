@@ -218,6 +218,22 @@ describe('useTransferPatient', () => {
     expect(mockAssign).toHaveBeenCalledTimes(2);
   });
 
+  it('BM-XFER-11, AD-12 b: a failed assign with a server message shows the partial text followed by the server detail line', async () => {
+    mockAssign.mockRejectedValueOnce(
+      failedRequest(403, { error: { message: 'Privilege required' } }),
+    );
+    const { run } = setupTransfer();
+
+    const outcome = await run(transferInput());
+
+    expect(outcome.kind).toBe('partial');
+    expect(lastNotification()).toMatchObject({
+      type: 'error',
+      message:
+        'The transfer was recorded, but bed G4 could not be assigned. The patient is still in bed G2. (Privilege required)',
+    });
+  });
+
   it('BM-XFER-27, DEF-XFER-11: no open visit stops before any bed read or POST', async () => {
     mockVisitList.mockResolvedValue([]);
     const { run } = setupTransfer();
