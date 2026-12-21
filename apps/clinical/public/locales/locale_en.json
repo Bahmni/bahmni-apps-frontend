@@ -606,6 +606,7 @@
   "PRINT_MODAL_FETCH_ENCOUNTERS_ERROR": "Unable to load encounters. Please try again.",
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Loading encounters…",
   "PRINT": "Print",
+  "PRINT_DOCUMENT": "Print {{documentName}}",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparing document…",
   "PRINT_OPTION_INVALID_CONDITION_MESSAGE": "The print option \"{{templateId}}\" has an invalid condition and is hidden. Please contact your administrator.",
   "PRINT_OPTION_INVALID_CONDITION_TITLE": "Invalid print option condition",

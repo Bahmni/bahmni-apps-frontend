@@ -10,7 +10,10 @@ jest.mock('@bahmni/services', () => ({
   renderAsHtml: jest.fn().mockResolvedValue('<html/>'),
   getUserPreferredLocale: jest.fn().mockReturnValue('en'),
   notificationService: { showError: jest.fn() },
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { documentName?: string }) =>
+      options?.documentName ? `Print ${options.documentName}` : key,
+  }),
   translate: (key: string) => key,
   getValidationMessage: jest.fn(),
   getUserLoginLocation: jest.fn(() => {
@@ -62,7 +65,7 @@ describe('DocumentPrintButton with the real MenuButton', () => {
     expect(printViaIframe).toHaveBeenCalledTimes(1);
   });
 
-  it('renders one button and no menu for a single option', () => {
+  it('shows "Print <document name>" as a direct button for a single option', async () => {
     render(
       <DocumentPrintButton
         printOptions={options.slice(0, 1)}
@@ -71,10 +74,28 @@ describe('DocumentPrintButton with the real MenuButton', () => {
     );
 
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'PRINT_A' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Print PRINT_A' }),
+    );
+    await waitFor(() =>
+      expect(renderAsHtml).toHaveBeenCalledWith(
+        expect.objectContaining({ templateId: 'a' }),
+      ),
+    );
+  });
+
+  it('exposes the full "Print <document name>" text on hover for a single option', () => {
+    render(
+      <DocumentPrintButton
+        printOptions={options.slice(0, 1)}
+        renderContext={{}}
+      />,
+    );
+
     expect(
-      screen.queryByRole('button', { name: 'PRINT' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'Print PRINT_A' }),
+    ).toHaveAttribute('title', 'Print PRINT_A');
   });
 
   it('disables the menu button when disabled', async () => {
