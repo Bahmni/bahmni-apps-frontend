@@ -36,7 +36,7 @@ const dispatchCancelOrderAuditEvent = (result: SubmissionResult) => {
   });
 };
 
-const handleOrderStateError: NonNullable<InputControl['onSubmitError']> = (
+const handleCancelOrderError: NonNullable<InputControl['onSubmitError']> = (
   error,
   { closePad },
 ) => {
@@ -82,5 +82,5 @@ registerInputControl({
   subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   createBundleEntries: createCancelOrderEntry,
   onSubmitSuccess: dispatchCancelOrderAuditEvent,
-  onSubmitError: handleOrderStateError,
+  onSubmitError: handleCancelOrderError,
 });
