@@ -21,7 +21,7 @@
     "directory": "bahmni-apps-frontend/packages/bahmni-services"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "yarn run -T vite build",
     "prepublishOnly": "yarn run build"
   },
   "dependencies": {
@@ -40,8 +40,5 @@
     "dist",
     "README.md",
     "LICENSE"
-  ],
-  "devDependencies": {
-    "vite": "^7.0.0"
-  }
+  ]
 }

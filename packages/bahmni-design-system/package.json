@@ -22,7 +22,7 @@
     "directory": "bahmni-apps-frontend/packages/bahmni-design-system"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "yarn run -T vite build",
     "prepublishOnly": "yarn run build"
   },
   "dependencies": {
@@ -47,7 +47,6 @@
     "LICENSE"
   ],
   "devDependencies": {
-    "@types/carbon__layout": "^0.0.3",
-    "vite": "^7.0.0"
+    "@types/carbon__layout": "^0.0.3"
   }
 }
