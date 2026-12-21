@@ -100,23 +100,36 @@ describe('observations index registration', () => {
   });
 
   describe('onSubmitError', () => {
-    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
-      'resets the store and closes the pad on %s',
-      (key) => {
-        const closePad = jest.fn();
+    const orderCancelledError = new Error('Invalid input', {
+      cause: { response: { data: 'ORDER_CANCELLED' } },
+    });
 
-        getEntry().onSubmitError!(new Error(key), { closePad });
+    it('resets the store and closes the pad on an order state error', () => {
+      const closePad = jest.fn();
+      const showError = jest.fn();
 
-        expect(mockReset).toHaveBeenCalled();
-        expect(closePad).toHaveBeenCalled();
-      },
-    );
+      const handled = getEntry().onSubmitError!(orderCancelledError, {
+        closePad,
+        showError,
+      });
+
+      expect(handled).toBe(true);
+      expect(showError).toHaveBeenCalledWith('ERROR_ORDER_CANCELLED');
+      expect(mockReset).toHaveBeenCalled();
+      expect(closePad).toHaveBeenCalled();
+    });
 
     it('ignores other errors', () => {
       const closePad = jest.fn();
+      const showError = jest.fn();
 
-      getEntry().onSubmitError!(new Error('Server error'), { closePad });
+      const handled = getEntry().onSubmitError!(new Error('Server error'), {
+        closePad,
+        showError,
+      });
 
+      expect(handled).toBe(false);
+      expect(showError).not.toHaveBeenCalled();
       expect(mockReset).not.toHaveBeenCalled();
       expect(closePad).not.toHaveBeenCalled();
     });

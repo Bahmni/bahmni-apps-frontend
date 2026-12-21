@@ -801,9 +801,13 @@ describe('ConsultationPad', () => {
       },
     );
 
-    it('notifies entries of the submit error and lets them close the pad', async () => {
+    it('lets an entry handle the submit error with its own notification and skips the generic one', async () => {
       const onClose = jest.fn();
-      const onSubmitError = jest.fn((_error, { closePad }) => closePad());
+      const onSubmitError = jest.fn((_error, { closePad, showError }) => {
+        showError('HANDLED_KEY');
+        closePad();
+        return true;
+      });
       jest
         .mocked(getActiveEntries)
         .mockReturnValue([
@@ -821,13 +825,14 @@ describe('ConsultationPad', () => {
       await waitFor(() => {
         expect(onSubmitError).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'SOME_ERROR_KEY' }),
-          { closePad: onClose },
-        );
-        expect(mockAddNotification).toHaveBeenCalledWith(
-          expect.objectContaining({ type: 'error' }),
+          { closePad: onClose, showError: expect.any(Function) },
         );
         expect(onClose).toHaveBeenCalled();
       });
+      expect(mockAddNotification).toHaveBeenCalledTimes(1);
+      expect(mockAddNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
     });
 
     it('keeps the consultation pad open when the submit fails for any other reason', async () => {

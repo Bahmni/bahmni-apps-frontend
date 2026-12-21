@@ -55,18 +55,6 @@ const OPEN_MEDICATION_ORDER_ERROR = {
 export const EOC_LOCKED_ERROR_CODE = 'EOC_LOCKED';
 export const EOC_LOCKED_ERROR_KEY = 'ERROR_EOC_LOCKED';
 
-export const ORDER_CANCELLED_ERROR_CODE = 'ORDER_CANCELLED';
-export const ORDER_CANCELLED_ERROR_KEY = 'ERROR_ORDER_CANCELLED';
-export const ORDER_COMPLETED_ERROR_CODES = [
-  'CANCEL_ALL_TASKS_COMPLETED',
-  'CANCEL_REPORT_SUBMITTED',
-];
-export const ORDER_COMPLETED_ERROR_KEY = 'ERROR_ORDER_COMPLETED';
-
-export const isOrderStateError = (errorMessage: string): boolean =>
-  errorMessage === ORDER_CANCELLED_ERROR_KEY ||
-  errorMessage === ORDER_COMPLETED_ERROR_KEY;
-
 const isEocLockedOutcome = (outcome: FHIROperationOutcome): boolean =>
   Array.isArray(outcome.issue) &&
   outcome.issue.some((issue) =>
@@ -100,16 +88,6 @@ const parseFHIRError = (outcome: FHIROperationOutcome): string | null => {
   }
 
   for (const issue of outcome.issue) {
-    if (issue.diagnostics?.includes(ORDER_CANCELLED_ERROR_CODE)) {
-      return ORDER_CANCELLED_ERROR_KEY;
-    }
-    if (
-      ORDER_COMPLETED_ERROR_CODES.some((code) =>
-        issue.diagnostics?.includes(code),
-      )
-    ) {
-      return ORDER_COMPLETED_ERROR_KEY;
-    }
     if (issue.diagnostics?.includes('Order.cannot.have.more.than.one')) {
       return 'ERROR_DUPLICATE_ACTIVE_MEDICATION';
     }

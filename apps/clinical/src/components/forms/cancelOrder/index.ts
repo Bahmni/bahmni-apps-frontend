@@ -2,13 +2,13 @@ import {
   AUDIT_LOG_EVENT_DETAILS,
   type AuditEventType,
   dispatchAuditEvent,
-  isOrderStateError,
 } from '@bahmni/services';
 import { CANCEL_ORDER_INPUT_CONTROL_KEY } from '../../../constants/app';
 import { createCancelOrderEntry } from '../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../services/stopMedicationService';
 import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
-import type { InputControl, SubmissionResult } from '../models';
+import { createOrderStateErrorHandler } from '../../../utils/orderStateError';
+import type { SubmissionResult } from '../models';
 import { registerInputControl } from '../registry';
 import CancelOrder from './CancelOrder';
 
@@ -36,14 +36,9 @@ const dispatchCancelOrderAuditEvent = (result: SubmissionResult) => {
   });
 };
 
-const handleCancelOrderError: NonNullable<InputControl['onSubmitError']> = (
-  error,
-  { closePad },
-) => {
-  if (!isOrderStateError(error.message)) return;
-  useCancelOrderStore.getState().reset();
-  closePad();
-};
+const handleCancelOrderError = createOrderStateErrorHandler(() =>
+  useCancelOrderStore.getState().reset(),
+);
 
 registerInputControl({
   key: 'stopMedications',

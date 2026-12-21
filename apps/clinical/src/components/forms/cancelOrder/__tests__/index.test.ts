@@ -145,32 +145,41 @@ describe('cancelOrder input control', () => {
     const cancelOrderControl = () =>
       getRegisteredInputControls().find((c) => c.key === 'cancelOrder')!;
 
-    it.each(['ERROR_ORDER_CANCELLED', 'ERROR_ORDER_COMPLETED'])(
-      'resets the store and closes the pad on %s',
-      (key) => {
-        const closePad = jest.fn();
-        useCancelOrderStore.getState().setOrderToCancel({
-          resourceType: 'ServiceRequest',
-          id: 'sr-1',
-          status: 'active',
-          intent: 'order',
-          subject: { reference: 'Patient/p-1' },
-        });
+    it('notifies, resets the store and closes the pad on an order state error', () => {
+      const closePad = jest.fn();
+      const showError = jest.fn();
+      useCancelOrderStore.getState().setOrderToCancel({
+        resourceType: 'ServiceRequest',
+        id: 'sr-1',
+        status: 'active',
+        intent: 'order',
+        subject: { reference: 'Patient/p-1' },
+      });
 
-        cancelOrderControl().onSubmitError!(new Error(key), { closePad });
+      const handled = cancelOrderControl().onSubmitError!(
+        new Error('Invalid input', {
+          cause: { response: { data: 'CANCEL_REPORT_SUBMITTED' } },
+        }),
+        { closePad, showError },
+      );
 
-        expect(useCancelOrderStore.getState().orderToCancel).toBeNull();
-        expect(closePad).toHaveBeenCalled();
-      },
-    );
+      expect(handled).toBe(true);
+      expect(showError).toHaveBeenCalledWith('ERROR_ORDER_COMPLETED');
+      expect(useCancelOrderStore.getState().orderToCancel).toBeNull();
+      expect(closePad).toHaveBeenCalled();
+    });
 
     it('ignores other errors', () => {
       const closePad = jest.fn();
+      const showError = jest.fn();
 
-      cancelOrderControl().onSubmitError!(new Error('Server error'), {
-        closePad,
-      });
+      const handled = cancelOrderControl().onSubmitError!(
+        new Error('Server error'),
+        { closePad, showError },
+      );
 
+      expect(handled).toBe(false);
+      expect(showError).not.toHaveBeenCalled();
       expect(closePad).not.toHaveBeenCalled();
     });
   });

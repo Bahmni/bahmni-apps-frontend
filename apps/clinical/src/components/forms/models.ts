@@ -10,6 +10,7 @@ export interface SubmissionResult {
 
 export interface SubmitErrorActions {
   closePad: () => void;
+  showError: (messageKey: string) => void;
 }
 
 export interface InputControl {
@@ -43,7 +44,7 @@ export interface InputControl {
   hasCriticalCDSCards?: () => boolean;
   onDirectSubmit?: () => Promise<void>;
   onSubmitSuccess?: (result: SubmissionResult) => void;
-  onSubmitError?: (error: Error, actions: SubmitErrorActions) => void;
+  onSubmitError?: (error: Error, actions: SubmitErrorActions) => boolean | void;
 }
 
 export interface EncounterContext {

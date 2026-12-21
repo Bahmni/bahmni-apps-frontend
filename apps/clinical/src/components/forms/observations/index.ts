@@ -1,6 +1,6 @@
-import { isOrderStateError } from '@bahmni/services';
 import { createObservationBundleEntries } from '../../../services/encounterBundleService';
 import { useObservationFormsStore } from '../../../stores/observationFormsStore';
+import { createOrderStateErrorHandler } from '../../../utils/orderStateError';
 import { registerInputControl } from '../registry';
 import ObservationFormsPanel from './ObservationFormsPanel';
 
@@ -21,11 +21,9 @@ registerInputControl({
       encounterReference: ctx.encounterReference,
       practitionerUUID: ctx.practitionerUUID,
     }),
-  onSubmitError: (error, { closePad }) => {
-    if (!isOrderStateError(error.message)) return;
-    useObservationFormsStore.getState().reset();
-    closePad();
-  },
+  onSubmitError: createOrderStateErrorHandler(() =>
+    useObservationFormsStore.getState().reset(),
+  ),
 });
 
 export { default as ObservationFormsPanel } from './ObservationFormsPanel';
