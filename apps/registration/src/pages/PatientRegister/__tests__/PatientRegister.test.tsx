@@ -1934,7 +1934,7 @@ describe('PatientRegister', () => {
 
       // The real widget resolves labels through real i18n, so the shipped
       // English text is what the user sees; unknown keys fall back to the key.
-      const PRINT_LABEL = 'Print Registration Card';
+      const PRINT_LABEL = 'Registration Card';
 
       const SECOND_OPTION = {
         translationKey: 'SECOND_CARD',
@@ -1966,7 +1966,7 @@ describe('PatientRegister', () => {
         expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
       });
 
-      it('should show a single button with no dropdown when filtering leaves one option', async () => {
+      it('should show a direct "Print <document name>" button when filtering leaves one option', async () => {
         useRealPrintButton();
         const restricted = {
           ...SECOND_OPTION,
@@ -1980,7 +1980,7 @@ describe('PatientRegister', () => {
 
         expect(
           await screen.findByRole('button', {
-            name: PRINT_LABEL,
+            name: `Print ${PRINT_LABEL}`,
           }),
         ).toBeInTheDocument();
         expect(
