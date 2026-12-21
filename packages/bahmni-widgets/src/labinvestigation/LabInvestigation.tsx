@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { DiagnosticReport } from 'fhir/r4';
 import React, { useMemo, useEffect, useState } from 'react';
 
+import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
@@ -27,8 +28,8 @@ import LabInvestigationItem from './LabInvestigationItem';
 import { FormattedLabInvestigations, LabInvestigationsByDate } from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import {
-  filterLabInvestigationEntries,
   formatLabInvestigations,
+  getLabInvestigationServiceRequests,
   groupLabInvestigationsByDate,
   sortLabInvestigationsByPriority,
 } from './utils';
@@ -46,8 +47,10 @@ const fetchLabInvestigations = async (
     encounterUuids,
     numberOfVisits,
   );
-  const filteredEntries = filterLabInvestigationEntries(bundle);
-  return formatLabInvestigations(filteredEntries, t);
+
+  const { orders, cancellationDetailsByOrderId } =
+    getLabInvestigationServiceRequests(bundle);
+  return formatLabInvestigations(orders, t, cancellationDetailsByOrderId);
 };
 
 const LabInvestigation: React.FC<WidgetProps> = ({
@@ -150,6 +153,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
     () => labTestsData ?? [],
     [labTestsData],
   );
+  const cancellationDetailsByOrderId = useCancellationDetails(labTests);
   const isLoading = isLoadingOrderTypes || isLoadingLabInvestigations;
   const hasError = isOrderTypesError || isLabInvestigationsError;
 
@@ -242,6 +246,9 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                 <LabInvestigationItem
                   key={test.id ?? `${group.date}-${test.testName}`}
                   test={test}
+                  cancellationDetails={cancellationDetailsByOrderId.get(
+                    test.id,
+                  )}
                   isOpen={openAccordionIndices.has(index)}
                   hasProcessedReport={
                     !!test.reportIds && test.reportIds.length > 0
