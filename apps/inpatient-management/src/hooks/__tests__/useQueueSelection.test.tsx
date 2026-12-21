@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { INPATIENT_ROUTES } from '../../constants/routes';
 import { toAppPath } from '../../domain/navigation';
-import type { QueueDefinition } from '../../services/queue';
+import type { QueueDefinition } from '../../types/queue';
 import { useQueueSelection } from '../useQueueSelection';
 
 const QUEUES = toAppPath(INPATIENT_ROUTES.queues);

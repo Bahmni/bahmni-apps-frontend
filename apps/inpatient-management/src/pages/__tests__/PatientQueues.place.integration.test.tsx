@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { settleQueries } from '../../__tests__/settle';
 import { LAST_QUEUE_STORAGE_KEY } from '../../constants/queue';
-import type { QueueExtensionMap } from '../../services/queueConfig';
+import type { QueueExtensionMap } from '../../types/queue';
 import {
   FIVE_ENTRY_MAP,
   HANDLERS,
@@ -20,8 +20,9 @@ import {
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
-  get: jest.fn(),
-  getConfig: jest.fn(),
+  getSqlSearchRows: jest.fn(),
+  searchPatientsByAllIdentifiers: jest.fn(),
+  fetchAppExtensions: jest.fn(),
   getIdentifierTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({

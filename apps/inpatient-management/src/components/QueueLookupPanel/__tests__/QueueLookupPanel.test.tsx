@@ -1,3 +1,4 @@
+import { getSqlSearchRows } from '@bahmni/services';
 import { NotificationProvider } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -8,26 +9,26 @@ import { settleQueries } from '../../../__tests__/settle';
 import { INPATIENT_ROUTES } from '../../../constants/routes';
 import { InpatientDataError } from '../../../domain/errors';
 import { toAppPath } from '../../../domain/navigation';
+import { inpatientKeys } from '../../../hooks/queryKeys';
 import {
   ConfigProvider,
   inpatientConfig,
 } from '../../../pages/__tests__/bedPageFixtures';
 import type { InpatientConfig } from '../../../providers/inpatientConfig/models';
-import { inpatientKeys } from '../../../services/queryKeys';
-import { getQueueRows, type QueueDefinition } from '../../../services/queue';
+import type { QueueDefinition } from '../../../types/queue';
 import { QueueLookupPanel } from '../QueueLookupPanel';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: () => ({ uuid: 'L1', name: 'Ward' }),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   useActivePractitioner: () => ({ practitioner: { uuid: 'PR1' } }),
 }));
-jest.mock('../../../services/queue', () => ({ getQueueRows: jest.fn() }));
 
-const mockGetQueueRows = getQueueRows as jest.Mock;
+const mockGetQueueRows = getSqlSearchRows as jest.Mock;
 
 const definition: QueueDefinition = {
   id: 'bahmni.adt.patients.search.patientsAdmitted',

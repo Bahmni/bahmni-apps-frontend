@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { settleQueries } from '../../__tests__/settle';
-import type { QueueExtensionMap } from '../../services/queueConfig';
+import type { QueueExtensionMap } from '../../types/queue';
 import {
   FIVE_ENTRY_MAP,
   FOUR_ENTRY_MAP,
@@ -10,7 +10,7 @@ import {
   arrangeQueueServices,
   queueTabs,
   renderQueuePage,
-  requestedUrls,
+  requestedTargets,
   selectTab,
   setLocationCookie,
   sqlCalls,
@@ -18,8 +18,9 @@ import {
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
-  get: jest.fn(),
-  getConfig: jest.fn(),
+  getSqlSearchRows: jest.fn(),
+  searchPatientsByAllIdentifiers: jest.fn(),
+  fetchAppExtensions: jest.fn(),
   getIdentifierTypes: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
@@ -71,9 +72,7 @@ describe('PatientQueues wiring: tabs and counts', () => {
     expect(tabs[4]).toHaveAccessibleName('All');
     Object.values(HANDLERS).forEach((handler) => {
       expect(sqlCalls(handler)).toHaveLength(1);
-      expect(sqlCalls(handler)[0][1]?.params).toMatchObject({
-        q: handler,
-        v: 'full',
+      expect(sqlCalls(handler)[0][1]).toMatchObject({
         location_uuid: 'L1',
         provider_uuid: 'PR1',
       });
@@ -98,14 +97,12 @@ describe('PatientQueues wiring: tabs and counts', () => {
 
     await queueTabs();
     await waitFor(() => expect(sqlCalls()).toHaveLength(4));
-    expect(sqlCalls(HANDLERS.admitted)[0][1]?.params?.additionalParams).toBe(
+    expect(sqlCalls(HANDLERS.admitted)[0][1]?.additionalParams).toBe(
       '{"tags": ["x"]}',
     );
     [HANDLERS.toAdmit, HANDLERS.toTransfer, HANDLERS.toDischarge].forEach(
       (handler) =>
-        expect(sqlCalls(handler)[0][1]?.params).not.toHaveProperty(
-          'additionalParams',
-        ),
+        expect(sqlCalls(handler)[0][1]).not.toHaveProperty('additionalParams'),
     );
     await settleQueries(page.client);
   });
@@ -115,10 +112,11 @@ describe('PatientQueues wiring: tabs and counts', () => {
 
     await queueTabs();
     await settleQueries(page.client);
-    // The config file and the SQL requests of the page: both transports are recorded.
-    expect(requestedUrls().length).toBeGreaterThan(4);
-    requestedUrls().forEach((url) =>
-      expect(url).not.toMatch(/ServiceRequest|\/rest\/v1\/ipd\//),
+    // The config file and the SQL handlers the page asks the package clients for; the URLs of those clients are
+    // fixed in the package tests (sqlSearchService, moduleService).
+    expect(requestedTargets().length).toBeGreaterThan(4);
+    requestedTargets().forEach((target) =>
+      expect(target).not.toMatch(/ServiceRequest|\/rest\/v1\/ipd\//),
     );
   });
 });

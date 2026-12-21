@@ -1,31 +1,27 @@
-import { getConfig } from '@bahmni/services';
 import Ajv2019 from 'ajv/dist/2019';
-import { getQueueExtensions } from '../queueConfig';
-import schema from '../schema.json';
+import schema from '../queueExtensionSchema.json';
+import {
+  QUEUE_CONFIG_INVALID,
+  QUEUE_CONFIG_NOT_FOUND,
+  validateQueueExtensions,
+} from '../queueExtensionValidation';
 import { SHIPPED_EXTENSION_MAP } from './shippedExtension';
 
-jest.mock('@bahmni/services', () => ({
-  ...jest.requireActual('@bahmni/services'),
-  getConfig: jest.fn(),
-}));
-
-const mockGetConfig = getConfig as jest.Mock;
-
-// Mirrors how getConfig() in @bahmni/services validates the file at load time.
+// The schema cases below check the schema file itself; `validateQueueExtensions` compiles the same file.
 const validate = new Ajv2019().compile(schema);
 
-afterEach(() => mockGetConfig.mockReset());
+describe('validateQueueExtensions', () => {
+  it('FR-QUEUE-001, FR-QUEUE-002: returns the valid map unchanged', () => {
+    expect(validateQueueExtensions(SHIPPED_EXTENSION_MAP)).toBe(
+      SHIPPED_EXTENSION_MAP,
+    );
+  });
 
-describe('getQueueExtensions', () => {
-  it('FR-QUEUE-001, FR-QUEUE-002: reads ipd/extension.json (never adt) with the queue schema and returns the map unchanged', async () => {
-    mockGetConfig.mockResolvedValue(SHIPPED_EXTENSION_MAP);
-
-    await expect(getQueueExtensions()).resolves.toBe(SHIPPED_EXTENSION_MAP);
-
-    const [url, usedSchema] = mockGetConfig.mock.calls[0];
-    expect(url).toBe('/bahmni_config/openmrs/apps/ipd/extension.json');
-    expect(url).not.toContain('apps/adt');
-    expect(usedSchema).toBe(schema);
+  it('BM-QUEUE-07: an empty body and a map that fails the schema throw (config error state)', () => {
+    expect(() => validateQueueExtensions(null)).toThrow(QUEUE_CONFIG_NOT_FOUND);
+    expect(() =>
+      validateQueueExtensions({ q: 'text' } as unknown as never),
+    ).toThrow(QUEUE_CONFIG_INVALID);
   });
 });
 

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { filterQueueRows, mapQueueRow } from '../../domain/mapQueueRow';
 import { resolveQueueLabel } from '../../domain/queueDefinitions';
 import { useQueueRows } from '../../hooks/useQueueRows';
-import type { QueueDefinition } from '../../services/queue';
+import type { QueueDefinition } from '../../types/queue';
 import styles from './styles/QueueTabLabel.module.scss';
 
 interface QueueTabLabelProps {

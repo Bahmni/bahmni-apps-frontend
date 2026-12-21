@@ -1,11 +1,13 @@
-import { useTranslation } from '@bahmni/services';
+import {
+  searchPatientsByAllIdentifiers,
+  useTranslation,
+} from '@bahmni/services';
 import { useNotification } from '@bahmni/widgets';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { InpatientDataError } from '../domain/errors';
 import { mapQueueRow, type QueueRowView } from '../domain/mapQueueRow';
 import { useInpatientConfig } from '../providers/inpatientConfig';
-import { searchPatientsForQueues } from '../services/patientSearch';
 import { readLoginLocationUuid } from './loginLocation';
 
 /**
@@ -25,7 +27,7 @@ export const usePatientSearch = () => {
     mutationFn: async (term: string): Promise<QueueRowView[]> => {
       const loginLocationUuid = readLoginLocationUuid();
       if (!loginLocationUuid) throw new InpatientDataError('locationMissing');
-      const found = await searchPatientsForQueues({
+      const found = await searchPatientsByAllIdentifiers({
         term,
         loginLocationUuid,
         filterOut,

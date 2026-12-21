@@ -13,6 +13,7 @@ export {
   getFormattedPatientById,
   mapGenderFromFhir,
   searchPatientByNameOrId,
+  searchPatientsByAllIdentifiers,
   searchPatientByCustomAttribute,
   getIdentifierTypes,
   getPrimaryIdentifierType,
@@ -39,6 +40,10 @@ export {
   type FhirRelatedPersonBundle,
   type FormattedPatientData,
   type PatientSearchResult,
+  type PatientAllIdentifiersSearchRequest,
+  type PatientLuceneParams,
+  type PatientLuceneResponse,
+  type PatientLuceneRowResponse,
   type PatientSearchResultBundle,
   type IdentifierSource,
   type IdentifierType,
@@ -580,12 +585,15 @@ export type {
 
 export {
   fetchModuleExtensions,
+  fetchAppExtensions,
   getExtensionsByPoint,
   filterByPrivilege,
   filterByOnlineStatus,
   sortByOrder,
   getVisibleModules,
   type Module,
+  type AppExtensionEntryResponse,
+  type AppExtensionsResponse,
 } from './moduleService';
 
 export {

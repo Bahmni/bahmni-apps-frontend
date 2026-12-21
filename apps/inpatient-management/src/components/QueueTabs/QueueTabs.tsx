@@ -3,7 +3,7 @@ import { useTranslation } from '@bahmni/services';
 import { useState } from 'react';
 import { queueTabTestId } from '../../constants/queue';
 import { useQueueSelection } from '../../hooks/useQueueSelection';
-import type { QueueDefinition } from '../../services/queue';
+import type { QueueDefinition } from '../../types/queue';
 import { QueueAllSearch } from '../QueueAllSearch';
 import { QueueLookupPanel } from '../QueueLookupPanel';
 import { QueueTabLabel } from '../QueueTabLabel';

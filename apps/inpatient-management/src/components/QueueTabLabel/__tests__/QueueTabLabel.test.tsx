@@ -1,21 +1,22 @@
+import { getSqlSearchRows } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { settleQueries } from '../../../__tests__/settle';
 import { InpatientDataError } from '../../../domain/errors';
-import { getQueueRows, type QueueDefinition } from '../../../services/queue';
+import type { QueueDefinition } from '../../../types/queue';
 import { QueueTabLabel } from '../QueueTabLabel';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   getUserLoginLocation: () => ({ uuid: 'L1', name: 'Ward' }),
+  getSqlSearchRows: jest.fn(),
 }));
 jest.mock('@bahmni/widgets', () => ({
   useActivePractitioner: () => ({ practitioner: { uuid: 'PR1' } }),
 }));
-jest.mock('../../../services/queue', () => ({ getQueueRows: jest.fn() }));
 
-const mockGetQueueRows = getQueueRows as jest.Mock;
+const mockGetQueueRows = getSqlSearchRows as jest.Mock;
 
 const lookup: QueueDefinition = {
   id: 'bahmni.adt.patients.search.patientsAdmitted',

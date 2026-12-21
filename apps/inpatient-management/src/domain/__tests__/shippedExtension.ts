@@ -1,4 +1,4 @@
-import type { QueueExtensionMap } from '../models';
+import type { QueueExtensionMap } from '../../types/queue';
 
 const FORWARD_URL = '#/bedManagement/patient/{{patientUuid}}';
 

@@ -1,3 +1,12 @@
+import type {
+  AppExtensionEntryResponse,
+  AppExtensionsResponse,
+} from '@bahmni/services';
+
+/** The `ipd/extension.json` object map as the API answers it (validated by `validateQueueExtensions`). */
+export type QueueExtensionMap = AppExtensionsResponse;
+export type ExtensionEntry = AppExtensionEntryResponse;
+
 /** One entry of `ipd/extension.json` (extension point `org.bahmni.patient.search`). */
 export interface QueueDefinition {
   id: string;

@@ -44,6 +44,33 @@ export interface PatientSearchResultBundle {
   pageOfResults: PatientSearchResult[] | AppointmentSearchResult[];
 }
 
+/** Request of the lucene patient search over all identifiers (name or any identifier). */
+export interface PatientAllIdentifiersSearchRequest {
+  term: string;
+  loginLocationUuid: string;
+  /** Patients with this attribute value are left out; sent only when both fields are non-empty. */
+  filterOut?: { attrName: string; attrValue: string };
+}
+
+/** Query parameters sent to the lucene patient search over all identifiers. */
+export interface PatientLuceneParams {
+  filterOnAllIdentifiers: true;
+  q: string;
+  startIndex: 0;
+  identifier: string;
+  loginLocationUuid: string;
+  attributeToFilterOut?: string;
+  attributeValueToFilterOut?: string;
+}
+
+/** One row of the lucene search; the columns are defined by the server. */
+export type PatientLuceneRowResponse = Record<string, unknown>;
+
+/** Response of the lucene search; the rest of the envelope is undetermined, only `pageOfResults` is read. */
+export interface PatientLuceneResponse {
+  pageOfResults?: PatientLuceneRowResponse[];
+}
+
 export interface IdentifierSource {
   uuid: string;
   name: string;

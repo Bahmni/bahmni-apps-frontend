@@ -6,7 +6,7 @@ import { usePatientSearch } from '../../hooks/usePatientSearch';
 import { usePrimaryIdentifierLabel } from '../../hooks/usePrimaryIdentifierLabel';
 import { useQueueNavigation } from '../../hooks/useQueueNavigation';
 import { useSingleResultAutoOpen } from '../../hooks/useSingleResultAutoOpen';
-import type { QueueDefinition } from '../../services/queue';
+import type { QueueDefinition } from '../../types/queue';
 import { QueueAllSearchResults } from './QueueAllSearchResults';
 import styles from './styles/QueueAllSearch.module.scss';
 
