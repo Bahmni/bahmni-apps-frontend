@@ -797,6 +797,7 @@
   "API_LIST_CONFIG_ERROR": "Esta lista no está configurada correctamente.",
   "API_LIST_CONFIG_VALIDATION_UNKNOWN_PLACEHOLDER": "Configuración no válida: marcador de posición desconocido en la URL o los parámetros",
   "API_LIST_REQUIRED_VALUE_MISSING": "La información requerida para esta lista no está disponible.",
+  "API_LIST_REFRESH_ERROR_MESSAGE": "No se pudo actualizar la lista. Se muestran los últimos resultados cargados.",
   "REGISTRATION_PATIENT_SEARCH_HEADER_PHONE_NUMBER": "Número de Teléfono",
   "REGISTRATION_PATIENT_SEARCH_HEADER_ALTERNATE_PHONE_NUMBER": "Número de Teléfono Alternativo",
   "PHONE_NUMBER_VALIDATION_ERROR": "Por favor, introduzca sólo números.",

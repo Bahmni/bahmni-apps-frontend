@@ -804,6 +804,7 @@
   "API_LIST_CONFIG_ERROR": "This list is not configured correctly.",
   "API_LIST_CONFIG_VALIDATION_UNKNOWN_PLACEHOLDER": "Invalid config - unknown placeholder in url or params",
   "API_LIST_REQUIRED_VALUE_MISSING": "Required information for this list is not available.",
+  "API_LIST_REFRESH_ERROR_MESSAGE": "Unable to refresh the list. Showing the last loaded results.",
   "REGISTRATION_PATIENT_SEARCH_HEADER_PHONE_NUMBER": "Phone Number",
   "REGISTRATION_PATIENT_SEARCH_HEADER_ALTERNATE_PHONE_NUMBER": "Alternate Phone Number",
   "PHONE_NUMBER_VALIDATION_ERROR": "Please enter only numbers.",

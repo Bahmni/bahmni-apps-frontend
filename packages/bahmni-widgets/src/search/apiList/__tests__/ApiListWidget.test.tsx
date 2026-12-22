@@ -1,6 +1,12 @@
 import { get, getConfig, getUserLoginLocation } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import ApiListWidget from '../ApiListWidget';
 import { ApiListConfig } from '../models';
 
@@ -518,6 +524,68 @@ describe('ApiListWidget', () => {
     expect(
       await screen.findByTestId('api-list-error-test-id'),
     ).toHaveTextContent('API_LIST_API_ERROR_MESSAGE');
+  });
+
+  describe('refreshing the list', () => {
+    const refetch = () =>
+      act(async () => {
+        await queryClient.refetchQueries({ queryKey: ['apiList'] });
+      });
+
+    it('keeps the loaded list on screen and warns when a refresh fails', async () => {
+      renderWidget();
+      await screen.findByTestId('results-table');
+
+      mockGet.mockRejectedValue(new Error('500'));
+      await refetch();
+
+      expect(
+        await screen.findByTestId('api-list-refresh-error-test-id'),
+      ).toHaveTextContent('API_LIST_REFRESH_ERROR_MESSAGE');
+      expect(screen.getByTestId('results-table')).toBeInTheDocument();
+      expect(screen.getByText('Amina Yusuf')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('api-list-error-test-id'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('clears the warning once a later refresh succeeds', async () => {
+      renderWidget();
+      await screen.findByTestId('results-table');
+
+      mockGet.mockRejectedValue(new Error('500'));
+      await refetch();
+      await screen.findByTestId('api-list-refresh-error-test-id');
+
+      mockGet.mockResolvedValue(rows);
+      await refetch();
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId('api-list-refresh-error-test-id'),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByTestId('results-table')).toBeInTheDocument();
+    });
+
+    it('fetches again when the widget is mounted again, even if the app caches queries for minutes', async () => {
+      queryClient = new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: false,
+            staleTime: 5 * 60 * 1000,
+            refetchOnMount: false,
+          },
+        },
+      });
+      const first = renderWidget();
+      await screen.findByTestId('results-table');
+      first.unmount();
+      expect(mockGet).toHaveBeenCalledTimes(1);
+
+      renderWidget();
+      await screen.findByTestId('results-table');
+      await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    });
   });
 
   it('reads rows from the response using the configured rows expression', async () => {

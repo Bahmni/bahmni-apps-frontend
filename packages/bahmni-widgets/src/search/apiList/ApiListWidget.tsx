@@ -111,6 +111,10 @@ const ApiListWidget = ({
         config!.response?.rows,
       ),
     enabled: !!request,
+    // A live queue must not show data from an earlier visit, so the app-wide
+    // cache defaults (five minutes stale, no refetch on mount) do not apply.
+    staleTime: 0,
+    refetchOnMount: 'always',
     refetchInterval:
       config?.refreshTime && !searchTerm.trim()
         ? config.refreshTime * 1000
@@ -189,7 +193,7 @@ const ApiListWidget = ({
       />
     );
 
-  if (isRowsError)
+  if (isRowsError && !rows)
     return (
       <InlineNotification
         id={idOf('error')}
@@ -233,6 +237,15 @@ const ApiListWidget = ({
           </Button>
         </div>
       </div>
+      {isRowsError && (
+        <InlineNotification
+          id={idOf('refresh-error')}
+          testId="api-list-refresh-error-test-id"
+          kind="warning"
+          lowContrast
+          title={t('API_LIST_REFRESH_ERROR_MESSAGE')}
+        />
+      )}
       <div className={styles.results}>
         <ResultsTable
           id={idOf('results-table')}
