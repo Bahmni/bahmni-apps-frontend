@@ -119,10 +119,7 @@ describe('DocumentPrintButton with the real MenuButton', () => {
     render(<DocumentPrintButton printOptions={options} renderContext={{}} />);
 
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'PRINT_A' })).toHaveFocus();
-
-    await userEvent.tab();
-    const trigger = screen.getByRole('button', { name: /additional actions/i });
+    const trigger = screen.getByRole('button', { name: 'PRINT' });
     expect(trigger).toHaveFocus();
 
     await userEvent.keyboard('{Enter}');
