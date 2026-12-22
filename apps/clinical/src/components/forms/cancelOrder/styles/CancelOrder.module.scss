@@ -1,6 +1,6 @@
-@use '@carbon/react/scss/spacing' as *;
-@use '@carbon/react/scss/type' as *;
-@use '@carbon/react/scss/theme' as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+@use "@carbon/react/scss/theme" as *;
 
 .orderColumn {
   padding-block-start: $spacing-07;
@@ -13,11 +13,11 @@
 }
 
 .orderName {
-  @include type-style('heading-compact-01');
+  @include type-style("heading-compact-01");
 }
 
 .orderDetails {
-  @include type-style('body-compact-01');
+  @include type-style("body-compact-01");
   padding-block-start: $spacing-05;
 }
 
@@ -45,4 +45,3 @@
     margin-block-start: 0 !important;
   }
 }
-

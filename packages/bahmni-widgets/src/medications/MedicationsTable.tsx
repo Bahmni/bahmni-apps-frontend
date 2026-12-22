@@ -16,7 +16,6 @@ import {
   useTranslation,
   groupByDate,
   formatDateTime,
-  hasPrivilege,
   MedicationRequest,
   shouldEnableEncounterFilter,
   useSubscribeConsultationSaved,
@@ -32,6 +31,7 @@ import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
 import { useUserPrivilege } from '../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import Actions from './components/Actions';
 import { MEDICATION_REQUEST_PRIORITY } from './constants';
 import { FormattedMedicationRequest, MedicationAction } from './models';
@@ -192,10 +192,7 @@ const MedicationsTable: React.FC<WidgetProps> = ({
     | undefined;
   const actions = (config?.actions as MedicationAction[]) ?? [];
   const permittedActions = useMemo(
-    () =>
-      actions.filter((action) =>
-        hasPrivilege(userPrivileges, action.requiredPrivilege),
-      ),
+    () => filterByRequiredPrivilege(actions, userPrivileges),
     [actions, userPrivileges],
   );
   const additionalFieldsConfig = config?.additionalFields;

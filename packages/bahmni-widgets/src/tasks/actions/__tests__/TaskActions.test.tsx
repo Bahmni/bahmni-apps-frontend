@@ -276,7 +276,7 @@ describe('TaskActions', () => {
       await waitFor(() => {
         expect(mockHasPrivilege).toHaveBeenCalledWith(
           mockUserPrivileges,
-          mockLaunchFormAction.requiredPrivileges,
+          mockLaunchFormAction.requiredPrivilege,
         );
       });
     });
