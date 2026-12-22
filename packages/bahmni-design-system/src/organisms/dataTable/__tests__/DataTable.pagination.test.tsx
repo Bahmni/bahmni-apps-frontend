@@ -64,6 +64,40 @@ describe('DataTable pagination', () => {
     expect(screen.getByTestId('data-table-pagination')).toBeInTheDocument();
   });
 
+  it('shows the given pagination labels instead of the English defaults', () => {
+    render(
+      <DataTable
+        columns={baseColumns}
+        rows={manyRows}
+        renderCell={renderCell}
+        ariaLabel="Medications"
+        pagination={{
+          mode: 'default',
+          pageSize: 5,
+          labels: {
+            itemsPerPageText: 'Elementos por página:',
+            itemRangeText: (min, max, total) => `${min}–${max} de ${total}`,
+            pageRangeText: (_current, total) => `de ${total} páginas`,
+            backwardText: 'Página anterior',
+            forwardText: 'Página siguiente',
+            pageNumberText: 'Número de página',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Elementos por página:')).toBeInTheDocument();
+    expect(screen.getByText('1–5 de 12')).toBeInTheDocument();
+    expect(screen.getByText('de 3 páginas')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Página anterior' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Página siguiente' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Items per page/i)).not.toBeInTheDocument();
+  });
+
   it('does not render the pagination footer when pagination is disabled', () => {
     render(
       <DataTable

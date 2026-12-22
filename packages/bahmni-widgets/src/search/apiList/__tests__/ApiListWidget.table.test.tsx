@@ -136,7 +136,9 @@ describe('ApiListWidget with the real results table', () => {
   it('paginates by the configured page size', async () => {
     await screen.findByRole('link', { name: 'Zed Zulu' });
     expect(names()).toHaveLength(2);
-    expect(screen.getByText(/Items per page/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+    ).toBeInTheDocument();
   });
 
   it('narrows the table to the typed name and restores it when cleared', async () => {

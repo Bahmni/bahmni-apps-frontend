@@ -404,6 +404,36 @@ describe('ResultsTable', () => {
       expect(rows[2]).toHaveTextContent('40');
     });
 
+    it('translates every pagination label when the rows are paged in the browser', async () => {
+      mockUseTranslation.mockReturnValue({
+        t: (key: string, options?: Record<string, unknown>) =>
+          options ? `${key}:${JSON.stringify(options)}` : key,
+      });
+      await renderTable({ defaultPageSize: 1 });
+
+      expect(
+        await screen.findByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'COMMON_SEARCH_PAGINATION_ITEM_RANGE:{"min":1,"max":1,"total":2}',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('COMMON_SEARCH_PAGINATION_PAGE_RANGE:{"count":2}'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'COMMON_SEARCH_PAGINATION_NEXT_PAGE',
+        }),
+      ).toBeInTheDocument();
+    });
+
     it('keeps rows with a blank value last when sorting in either direction', async () => {
       const user = userEvent.setup();
       mockJsonata.mockImplementation((expression: string) => ({
@@ -722,7 +752,9 @@ describe('ResultsTable', () => {
     it('paginates the rows when a page size is given', async () => {
       await renderTable({ results: manyResults, defaultPageSize: 2 });
       await waitFor(() => {
-        expect(screen.getByText(/Items per page/i)).toBeInTheDocument();
+        expect(
+          screen.getByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+        ).toBeInTheDocument();
       });
     });
 
@@ -733,7 +765,9 @@ describe('ResultsTable', () => {
           screen.getByTestId('common-search-results-table'),
         ).toBeInTheDocument();
       });
-      expect(screen.queryByText(/Items per page/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+      ).not.toBeInTheDocument();
     });
   });
 

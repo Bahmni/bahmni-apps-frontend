@@ -2,6 +2,7 @@ import { DataTable, Link } from '@bahmni/design-system';
 import type {
   DataTableColumn,
   DataTableInstance,
+  DataTablePaginationLabels,
   DataTableSetDirection,
 } from '@bahmni/design-system';
 import { generateUUID, hasPrivilege, useTranslation } from '@bahmni/services';
@@ -250,6 +251,17 @@ const ResultsTable = ({
     [resolvedFields],
   );
 
+  const paginationLabels: DataTablePaginationLabels = {
+    itemsPerPageText: t('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+    itemRangeText: (min, max, total) =>
+      t('COMMON_SEARCH_PAGINATION_ITEM_RANGE', { min, max, total }),
+    pageRangeText: (_current, total) =>
+      t('COMMON_SEARCH_PAGINATION_PAGE_RANGE', { count: total }),
+    backwardText: t('COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE'),
+    forwardText: t('COMMON_SEARCH_PAGINATION_NEXT_PAGE'),
+    pageNumberText: t('COMMON_SEARCH_PAGINATION_PAGE_NUMBER'),
+  };
+
   const startPage =
     cursorPagination && pageSize && batchSize
       ? cursorPagination.currentSet *
@@ -301,7 +313,11 @@ const ResultsTable = ({
               nextLabel: t('COMMON_SEARCH_NEXT_SET'),
             }
           : defaultPageSize
-            ? { mode: 'default', pageSize: defaultPageSize }
+            ? {
+                mode: 'default',
+                pageSize: defaultPageSize,
+                labels: paginationLabels,
+              }
             : undefined
       }
     />

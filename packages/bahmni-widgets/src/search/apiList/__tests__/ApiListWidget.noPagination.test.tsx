@@ -91,13 +91,17 @@ describe('ApiListWidget without a page size', () => {
     renderWidget(config);
 
     expect(await screen.findAllByRole('link')).toHaveLength(25);
-    expect(screen.queryByText(/Items per page/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+    ).not.toBeInTheDocument();
   });
 
   it('still paginates when a page size is configured', async () => {
     renderWidget({ ...config, pageSize: 10 });
 
     expect(await screen.findAllByRole('link')).toHaveLength(10);
-    expect(screen.getByText(/Items per page/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+    ).toBeInTheDocument();
   });
 });

@@ -40,10 +40,21 @@ export type DataTablePaginationConfig<T> =
   | ManualPaginationConfig<T>
   | CursorPaginationConfig<T>;
 
+/** Texts of the page controls; any that are left out use Carbon's English defaults. */
+export interface DataTablePaginationLabels {
+  itemsPerPageText?: string;
+  itemRangeText?: (min: number, max: number, total: number) => string;
+  pageRangeText?: (current: number, total: number) => string;
+  backwardText?: string;
+  forwardText?: string;
+  pageNumberText?: string;
+}
+
 export interface DefaultPaginationConfig {
   mode: 'default';
   pageSize?: number;
   pageSizes?: number[];
+  labels?: DataTablePaginationLabels;
 }
 
 export interface ManualPaginationConfig<T> {
@@ -52,6 +63,7 @@ export interface ManualPaginationConfig<T> {
   pageSize: number;
   pageSizes?: number[];
   totalItems: number;
+  labels?: DataTablePaginationLabels;
   onPageChange: (
     page: number,
     pageSize: number,
