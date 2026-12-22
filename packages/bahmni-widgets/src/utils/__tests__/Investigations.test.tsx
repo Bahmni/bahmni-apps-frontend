@@ -8,8 +8,24 @@ import {
   getCancellationDetailsByReplacedId,
   getOrderTooltipData,
   hasCancellationDetails,
+  indexServiceRequestsById,
   updateInvestigationsWithReportInfo,
 } from '../Investigations';
+
+describe('indexServiceRequestsById', () => {
+  it('indexes the service requests by id and skips the ones without an id', () => {
+    const first = {
+      resourceType: 'ServiceRequest',
+      id: 'sr-1',
+    } as ServiceRequest;
+    const noId = { resourceType: 'ServiceRequest' } as ServiceRequest;
+
+    const index = indexServiceRequestsById([first, noId]);
+
+    expect(index.size).toBe(1);
+    expect(index.get('sr-1')).toBe(first);
+  });
+});
 
 describe('updateInvestigationsWithReportInfo', () => {
   it('should enrich tests with reportIds and attachments', () => {

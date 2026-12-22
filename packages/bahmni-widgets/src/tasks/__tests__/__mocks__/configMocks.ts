@@ -9,7 +9,7 @@ import {
 export const mockViewFormView: TaskView = {
   label: 'View Data',
   type: TaskViewType.VIEW_FORM,
-  requiredPrivileges: ['Edit Vitals'],
+  requiredPrivilege: ['Edit Vitals'],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
   },
@@ -18,7 +18,7 @@ export const mockViewFormView: TaskView = {
 export const mockViewFormViewNoPrivileges: TaskView = {
   label: 'View Data',
   type: TaskViewType.VIEW_FORM,
-  requiredPrivileges: [],
+  requiredPrivilege: [],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
   },
@@ -27,7 +27,7 @@ export const mockViewFormViewNoPrivileges: TaskView = {
 export const mockViewFormViewRestricted: TaskView = {
   label: 'View Admin Data',
   type: TaskViewType.VIEW_FORM,
-  requiredPrivileges: ['Admin Only'],
+  requiredPrivilege: ['Admin Only'],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
   },

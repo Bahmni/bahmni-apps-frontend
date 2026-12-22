@@ -6,19 +6,19 @@ import {
   getDiagnosticReportBundle,
   useSubscribeConsultationSaved,
   formatDateTime,
+  dispatchConsultationStart,
+  getCancellationRecord,
+  type UserPrivilege,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bundle, ServiceRequest, DiagnosticReport } from 'fhir/r4';
 
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useNotification } from '../../notification';
-import LabInvestigation from '../LabInvestigation';
-import {
-  FormattedLabInvestigations,
-  LabInvestigationPriority,
-} from '../models';
+import { UserPrivilegeContext } from '../../userPrivileges/UserPrivilegeContext';
+import LabInvestigationTable from '../LabInvestigationTable';
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -27,8 +27,10 @@ jest.mock('@bahmni/services', () => ({
   getLabInvestigationsBundle: jest.fn(),
   getDiagnosticReports: jest.fn(),
   getDiagnosticReportBundle: jest.fn(),
+  getCancellationRecord: jest.fn(),
   useSubscribeConsultationSaved: jest.fn(),
   formatDateTime: jest.fn(),
+  dispatchConsultationStart: jest.fn(),
 }));
 
 jest.mock('react-router', () => ({
@@ -41,16 +43,6 @@ jest.mock('../../notification', () => ({
 
 jest.mock('../../hooks/usePatientUUID', () => ({
   usePatientUUID: jest.fn(),
-}));
-
-jest.mock('../LabInvestigationItem', () => ({
-  __esModule: true,
-  default: ({ test }: { test: FormattedLabInvestigations }) => (
-    <div data-testid="lab-investigation-item">
-      <span data-testid="test-name">{test.testName}</span>
-      <span data-testid="test-priority">{test.priority}</span>
-    </div>
-  ),
 }));
 
 const mockUseTranslation = useTranslation as jest.MockedFunction<
@@ -85,6 +77,9 @@ const mockUseSubscribeConsultationSaved =
 const mockFormatDateTime = formatDateTime as jest.MockedFunction<
   typeof formatDateTime
 >;
+const mockGetCancellationRecord = getCancellationRecord as jest.MockedFunction<
+  typeof getCancellationRecord
+>;
 
 const createQueryClient = () =>
   new QueryClient({
@@ -104,7 +99,7 @@ const renderLabInvestigations = (
 ) => {
   return (
     <QueryClientProvider client={createQueryClient()}>
-      <LabInvestigation
+      <LabInvestigationTable
         config={config}
         encounterUuids={encounterUuids}
         episodeOfCareUuids={episodeOfCareUuids}
@@ -204,9 +199,17 @@ const setupDefaultMocks = (
     entry: [],
   });
   mockUseSubscribeConsultationSaved.mockImplementation(() => {});
+  mockGetCancellationRecord.mockResolvedValue(undefined);
+  mockFormatDateTime.mockImplementation((date, _t, withTime) => ({
+    formattedResult: withTime
+      ? String(date)
+      : String(date).startsWith('2025-05-08')
+        ? '05/08/2025'
+        : '04/09/2025',
+  }));
 };
 
-describe('LabInvestigation', () => {
+describe('LabInvestigationTable', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setupDefaultMocks();
@@ -232,7 +235,49 @@ describe('LabInvestigation', () => {
     await waitForDate();
 
     expect(screen.getByText(/04\/09\/2025/i)).toBeInTheDocument();
-    expect(screen.getAllByTestId('lab-investigation-item')).toHaveLength(3);
+    expect(screen.getByText('Complete Blood Count')).toBeInTheDocument();
+    expect(screen.getByText('Lipid Panel')).toBeInTheDocument();
+    expect(screen.getByText('Liver Function')).toBeInTheDocument();
+  });
+
+  it('renders the order name, results, ordered by, ordered on and status columns without an actions column when there are no actions', async () => {
+    render(renderLabInvestigations());
+    await waitForDate();
+
+    expect(screen.getAllByText('SERVICE_REQUEST_TEST_NAME')).not.toHaveLength(
+      0,
+    );
+    expect(screen.getAllByText('LAB_TEST_RESULT')).not.toHaveLength(0);
+    expect(screen.getAllByText('SERVICE_REQUEST_ORDERED_BY')).not.toHaveLength(
+      0,
+    );
+    expect(screen.getAllByText('SERVICE_REQUEST_ORDERED_ON')).not.toHaveLength(
+      0,
+    );
+    expect(
+      screen.getAllByText('SERVICE_REQUEST_ORDERED_STATUS'),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('ACTIONS')).not.toBeInTheDocument();
+  });
+
+  it('shows results pending only once the row is expanded', async () => {
+    const user = userEvent.setup();
+    render(renderLabInvestigations());
+    await waitForDate();
+
+    expect(
+      screen.queryByText('LAB_TEST_RESULTS_PENDING ....'),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByTestId('table-row-test-1')).getByRole('button', {
+        name: 'Expand current row',
+      }),
+    );
+
+    expect(
+      await screen.findByText('LAB_TEST_RESULTS_PENDING ....'),
+    ).toBeInTheDocument();
   });
 
   it('renders empty state message when no lab tests', async () => {
@@ -266,22 +311,26 @@ describe('LabInvestigation', () => {
 
     render(renderLabInvestigations());
     await waitFor(() => {
-      expect(screen.getAllByTestId('test-name')).toHaveLength(3);
+      expect(
+        screen.getAllByText(/Complete Blood Count|Lipid Panel|Liver Function/),
+      ).toHaveLength(3);
     });
 
-    const testNames = screen.getAllByTestId('test-name');
-    const testPriorities = screen.getAllByTestId('test-priority');
+    const testNames = screen
+      .getAllByText(/Complete Blood Count|Lipid Panel|Liver Function/)
+      .map((element) => element.textContent);
 
-    expect(testNames[0]).toHaveTextContent('Complete Blood Count');
-    expect(testPriorities[0]).toHaveTextContent(
-      LabInvestigationPriority.routine,
-    );
-    expect(testNames[1]).toHaveTextContent('Lipid Panel');
-    expect(testPriorities[1]).toHaveTextContent(LabInvestigationPriority.stat);
-    expect(testNames[2]).toHaveTextContent('Liver Function');
-    expect(testPriorities[2]).toHaveTextContent(
-      LabInvestigationPriority.routine,
-    );
+    expect(testNames).toEqual([
+      'Complete Blood Count',
+      'Lipid Panel',
+      'Liver Function',
+    ]);
+    expect(screen.getAllByText('LAB_TEST_URGENT')).toHaveLength(1);
+    expect(
+      within(screen.getByTestId('table-row-test-2')).getByText(
+        'LAB_TEST_URGENT',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('opens first accordion item by default', async () => {
@@ -485,6 +534,193 @@ describe('LabInvestigation', () => {
       expect(mockGetDiagnosticReports).toHaveBeenCalledWith('patient-123', [
         'test-1',
       ]);
+    });
+  });
+
+  describe('attachments', () => {
+    const reportWithAttachments = (): Bundle<DiagnosticReport> => ({
+      resourceType: 'Bundle',
+      type: 'searchset',
+      entry: [
+        {
+          resource: {
+            resourceType: 'DiagnosticReport',
+            id: 'report-1',
+            status: 'final',
+            code: { text: 'Complete Blood Count' },
+            basedOn: [{ reference: 'ServiceRequest/test-1' }],
+            presentedForm: [
+              {
+                id: 'attachment-1',
+                url: 'path/to/report.pdf',
+                contentType: 'application/pdf',
+              },
+              {
+                id: 'attachment-2',
+                url: 'path/to/image.jpg',
+                contentType: 'image/jpeg',
+              },
+            ],
+          } as DiagnosticReport,
+        },
+      ],
+    });
+
+    it('shows no attachments link when the order has no attachments', async () => {
+      render(renderLabInvestigations());
+      await waitForDate();
+
+      expect(
+        screen.queryByText('LAB_TEST_VIEW_ATTACHMENT'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the attachments link under results and opens every attachment in one modal', async () => {
+      const user = userEvent.setup();
+      mockGetDiagnosticReports.mockResolvedValue(reportWithAttachments());
+      render(renderLabInvestigations());
+      await waitForDate();
+
+      const link = await within(
+        screen.getByTestId('table-row-test-1'),
+      ).findByText('LAB_TEST_VIEW_ATTACHMENT');
+      await user.click(link);
+
+      expect(screen.getByTestId('attachments-modal')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'LAB_TEST_VIEW_ATTACHMENT' }),
+      ).toBeInTheDocument();
+      expect(screen.getByTitle('attachment-1')).toBeInTheDocument();
+      expect(screen.getByAltText('attachment-2')).toBeInTheDocument();
+    });
+  });
+
+  describe('cancel action', () => {
+    const CANCEL_ACTION = {
+      label: 'CANCEL_ACTION_LABEL',
+      type: 'cancel',
+      encounterType: 'Consultation',
+      requiredPrivilege: ['app:clinical:cancelOrder'],
+    };
+    const CANCEL_PRIVILEGE = [
+      { name: 'app:clinical:cancelOrder' },
+    ] as UserPrivilege[];
+
+    const order = (id: string, status: ServiceRequest['status']) =>
+      ({
+        resourceType: 'ServiceRequest',
+        id,
+        status,
+        intent: 'order',
+        subject: { reference: 'Patient/patient-123' },
+        code: { text: `Order ${id}` },
+        priority: 'routine',
+        requester: { display: 'Dr. Test' },
+        occurrencePeriod: { start: '2025-05-08T12:44:24+00:00' },
+      }) as ServiceRequest;
+
+    const renderWithPrivileges = (privileges: UserPrivilege[]) =>
+      render(
+        <UserPrivilegeContext.Provider
+          value={{
+            userPrivileges: privileges,
+            setUserPrivileges: jest.fn(),
+            isLoading: false,
+            setIsLoading: jest.fn(),
+            error: null,
+            setError: jest.fn(),
+          }}
+        >
+          {renderLabInvestigations({
+            orderType: 'Lab Order',
+            actions: [CANCEL_ACTION],
+          })}
+        </UserPrivilegeContext.Provider>,
+      );
+
+    beforeEach(() => {
+      setupDefaultMocks(
+        createMockBundle([
+          order('open-1', 'active'),
+          order('done-1', 'completed'),
+        ]),
+      );
+    });
+
+    it('shows the actions column and a Cancel menu only for an order that is neither completed nor cancelled', async () => {
+      setupDefaultMocks(
+        createMockBundle([
+          order('open-1', 'active'),
+          order('done-1', 'completed'),
+          order('cancelled-1', 'revoked'),
+        ]),
+      );
+      renderWithPrivileges(CANCEL_PRIVILEGE);
+
+      expect(await screen.findByText('ACTIONS')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByTestId('open-1-actions-menu')).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByTestId('done-1-actions-menu'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('cancelled-1-actions-menu'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers no Cancel once a result has been reported', async () => {
+      setupDefaultMocks(
+        createMockBundle([
+          order('open-1', 'active'),
+          order('reported-1', 'active'),
+        ]),
+      );
+      mockGetDiagnosticReports.mockResolvedValue(
+        createMockDiagnosticReports([
+          { id: 'report-1', code: 'Order', basedOnId: 'reported-1' },
+        ]),
+      );
+      renderWithPrivileges(CANCEL_PRIVILEGE);
+
+      await screen.findByText('Order reported-1');
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId('reported-1-actions-menu'),
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.getByTestId('open-1-actions-menu')).toBeInTheDocument();
+    });
+
+    it('hides the actions column without the cancel privilege', async () => {
+      renderWithPrivileges([]);
+
+      await screen.findByText('Order open-1');
+      expect(screen.queryByText('ACTIONS')).not.toBeInTheDocument();
+    });
+
+    it('opens the cancel panel for the order when Cancel is chosen', async () => {
+      const user = userEvent.setup();
+      renderWithPrivileges(CANCEL_PRIVILEGE);
+
+      await user.click(await screen.findByTestId('open-1-actions-menu'));
+      await user.click(await screen.findByTestId('open-1-action-cancel'));
+
+      expect(dispatchConsultationStart).toHaveBeenCalledWith({
+        context: {
+          encounterType: 'Consultation',
+          stoppedOrderReasonConceptSet: undefined,
+        },
+        action: {
+          type: 'delete',
+          resources: [
+            expect.objectContaining({
+              id: 'open-1',
+              category: [{ text: 'Lab Order' }],
+            }),
+          ],
+        },
+      });
     });
   });
 
