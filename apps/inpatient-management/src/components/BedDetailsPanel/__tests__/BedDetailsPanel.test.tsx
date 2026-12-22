@@ -92,7 +92,9 @@ describe('BedDetailsPanel', () => {
 
     renderPanel(bedUrl(7));
     expect(await screen.findByText('No patient selected.')).toBeInTheDocument();
-    await waitFor(() => expect(valueOf('Room / Bed#:')).toHaveTextContent('G7'));
+    await waitFor(() =>
+      expect(valueOf('Room / Bed#:')).toHaveTextContent('G7'),
+    );
     expect(
       screen.queryByText('Select a bed to see its details.'),
     ).not.toBeInTheDocument();

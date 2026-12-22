@@ -12,8 +12,8 @@ import { pickVisitAtLocation } from '../domain/visit';
 import { useInpatientConfig } from '../providers/inpatientConfig';
 import { INPATIENT_CONFIG_DEFAULTS } from '../providers/inpatientConfig/constants';
 import type { ActiveVisit } from '../types/visit';
-import { inpatientKeys } from './queryKeys';
 import { activeVisitsQueryOptions } from './activeVisitsQuery';
+import { inpatientKeys } from './queryKeys';
 import { useActiveVisitsAtLocation } from './useActiveVisitsAtLocation';
 import { useVisitLocation } from './useVisitLocation';
 
