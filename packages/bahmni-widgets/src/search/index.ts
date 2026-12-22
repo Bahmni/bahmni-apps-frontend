@@ -13,7 +13,6 @@ export type { SearchWidgetProps } from './models';
 export {
   CommonSearchWidget,
   SearchForm,
-  ResultsTable,
   buildPayload,
   resolveRows,
   validateRows,
@@ -25,5 +24,7 @@ export type {
   SearchPayload,
   SearchResponse,
 } from './commonSearch';
+
+export { default as ResultsTable } from './shared/components/ResultsTable';
 
 export { ApiListWidget } from './apiList';

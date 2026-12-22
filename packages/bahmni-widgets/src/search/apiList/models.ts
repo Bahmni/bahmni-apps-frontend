@@ -1,4 +1,4 @@
-import type { ActionConfig, ResultFieldConfig } from '../commonSearch/models';
+import type { ActionConfig, ResultFieldConfig } from '../shared/models';
 
 export type ApiListPlaceholder =
   | 'locationUuid'

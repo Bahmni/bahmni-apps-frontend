@@ -1,4 +1,10 @@
 import type { RecentSearchCriteria } from '@bahmni/services';
+import type {
+  ActionConfig,
+  CursorDirection,
+  ResultFieldConfig,
+  RowSelectMode,
+} from '../shared/models';
 
 export type Comparator = 'eq' | 'ne' | 'gt' | 'lt' | 'ge' | 'le';
 
@@ -88,35 +94,6 @@ export interface CriterionConfig {
   additionalCriteria?: string[];
 }
 
-export type ResultFieldFilterType = 'text' | 'select' | 'dateRange' | 'numeric';
-
-export enum SortOrder {
-  Ascending = 'asc',
-  Descending = 'desc',
-}
-
-export interface NavigateAction {
-  key: string;
-  type: 'navigate';
-  requiredPrivileges?: string[];
-  navigationURL: string;
-}
-
-export type ActionConfig = NavigateAction;
-
-export interface ResultFieldConfig {
-  translationKey: string;
-  expression: string;
-  enableSort?: boolean;
-  sortOrder?: SortOrder;
-  filterType?: ResultFieldFilterType;
-  action?: string;
-  transform?: string;
-  type?: 'name' | 'image';
-}
-
-export type RowSelectMode = 'single' | 'multi';
-
 export interface SearchContextConfig {
   context: 'patient' | 'appointment' | 'patientProgram';
   translationKey: string;
@@ -172,8 +149,6 @@ export interface SearchConditionGroup {
 }
 
 export type SearchCondition = SearchConditionLeaf | SearchConditionGroup;
-
-export type CursorDirection = 'next' | 'prev';
 
 export interface SearchPaginationMeta {
   includeTotalCount: boolean;

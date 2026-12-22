@@ -94,7 +94,7 @@ let capturedCursorPagination: {
 let capturedTotalCount: number | undefined;
 let capturedRowSelectMode: string | undefined;
 
-jest.mock('../components/ResultsTable', () => ({
+jest.mock('../../shared/components/ResultsTable', () => ({
   __esModule: true,
   default: ({ cursorPagination, totalCount, config }: any) => {
     capturedCursorPagination = cursorPagination;

@@ -8,20 +8,6 @@
   max-inline-size: 100% !important;
 }
 
-.searchPatientContainer {
-  display: flex;
-  align-items: center;
-  background: $layer-02;
-  box-shadow: 0 2px 6px 0 $shadow;
-}
-
-.searchPatient {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  padding: $spacing-06;
-}
-
 .orDivider {
   display: flex;
   flex-direction: column;
@@ -82,14 +68,6 @@
 }
 
 @include breakpoint-down(lg) {
-  .searchPatientContainer {
-    flex-direction: column;
-  }
-
-  .searchPatient {
-    width: 100%;
-  }
-
   .orDivider {
     flex-direction: row;
     width: 50%;

@@ -7,6 +7,7 @@ import {
   Tag,
 } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
+import searchBarStyles from '../../shared/styles/SearchBar.module.scss';
 import styles from '../styles/SearchPatient.module.scss';
 
 interface SearchPatientInputProps {
@@ -56,11 +57,11 @@ const SearchPatientInput = ({
     <div
       id="search-patient-tile"
       data-testid="search-patient-tile"
-      className={styles.searchPatientContainer}
+      className={searchBarStyles.searchBarContainer}
     >
       <div
         id="search-patient-input"
-        className={styles.searchPatient}
+        className={searchBarStyles.searchBar}
         data-testid="search-patient-input"
       >
         <Search
@@ -93,7 +94,7 @@ const SearchPatientInput = ({
         <Tag type="cool-gray">{t('OR')}</Tag>
       </div>
 
-      <div className={styles.searchPatient}>
+      <div className={searchBarStyles.searchBar}>
         <div className={styles.advanceSearchContainer}>
           <div className={styles.advanceInputWrapper}>
             {isDateSearch ? (

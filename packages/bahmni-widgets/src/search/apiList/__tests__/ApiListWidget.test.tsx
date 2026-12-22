@@ -31,7 +31,7 @@ jest.mock('@bahmni/services', () => ({
 }));
 
 let mockTableProps: any;
-jest.mock('../../commonSearch/components/ResultsTable', () => ({
+jest.mock('../../shared/components/ResultsTable', () => ({
   __esModule: true,
   default: (props: any) => {
     mockTableProps = props;

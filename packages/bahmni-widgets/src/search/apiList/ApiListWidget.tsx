@@ -18,10 +18,10 @@ import { useActivePractitioner } from '../../activePractitioner';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
 import { resolveNavigationURL } from '../../utils/urlUtils';
-import ResultsTable from '../commonSearch/components/ResultsTable';
-import { validateConfigForActions } from '../commonSearch/utils';
 import { SearchWidgetProps } from '../models';
-import searchStyles from '../searchPatient/styles/SearchPatient.module.scss';
+import ResultsTable from '../shared/components/ResultsTable';
+import searchBarStyles from '../shared/styles/SearchBar.module.scss';
+import { validateConfigForActions } from '../shared/utils';
 import { ApiListConfig, ApiListRow } from './models';
 import schema from './schema.json';
 import styles from './styles/ApiListWidget.module.scss';
@@ -204,9 +204,9 @@ const ApiListWidget = ({
       <div
         id="api-list-search-tile"
         data-testid="api-list-search-tile"
-        className={searchStyles.searchPatientContainer}
+        className={searchBarStyles.searchBarContainer}
       >
-        <div className={searchStyles.searchPatient}>
+        <div className={searchBarStyles.searchBar}>
           <Search
             id="api-list-searchbar"
             testId="api-list-searchbar-test-id"
@@ -237,6 +237,7 @@ const ApiListWidget = ({
           config={{ resultFields, actions: config.actions }}
           results={filteredRows as ApiListRow[]}
           defaultPageSize={config.pageSize}
+          layout="auto"
           emptyStateMessage={t('API_LIST_NO_RESULTS')}
         />
       </div>

@@ -20,9 +20,9 @@ import {
   ActionConfig,
   CursorDirection,
   ResultFieldConfig,
-  SearchContextConfig,
+  ResultsTableConfig,
 } from '../models';
-import styles from '../styles/CommonSearchWidget.module.scss';
+import styles from '../styles/ResultsTable.module.scss';
 import { needsDisplayKey, resultTransforms } from '../utils';
 import PhotoCell from './PhotoCell';
 
@@ -38,12 +38,6 @@ interface ResultsTablePagination {
   onSetChange: (direction: CursorDirection) => void;
 }
 
-export type ResultsTableConfig = Pick<
-  SearchContextConfig,
-  'resultFields' | 'actions' | 'rowSelectMode'
-> &
-  Partial<Pick<SearchContextConfig, 'pageSize' | 'batchSize'>>;
-
 export interface ResultsTableProps {
   config: ResultsTableConfig;
   results: unknown[];
@@ -55,6 +49,8 @@ export interface ResultsTableProps {
   emptyStateMessage?: string;
   /** Pages the rows in the browser when there is no cursor pagination. */
   defaultPageSize?: number;
+  /** `fixed` gives every column the same width; `auto` sizes columns to their content. */
+  layout?: 'fixed' | 'auto';
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
@@ -131,6 +127,7 @@ const ResultsTable = ({
   title,
   emptyStateMessage,
   defaultPageSize,
+  layout = 'fixed',
 }: ResultsTableProps) => {
   const { resultFields, actions, pageSize, batchSize, rowSelectMode } = config;
   const { t } = useTranslation();
@@ -265,7 +262,11 @@ const ResultsTable = ({
       renderCell={renderCell}
       errorStateMessage={errorStateMessage}
       emptyStateMessage={emptyStateMessage ?? t('COMMON_SEARCH_NO_RESULTS')}
-      className={styles.dataTable}
+      className={
+        layout === 'auto'
+          ? `${styles.dataTable} ${styles.autoLayout}`
+          : styles.dataTable
+      }
       pagination={
         cursorPagination && pageSize
           ? {
