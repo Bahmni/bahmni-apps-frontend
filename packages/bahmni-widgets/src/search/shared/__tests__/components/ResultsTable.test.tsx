@@ -404,6 +404,40 @@ describe('ResultsTable', () => {
       expect(rows[2]).toHaveTextContent('40');
     });
 
+    it('keeps rows with a blank value last when sorting in either direction', async () => {
+      const user = userEvent.setup();
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => item[expression],
+      }));
+
+      await renderTable({
+        resultFields: [
+          {
+            translationKey: 'PATIENT_NAME',
+            expression: 'name',
+            enableSort: true,
+          },
+        ],
+        results: [
+          { id: '1', name: 'Zed' },
+          { id: '2', name: '' },
+          { id: '3', name: 'Abdi' },
+          { id: '4', name: 'Amina' },
+        ],
+      });
+      await waitFor(() => {
+        expect(screen.getAllByTestId(/^table-row-/)).toHaveLength(4);
+      });
+      const rowTexts = () =>
+        screen.getAllByTestId(/^table-row-/).map((row) => row.textContent);
+
+      await user.click(screen.getByText('PATIENT_NAME'));
+      expect(rowTexts()).toEqual(['Abdi', 'Amina', 'Zed', '-']);
+
+      await user.click(screen.getByText('PATIENT_NAME'));
+      expect(rowTexts()).toEqual(['Zed', 'Amina', 'Abdi', '-']);
+    });
+
     it('shows the empty state message when a column filter matches nothing', async () => {
       const user = userEvent.setup();
       const resultFieldsWithFilter: ResultFieldConfig[] = [

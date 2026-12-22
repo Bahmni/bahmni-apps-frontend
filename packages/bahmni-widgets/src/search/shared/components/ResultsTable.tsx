@@ -30,6 +30,9 @@ import PhotoCell from './PhotoCell';
 // column asks for the least width it needs instead of a fixed size.
 const SHRINK_TO_CONTENT_WIDTH = '1%';
 
+// Shown in a cell that has no value.
+const EMPTY_CELL = '-';
+
 interface ResultsTablePagination {
   currentSet: number;
   searchId: string;
@@ -58,6 +61,12 @@ export interface ResultsTableProps {
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
+
+// The table sorts on this value, so a cell showing the placeholder counts as
+// empty and sorts after the filled cells in both directions. Returning
+// undefined keeps the stored value for every other cell.
+const sortValue = (row: ResultRow, columnKey: string) =>
+  row[columnKey] === EMPTY_CELL ? '' : undefined;
 
 const navigateSet = (
   direction: DataTableSetDirection,
@@ -104,7 +113,7 @@ const evaluateRows = async (
         }
 
         if (!value) {
-          row[key] = '-';
+          row[key] = EMPTY_CELL;
           continue;
         }
         if (needsDisplayKey(field.transform)) {
@@ -230,6 +239,7 @@ const ResultsTable = ({
         key: id,
         header: t(field.translationKey),
         enableSorting: field.enableSort ?? false,
+        sortEmptyLast: true,
         defaultSortDirection: field.enableSort
           ? (field.sortOrder ?? undefined)
           : field.sortOrder,
@@ -266,6 +276,7 @@ const ResultsTable = ({
       }
       columns={columns}
       rows={rows}
+      accessor={sortValue}
       rowSelectMode={rowSelectMode}
       onRowSelectionChange={onRowSelect}
       renderCell={renderCell}

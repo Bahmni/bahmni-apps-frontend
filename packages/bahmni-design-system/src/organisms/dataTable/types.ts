@@ -17,6 +17,8 @@ export interface DataTableColumn<T> {
   key: string;
   header: string;
   enableSorting?: boolean;
+  /** Keeps rows with an empty cell (null, undefined or '') after all others, in both sort directions. */
+  sortEmptyLast?: boolean;
   defaultSortDirection?: 'asc' | 'desc';
   enableFiltering?: boolean;
   filterType?: FilterType;
