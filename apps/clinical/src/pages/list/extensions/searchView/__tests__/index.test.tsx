@@ -28,6 +28,10 @@ const CountingWidget = ({ onCountChange }: SearchWidgetProps) => {
   return <div data-testid="counting-widget-test-id" />;
 };
 
+const LabelWidget = ({ label }: SearchWidgetProps) => (
+  <div data-testid="label-widget-test-id">{label}</div>
+);
+
 const countingExtension = {
   ...mockExtensionWithRegisteredType,
   id: 'ext-counting',
@@ -38,6 +42,7 @@ describe('Search', () => {
   beforeEach(() => {
     registerSearchWidget({ key: 'testWidget', component: MockWidget });
     registerSearchWidget({ key: 'countingWidget', component: CountingWidget });
+    registerSearchWidget({ key: 'labelWidget', component: LabelWidget });
   });
 
   afterEach(() => {
@@ -65,6 +70,22 @@ describe('Search', () => {
         name: `Search Tab ${mockExtensionWithIcon.id}`,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('gives the widget the translated tab name as its label', () => {
+    render(
+      <Search
+        extensions={[
+          {
+            ...mockExtensionWithRegisteredType,
+            extensionParams: { searchHandler: 'labelWidget' },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('label-widget-test-id')).toHaveTextContent(
+      mockExtensionWithRegisteredType.translationKey!,
+    );
   });
 
   it('renders the registered widget in the tab panel', () => {

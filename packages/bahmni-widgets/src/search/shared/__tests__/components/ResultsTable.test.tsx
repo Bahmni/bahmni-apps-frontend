@@ -15,7 +15,7 @@ import {
   ResultFieldConfig,
   SortOrder,
   ActionConfig,
-  SearchContextConfig,
+  ResultsTableConfig,
 } from '../../models';
 import {
   mockActions,
@@ -67,6 +67,8 @@ const renderTable = async (
     onRowSelect?: (rows: unknown[]) => void;
     withoutProvider?: boolean;
     id?: string;
+    testId?: string;
+    ariaLabel?: string;
     title?: string;
     emptyStateMessage?: string;
     defaultPageSize?: number;
@@ -74,14 +76,9 @@ const renderTable = async (
 ) => {
   const { withoutProvider, resultFields, actions, rowSelectMode, ...props } =
     overrides;
-  const config: SearchContextConfig = {
-    context: 'patient',
-    translationKey: 'TEST_CONTEXT',
-    requiredPrivileges: [],
-    url: '/test',
+  const config: ResultsTableConfig = {
     pageSize: 2,
     batchSize: 6,
-    criteria: [],
     resultFields: resultFields ?? mockResultFields,
     actions,
     rowSelectMode,
@@ -152,6 +149,35 @@ describe('ResultsTable', () => {
         screen.getByTestId('common-search-results-table'),
       ).toBeInTheDocument();
     });
+  });
+
+  describe('Accessible name and test id', () => {
+    it('uses the given aria label and test id', async () => {
+      await renderTable({
+        id: 'list-1',
+        testId: 'my-table',
+        ariaLabel: 'Active Patients',
+      });
+      const table = screen.getByTestId('my-table');
+      expect(table).toBeInTheDocument();
+      expect(
+        table.querySelector('[aria-label="Active Patients"]'),
+      ).not.toBeNull();
+    });
+
+    it.each([
+      { title: 'My results', expected: 'My results' },
+      { title: '', expected: 'COMMON_SEARCH_RESULTS_TABLE_TITLE' },
+      { title: undefined, expected: 'COMMON_SEARCH_RESULTS_TABLE_TITLE' },
+    ])(
+      'names the table "$expected" when there is no aria label and the title is "$title"',
+      async ({ title, expected }) => {
+        const { container } = await renderTable({ title });
+        expect(
+          container.querySelector(`[aria-label="${expected}"]`),
+        ).not.toBeNull();
+      },
+    );
   });
 
   describe('Row id resolution', () => {

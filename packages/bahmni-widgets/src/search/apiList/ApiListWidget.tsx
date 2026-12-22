@@ -13,7 +13,7 @@ import {
   UserLocation,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useActivePractitioner } from '../../activePractitioner';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
@@ -46,8 +46,11 @@ const validateConfig = (config: ApiListConfig): string | null =>
 const ApiListWidget = ({
   extensionParams,
   onCountChange,
+  label,
 }: SearchWidgetProps) => {
   const { t } = useTranslation();
+  const instanceId = useId();
+  const idOf = (name: string) => `api-list-${name}-${instanceId}`;
   const { userPrivileges } = useUserPrivilege();
   const { practitioner, loading: isPractitionerLoading } =
     useActivePractitioner();
@@ -156,7 +159,7 @@ const ApiListWidget = ({
   if (isConfigLoading || isWaitingForPractitioner || isRowsLoading)
     return (
       <CodeSnippetSkeleton
-        id="api-list-loading"
+        id={idOf('loading')}
         testId="api-list-loading-test-id"
         type="multi"
         className={styles.fullWidth}
@@ -166,7 +169,7 @@ const ApiListWidget = ({
   if (configError || !configUrl || !config || configValidationError)
     return (
       <InlineNotification
-        id="api-list-config-error"
+        id={idOf('config-error')}
         testId="api-list-config-error-test-id"
         kind="error"
         lowContrast
@@ -178,7 +181,7 @@ const ApiListWidget = ({
   if (!request)
     return (
       <InlineNotification
-        id="api-list-missing-value"
+        id={idOf('missing-value')}
         testId="api-list-missing-value-test-id"
         kind="error"
         lowContrast
@@ -189,7 +192,7 @@ const ApiListWidget = ({
   if (isRowsError)
     return (
       <InlineNotification
-        id="api-list-error"
+        id={idOf('error')}
         testId="api-list-error-test-id"
         kind="error"
         lowContrast
@@ -200,15 +203,15 @@ const ApiListWidget = ({
   const placeholder = t(config.searchPlaceholder ?? DEFAULT_SEARCH_PLACEHOLDER);
 
   return (
-    <div id="api-list-widget" data-testid="api-list-widget-test-id">
+    <div id={idOf('widget')} data-testid="api-list-widget-test-id">
       <div
-        id="api-list-search-tile"
+        id={idOf('search-tile')}
         data-testid="api-list-search-tile"
         className={searchBarStyles.searchBarContainer}
       >
         <div className={searchBarStyles.searchBar}>
           <Search
-            id="api-list-searchbar"
+            id={idOf('searchbar')}
             testId="api-list-searchbar-test-id"
             placeholder={placeholder}
             labelText={placeholder}
@@ -220,7 +223,7 @@ const ApiListWidget = ({
             onClear={() => setSearchTerm('')}
           />
           <Button
-            id="api-list-search-button"
+            id={idOf('search-button')}
             testId="api-list-search-button-test-id"
             size="md"
             disabled={searchTerm.trim().length === 0}
@@ -232,7 +235,9 @@ const ApiListWidget = ({
       </div>
       <div className={styles.results}>
         <ResultsTable
-          id="api-list-results-table"
+          id={idOf('results-table')}
+          testId="api-list-results-table"
+          ariaLabel={label}
           title=""
           config={{ resultFields, actions: config.actions }}
           results={filteredRows as ApiListRow[]}

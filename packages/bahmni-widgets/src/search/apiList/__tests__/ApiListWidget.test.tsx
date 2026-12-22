@@ -90,10 +90,13 @@ describe('ApiListWidget', () => {
   const originalLocation = window.location;
   let queryClient: QueryClient;
 
-  const renderWidget = (extensionParams: object = { configUrl: '/c.json' }) =>
+  const renderWidget = (
+    extensionParams: object = { configUrl: '/c.json' },
+    label?: string,
+  ) =>
     render(
       <QueryClientProvider client={queryClient}>
-        <ApiListWidget extensionParams={extensionParams} />
+        <ApiListWidget extensionParams={extensionParams} label={label} />
       </QueryClientProvider>,
     );
 
@@ -167,7 +170,8 @@ describe('ApiListWidget', () => {
     expect(screen.getByText('Amina Yusuf')).toBeInTheDocument();
     expect(mockTableProps).toEqual(
       expect.objectContaining({
-        id: 'api-list-results-table',
+        id: expect.stringMatching(/^api-list-results-table-/),
+        testId: 'api-list-results-table',
         title: '',
         config: {
           resultFields: config.resultFields.map((field) => ({
@@ -180,6 +184,30 @@ describe('ApiListWidget', () => {
         emptyStateMessage: 'API_LIST_NO_RESULTS',
       }),
     );
+  });
+
+  it('uses the tab label as the accessible name of the table', async () => {
+    renderWidget({ configUrl: '/c.json' }, 'Active Patients');
+    await screen.findByTestId('results-table');
+    expect(mockTableProps.ariaLabel).toBe('Active Patients');
+  });
+
+  it('gives each widget instance its own element ids so several tabs can be mounted together', async () => {
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <ApiListWidget extensionParams={{ configUrl: '/first.json' }} />
+        <ApiListWidget extensionParams={{ configUrl: '/second.json' }} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getAllByTestId('results-table')).toHaveLength(2),
+    );
+
+    const ids = Array.from(container.querySelectorAll('[id]')).map(
+      (element) => element.id,
+    );
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('shows the whole list when the config has no page size', async () => {

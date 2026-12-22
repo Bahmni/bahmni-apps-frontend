@@ -94,6 +94,7 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
                   <Widget
                     extensionParams={ext.extensionParams}
                     onCountChange={countHandlers[ext.id]}
+                    label={t(ext.translationKey!)}
                   />
                 </Suspense>
               ) : (

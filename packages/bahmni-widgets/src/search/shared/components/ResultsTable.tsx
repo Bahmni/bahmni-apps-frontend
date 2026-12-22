@@ -45,6 +45,10 @@ export interface ResultsTableProps {
   totalCount?: number;
   onRowSelect?: (rows: Record<string, unknown>[]) => void;
   id?: string;
+  /** Test id of the table; defaults to `id`. */
+  testId?: string;
+  /** Accessible name of the table; defaults to the title, then to the generic results title. */
+  ariaLabel?: string;
   title?: string;
   emptyStateMessage?: string;
   /** Pages the rows in the browser when there is no cursor pagination. */
@@ -124,6 +128,8 @@ const ResultsTable = ({
   totalCount,
   onRowSelect,
   id = 'common-search-results-table',
+  testId,
+  ariaLabel,
   title,
   emptyStateMessage,
   defaultPageSize,
@@ -245,8 +251,8 @@ const ResultsTable = ({
     <DataTable
       key={cursorPagination?.searchId}
       id={id}
-      dataTestId={id}
-      ariaLabel={`${id}-aria-label`}
+      dataTestId={testId ?? id}
+      ariaLabel={ariaLabel ?? (title || t('COMMON_SEARCH_RESULTS_TABLE_TITLE'))}
       title={
         title ??
         (totalCount === undefined
