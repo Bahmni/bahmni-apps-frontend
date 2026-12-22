@@ -3,6 +3,7 @@ import {
   AccordionItem,
   Button,
   SkeletonPlaceholder,
+  Tag,
 } from '@bahmni/design-system';
 import {
   DocumentSaveTarget,
@@ -21,9 +22,11 @@ import {
   useNotification,
 } from '@bahmni/widgets';
 import type { DocumentEntry } from '@bahmni/widgets';
+import { Document as DocumentIcon } from '@carbon/icons-react';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useQuery } from '@tanstack/react-query';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { Encounter } from 'fhir/r4';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
 import {
@@ -94,8 +97,50 @@ const toDocumentSaveInput = (entry: DocumentEntry): DocumentSaveInput => ({
   note: entry.note,
 });
 
+const isActiveVisit = (visit: Encounter) => !visit.period?.end;
+
 const filledEntries = (entries: DocumentEntry[] = []) =>
   entries.filter((entry) => entry.files.length > 0);
+
+interface VisitTitleProps {
+  visitLabel: string;
+  active: { isActive: boolean; label: string };
+  documentsIndicator: { visible: boolean; label: string; iconId: string };
+}
+
+// Rendered inside Carbon's accordion heading <button>, so the icon must stay a non-interactive
+// span: a focusable/toggletip control here would nest inside that button, which is invalid HTML
+// and breaks both the heading's click-to-toggle behaviour and the nested control itself.
+const renderVisitTitle = ({
+  visitLabel,
+  active,
+  documentsIndicator,
+}: VisitTitleProps) => (
+  <span className={styles.visitTitle}>
+    <span>{visitLabel}</span>
+    {(documentsIndicator.visible || active.isActive) && (
+      <span className={styles.visitIndicators}>
+        {documentsIndicator.visible && (
+          <span
+            className={styles.documentsIcon}
+            title={documentsIndicator.label}
+          >
+            <DocumentIcon
+              id={documentsIndicator.iconId}
+              size={20}
+              aria-label={documentsIndicator.label}
+            />
+          </span>
+        )}
+        {active.isActive && (
+          <Tag type="green" size="sm">
+            {active.label}
+          </Tag>
+        )}
+      </span>
+    )}
+  </span>
+);
 
 export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   patientUuid,
@@ -110,6 +155,11 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     patientUuid,
     [documentEncounterType.uuid],
   );
+  // Unique per mounted instance so the icon's id can't collide if this section is ever rendered
+  // more than once on the same page.
+  const instanceId = useId();
+  const hasDocumentsLabel = t('DOCUMENTS_VISIT_HAS_DOCUMENTS');
+  const activeLabel = t('DOCUMENTS_VISIT_ACTIVE');
 
   const { practitioner } = useActivePractitioner();
   const [pendingByVisit, setPendingByVisit] = useState<
@@ -377,10 +427,24 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
             visitLabel = t('DOCUMENTS_VISIT_ON', { date: startDate });
           }
           const visitKey = visitKeys[index];
+          const isActive = isActiveVisit(group.visit);
+          const hasDocuments = group.documents.length > 0;
 
           return (
-            <AccordionItem key={visitKey} title={visitLabel} open={index === 0}>
-              {group.documents.length > 0 && (
+            <AccordionItem
+              key={visitKey}
+              title={renderVisitTitle({
+                visitLabel,
+                active: { isActive, label: activeLabel },
+                documentsIndicator: {
+                  visible: hasDocuments,
+                  label: hasDocumentsLabel,
+                  iconId: `${instanceId}-visit-has-documents-${visitKey}`,
+                },
+              })}
+              open={isActive}
+            >
+              {hasDocuments && (
                 <div className={styles.table}>
                   <div className={styles.headerRow}>
                     <span className={styles.fileCol}>

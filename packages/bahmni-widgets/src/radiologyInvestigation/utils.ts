@@ -1,14 +1,14 @@
-import { getPriorityByOrder } from '@bahmni/services';
+import {
+  getPriorityByOrder,
+  getServiceRequestsFromBundle,
+} from '@bahmni/services';
 import {
   ServiceRequest,
   Bundle,
   ImagingStudy as FhirImagingStudy,
 } from 'fhir/r4';
-import {
-  CancellationDetails,
-  RadiologyInvestigationViewModel,
-  ImagingStudy,
-} from './models';
+import { getCancellationDetailsByReplacedId } from '../utils/Investigations';
+import { RadiologyInvestigationViewModel, ImagingStudy } from './models';
 
 /**
  * Priority order for radiology investigation priorities (case insensitive)
@@ -39,55 +39,6 @@ export const sortRadiologyInvestigationsByPriority = (
   return [...investigations].sort((a, b) => {
     return getRadiologyPriority(a.priority) - getRadiologyPriority(b.priority);
   });
-};
-
-/**
- * Removes the cancellation records from the list, keeping the cancelled orders.
- * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
- * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
- * @param investigations - Array of formatted radiology investigations
- * @returns Filtered array without the cancellation records
- */
-export const filterRadiologyInvestionsReplacementEntries = (
-  investigations: RadiologyInvestigationViewModel[],
-): RadiologyInvestigationViewModel[] => {
-  return investigations.filter(
-    (investigation) => !investigation.replaces?.length,
-  );
-};
-
-/**
- * Reads the cancellation details from the record that cancelled an order (the ServiceRequest that
- * replaces it): the reason (reasonCode), the note, who cancelled it (requester) and when (authoredOn).
- * @param record - The cancellation ServiceRequest
- * @returns The details, or undefined when the record carries none
- */
-export const toCancellationDetails = (
-  record?: ServiceRequest,
-): CancellationDetails | undefined => {
-  if (!record) return undefined;
-  const reasonCode = record.reasonCode?.[0];
-  const reason = reasonCode?.text ?? reasonCode?.coding?.[0]?.display;
-  const note = record.note?.[0]?.text;
-  const cancelledBy = record.requester?.display;
-  const cancelledOn = record.authoredOn;
-  if (!reason && !note && !cancelledBy && !cancelledOn) return undefined;
-  return {
-    ...(reason && { reason }),
-    ...(note && { note }),
-    ...(cancelledBy && { cancelledBy }),
-    ...(cancelledOn && { cancelledOn }),
-  };
-};
-
-const extractServiceRequests = (
-  bundle: Bundle<ServiceRequest | FhirImagingStudy>,
-): ServiceRequest[] => {
-  return (
-    bundle.entry
-      ?.filter((entry) => entry.resource?.resourceType === 'ServiceRequest')
-      .map((entry) => entry.resource as ServiceRequest) ?? []
-  );
 };
 
 const extractImagingStudies = (
@@ -204,8 +155,10 @@ export const groupInvestigationsByPrimaryOrder = (
 export function createRadiologyInvestigationViewModels(
   bundle: Bundle<ServiceRequest | FhirImagingStudy>,
 ): RadiologyInvestigationViewModel[] {
-  const serviceRequests = extractServiceRequests(bundle);
+  const serviceRequests = getServiceRequestsFromBundle(bundle);
   const imagingStudies = extractImagingStudies(bundle);
+  const cancellationDetailsByOrderId =
+    getCancellationDetailsByReplacedId(serviceRequests);
 
   return serviceRequests.map((order) => {
     const orderedDate = order.occurrencePeriod?.start as string;
@@ -225,6 +178,9 @@ export function createRadiologyInvestigationViewModels(
       .filter((id) => id.length > 0);
 
     const note = order.note?.[0]?.text;
+    const cancellationDetails = cancellationDetailsByOrderId.get(
+      order.id as string,
+    );
 
     const matchingFhirImagingStudies = findMatchingImagingStudies(
       order.id as string,
@@ -242,10 +198,10 @@ export function createRadiologyInvestigationViewModels(
       orderedBy: order.requester!.display!,
       orderedDate: orderedDate,
       status: order.status.toLowerCase(),
-      serviceRequest: order,
       ...(replaces && replaces.length > 0 && { replaces }),
       ...(basedOn && basedOn.length > 0 && { basedOn }),
       ...(note && { note }),
+      ...(cancellationDetails && { cancellationDetails }),
       ...(imagingStudiesViewModels.length > 0 && {
         imagingStudies: imagingStudiesViewModels,
       }),

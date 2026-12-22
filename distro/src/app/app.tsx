@@ -1,7 +1,8 @@
 import { Loading } from '@bahmni/design-system';
+import { LOGIN_ROUTE_PATH } from '@bahmni/services';
 import { AppContextProvider } from '@bahmni/widgets';
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router';
 
 const HomeApp = lazy(() =>
   import('@bahmni/home-app').then((module) => ({ default: module.HomeApp })),
@@ -41,8 +42,14 @@ const ReportsApp = lazy(() =>
 );
 
 export function App() {
+  const { pathname } = useLocation();
+  // matchPath applies the router's own rules (case-insensitive, optional
+  // trailing slash), so this agrees with what the route table renders.
+  const isLoginPage =
+    matchPath({ path: LOGIN_ROUTE_PATH, end: true }, pathname) !== null;
+
   return (
-    <AppContextProvider>
+    <AppContextProvider skipAuthenticatedCalls={isLoginPage}>
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route index element={<Navigate to="/home/" replace />} />

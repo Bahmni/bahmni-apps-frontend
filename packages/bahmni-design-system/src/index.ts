@@ -60,6 +60,7 @@ export {
   type RequiredAsteriskProps,
 } from './atoms/requiredAsterisk';
 export { TextInput, type TextInputProps } from './atoms/textInput';
+export { PasswordInput, type PasswordInputProps } from './atoms/passwordInput';
 export { TextArea, type TextAreaProps } from './atoms/textArea';
 export { RowCell, type RowCellProps } from './atoms/rowCell';
 export { NotificationContainer } from './molecules/notification';

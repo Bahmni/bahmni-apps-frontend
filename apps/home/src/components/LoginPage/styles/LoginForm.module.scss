@@ -1,0 +1,58 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/type" as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  @include type-style("heading-05");
+
+  margin: 0;
+  color: $text-primary;
+}
+
+.subtitle {
+  @include type-style("body-02");
+
+  margin-block: $spacing-03 $spacing-07;
+  color: $text-secondary;
+}
+
+.field {
+  margin-block-end: $spacing-06;
+}
+
+// The line under the password field is kept free, so a failed login can say so
+// there without the card growing or the button moving.
+.passwordField {
+  min-block-size: 5.75rem;
+}
+
+// A rejected login and other failures (network, server) have no single field to
+// attach to - the server never says which credential was wrong - so they read
+// as one plain red line under the password field.
+.errorText {
+  @include type-style("helper-text-01");
+
+  margin-block-start: $spacing-02;
+  color: $text-error;
+}
+
+.submit {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-block-start: $spacing-07;
+}
+
+.privacy {
+  @include type-style("helper-text-01");
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  margin-block-start: $spacing-07;
+  color: $text-helper;
+}

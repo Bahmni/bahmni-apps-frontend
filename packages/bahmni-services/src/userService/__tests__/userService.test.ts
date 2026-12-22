@@ -1,4 +1,5 @@
 import { get, post } from '../../api';
+import { SESSION_REQUEST_TIMEOUT_MS } from '../../authService/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
@@ -360,7 +361,9 @@ describe('getAvailableLocations', () => {
 
     const result = await getAvailableLocations();
 
-    expect(get).toHaveBeenCalledWith(AVAILABLE_LOCATIONS_URL);
+    expect(get).toHaveBeenCalledWith(AVAILABLE_LOCATIONS_URL, {
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
     expect(result).toEqual(mockLocations);
   });
 
@@ -434,9 +437,11 @@ describe('updateSessionLocation', () => {
 
     await updateSessionLocation('loc-uuid-456');
 
-    expect(post).toHaveBeenCalledWith(UPDATE_SESSION_LOCATION_URL, {
-      sessionLocation: 'loc-uuid-456',
-    });
+    expect(post).toHaveBeenCalledWith(
+      UPDATE_SESSION_LOCATION_URL,
+      { sessionLocation: 'loc-uuid-456' },
+      { timeout: SESSION_REQUEST_TIMEOUT_MS },
+    );
   });
 
   it('should throw when the API call fails', async () => {

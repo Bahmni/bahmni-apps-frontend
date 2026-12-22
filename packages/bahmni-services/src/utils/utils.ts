@@ -1,4 +1,6 @@
 import { QueryClient, QueryKey } from '@tanstack/react-query';
+import { addDays } from 'date-fns';
+import type { Bundle, FhirResource, ServiceRequest } from 'fhir/r4';
 
 /**
  * Refreshes React Query cache with advanced options
@@ -132,11 +134,23 @@ export function deleteCookie(name: string, path: string = '/'): void {
 
 /**
  * Sets a cookie with the given name and value
+ * Always `SameSite=Lax`, and `Secure` when the page is served over https.
  * @param name The name of the cookie to set
  * @param value The value of the cookie
+ * @param options.expiresInDays Days until the cookie expires; omit for a
+ * session cookie
  */
-export function setCookie(name: string, value: string): void {
-  document.cookie = `${name}=${value}; path=/;`;
+export function setCookie(
+  name: string,
+  value: string,
+  options?: { expiresInDays?: number },
+): void {
+  const expires =
+    options?.expiresInDays === undefined
+      ? ''
+      : ` expires=${addDays(new Date(), options.expiresInDays).toUTCString()};`;
+  const secure = window.location.protocol === 'https:' ? ' Secure;' : '';
+  document.cookie = `${name}=${value}; path=/; SameSite=Lax;${secure}${expires}`;
 }
 
 export const isStringEmpty = (input?: string): boolean => {
@@ -206,47 +220,19 @@ export function groupByDate<T>(
 }
 
 /**
- * Filters out items that have replacement relationships
- * Removes both the replacing items (have replacement references) and the replaced items (referenced by others)
- * This prevents duplicate entries from showing in the UI where one item replaces another
+ * Removes the replacing entries from the list, keeping the entries they replace.
+ * A cancellation is a record that replaces the order it cancels (it has a replaces field), so
+ * dropping the replacing entries leaves each cancelled order in the list, shown as Cancelled.
  *
  * @param items - Array of items to filter
- * @param idExtractor - Function to extract unique identifier from each item
- * @param replacesExtractor - Function to extract array of replaced item IDs from each item
- * @returns Filtered array without replacement-related entries
+ * @param replacesExtractor - Function to extract the replaced references from each item
+ * @returns Filtered array without the replacing entries
  */
 export function filterReplacementEntries<T>(
   items: T[],
-  idExtractor: (item: T) => string,
-  replacesExtractor: (item: T) => string[] | undefined,
+  replacesExtractor: (item: T) => unknown[] | undefined,
 ): T[] {
-  if (!items || items.length === 0) {
-    return [];
-  }
-
-  const replacingIds = new Set<string>();
-  const replacedIds = new Set<string>();
-
-  // First pass: collect all replacing and replaced IDs
-  items.forEach((item) => {
-    const replaces = replacesExtractor(item);
-    if (replaces && replaces.length > 0) {
-      // This item is replacing others
-      replacingIds.add(idExtractor(item));
-      // Add all the IDs this item replaces
-      replaces.forEach((replacedId) => {
-        replacedIds.add(replacedId);
-      });
-    }
-  });
-
-  // Second pass: filter out items that are either replacing or replaced
-  return items.filter((item) => {
-    const itemId = idExtractor(item);
-    const isReplacing = replacingIds.has(itemId);
-    const isReplaced = replacedIds.has(itemId);
-    return !isReplacing && !isReplaced;
-  });
+  return items.filter((item) => !replacesExtractor(item)?.length);
 }
 
 /**
@@ -476,3 +462,16 @@ export const decodeValue = (value: string): string =>
       (c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'),
     ).join(''),
   );
+
+export function getServiceRequestsFromBundle(
+  bundle: Bundle<ServiceRequest | FhirResource>,
+): ServiceRequest[] {
+  return (
+    bundle.entry
+      ?.map((entry) => entry.resource)
+      .filter(
+        (resource): resource is ServiceRequest =>
+          resource?.resourceType === 'ServiceRequest',
+      ) ?? []
+  );
+}

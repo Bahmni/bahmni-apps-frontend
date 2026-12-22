@@ -7,12 +7,25 @@ import React, { ReactNode, useEffect } from 'react';
 
 interface AppContextProviderProps {
   children: ReactNode;
+  /**
+   * Holds off everything that needs an OpenMRS session. Set it while the user
+   * is on a page that works without one, such as the login page; the work
+   * starts once it turns false.
+   */
+  skipAuthenticatedCalls?: boolean;
 }
 
 export const AppContextProvider: React.FC<AppContextProviderProps> = ({
   children,
+  skipAuthenticatedCalls = false,
 }) => {
+  // Without a session the server answers these calls with a 401 carrying a
+  // Basic-auth challenge, which makes the browser raise its own login dialog
+  // and the api client redirect away from the page the user is on.
   useEffect(() => {
+    if (skipAuthenticatedCalls) {
+      return;
+    }
     getDefaultDateFormat()
       .then((dateFormat) => {
         dateFormat &&
@@ -22,7 +35,7 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
         // eslint-disable-next-line no-console
         console.error('Failed to load default date format:', error);
       });
-  }, []);
+  }, [skipAuthenticatedCalls]);
 
   // Nothing pushes a session change to the browser, so the OpenMRS session
   // user can only be re-checked when Bahmni next gets the chance. Returning to
@@ -33,6 +46,9 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
   // wrong. Checking as the tab is hidden would be too early for the opposite
   // reason: the user has not left yet, so any mismatch has not been created.
   useEffect(() => {
+    if (skipAuthenticatedCalls) {
+      return;
+    }
     const handleVisibilityChange = () => {
       if (document.visibilityState !== 'visible') {
         return;
@@ -46,7 +62,7 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () =>
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
+  }, [skipAuthenticatedCalls]);
 
   return <>{children}</>;
 };

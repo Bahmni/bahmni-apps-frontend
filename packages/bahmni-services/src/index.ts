@@ -1,5 +1,5 @@
 export { get, post, put, patch, del } from './api';
-export { LOGIN_PATH } from './api/constants';
+export { LEGACY_LOGIN_REDIRECT_PATH } from './api/constants';
 export {
   initAppI18n,
   useTranslation,
@@ -135,6 +135,7 @@ export {
   getPriorityByOrder,
   groupByDate,
   filterReplacementEntries,
+  getServiceRequestsFromBundle,
   refreshQueries,
   parseQueryParams,
   formatUrl,
@@ -281,7 +282,22 @@ export {
   type RecentSearchCriteria,
   BAHMNI_USER_LOCATION_COOKIE,
 } from './userService';
-export { logout, validateSessionUser } from './authService';
+export {
+  login,
+  isSessionAuthenticated,
+  getSessionLocationState,
+  logout,
+  validateSessionUser,
+  LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
+  type LoginCredentials,
+  type LoginSessionResponse,
+  type SessionLocationState,
+} from './authService';
+export { getLoginBranding, type LoginBranding } from './brandingService';
+export {
+  getServerTimeZoneMismatch,
+  type ServerTimeZoneMismatch,
+} from './serverTimeService';
 export { USER_PINNED_PREFERENCE_URL } from './observationFormsService/constants';
 export {
   getPatientObservationsBundle,
@@ -398,6 +414,10 @@ export {
   BAHMNI_HOME_PATH,
   BAHMNI_APP_BASE_PATH,
   HOME_ROUTE_PATH,
+  LOGIN_ROUTE_PATH,
+  LOGIN_ROUTE_SEGMENT,
+  LOCATION_ROUTE_PATH,
+  LOCATION_ROUTE_SEGMENT,
   BAHMNI_REPORTS_URL,
   BASE_PATH,
 } from './constants/app';

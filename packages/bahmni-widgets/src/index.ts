@@ -42,7 +42,7 @@ export {
 export { RadiologyInvestigationTable } from './radiologyInvestigation';
 export { RadiologyInvestigationReport } from './radiologyInvestigationReport';
 export { ObservationsRenderer } from './observationsRenderer';
-export { LabInvestigation } from './labinvestigation';
+export { LabInvestigationTable } from './labinvestigation';
 export { SearchPatient } from './search/searchPatient';
 export { VitalFlowSheet } from './vitalFlowSheet';
 export { GenericServiceRequestTable } from './genericServiceRequest';
@@ -50,7 +50,14 @@ export { DispositionTable } from './disposition';
 export { TaskList } from './tasks';
 export { PatientProgramsTable } from './patientPrograms';
 export { ImmunizationHistory } from './immunizationHistory';
-export { ProgramDetails, type ProgramAction } from './programDetails';
+export {
+  ProgramDetails,
+  programsQueryKeys,
+  fetchProgramDetailsForFields,
+  type ProgramAction,
+  type ProgramDetailsViewModel,
+  type ProgramField,
+} from './programDetails';
 export { VisitsTable } from './visits';
 export { extractFormName } from './observations';
 

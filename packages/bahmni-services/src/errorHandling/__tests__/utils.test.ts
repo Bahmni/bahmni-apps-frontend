@@ -44,6 +44,30 @@ describe('getFormattedError', () => {
       });
     });
 
+    it('maps the open medication order message to its translation key', () => {
+      const fhirError = {
+        response: {
+          status: 400,
+          data: {
+            resourceType: 'OperationOutcome',
+            issue: [
+              {
+                severity: 'error',
+                code: 'processing',
+                diagnostics:
+                  'Error occurred while processing bundle entry [urn:uuid:abc-123]. An order for Amoxicillin Oral suspension 250mg is already open for this patient.',
+              },
+            ],
+          },
+        },
+      } as AxiosError;
+
+      expect(getFormattedError(fhirError)).toEqual({
+        title: 'Bad Request',
+        message: 'ERROR_OPEN_MEDICATION_ORDER_EXISTS',
+      });
+    });
+
     it('maps the duplicate Admit order message to its translation key', () => {
       const fhirError = {
         response: {
@@ -641,6 +665,38 @@ describe('getErrorKind', () => {
         } as any),
       ),
     ).toBe('unauthorized');
+  });
+
+  it.each([
+    ['a 401', 401, 'unauthorized'],
+    ['a 503', 503, 'server'],
+    ['a 404', 404, 'unknown'],
+  ])(
+    'looks through the cause of an error wrapping %s, as the api client rethrows it',
+    (_, status, expected) => {
+      const wrapped = new Error('Request failed', {
+        cause: new AxiosError('', undefined, undefined, undefined, {
+          status,
+        } as any),
+      });
+
+      expect(getErrorKind(wrapped)).toBe(expected);
+    },
+  );
+
+  it('classifies an error wrapping a timeout as timeout', () => {
+    const wrapped = new Error('timeout', {
+      cause: new AxiosError('timeout', 'ECONNABORTED'),
+    });
+
+    expect(getErrorKind(wrapped)).toBe('timeout');
+  });
+
+  it('classifies an error whose cause is not an Axios error as unknown', () => {
+    expect(getErrorKind(new Error('boom', { cause: new Error('inner') }))).toBe(
+      'unknown',
+    );
+    expect(getErrorKind(new Error('boom', { cause: 'text' }))).toBe('unknown');
   });
 
   it('classifies a 5xx response as server', () => {

@@ -5,6 +5,7 @@ export const MODULE_LABELS = {
   CLINICAL: 'MODULE_LABEL_CLINICAL_KEY',
   REGISTRATION: 'MODULE_LABEL_REGISTRATION_KEY',
   REPORTS: 'MODULE_LABEL_REPORTS_KEY',
+  LOGIN: 'MODULE_LABEL_LOGIN_KEY',
 } as const;
 
 // Audit log event details mapping
@@ -50,6 +51,10 @@ export const AUDIT_LOG_EVENT_DETAILS = {
     eventType: 'STOP_MEDICATION',
     message: 'STOP_MEDICATION_MESSAGE',
   },
+  CANCEL_ORDER: {
+    eventType: 'CANCEL_ORDER',
+    message: 'CANCEL_ORDER_MESSAGE',
+  },
   CANCEL_EOC: {
     eventType: 'CANCEL_EOC',
     message: 'CANCEL_EOC_MESSAGE',
@@ -83,6 +88,16 @@ export const AUDIT_LOG_EVENT_DETAILS = {
     eventType: 'RUN_REPORT',
     message: 'RUN_REPORT_MESSAGE',
     module: MODULE_LABELS.REPORTS,
+  },
+  USER_LOGIN_LOCATION_SUCCESS: {
+    eventType: 'USER_LOGIN_LOCATION_SUCCESS',
+    message: 'USER_LOGIN_LOCATION_SUCCESS_MESSAGE',
+    module: MODULE_LABELS.LOGIN,
+  },
+  USER_LOGIN_LOCATION_FAILED: {
+    eventType: 'USER_LOGIN_LOCATION_FAILED',
+    message: 'USER_LOGIN_LOCATION_FAILED_MESSAGE',
+    module: MODULE_LABELS.LOGIN,
   },
 };
 

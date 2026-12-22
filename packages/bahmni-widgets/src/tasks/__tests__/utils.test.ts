@@ -145,7 +145,7 @@ describe('isViewFormDataVisible', () => {
     [
       'no required privileges',
       mockCompletedTask,
-      { ...mockViewFormView, requiredPrivileges: [] },
+      { ...mockViewFormView, requiredPrivilege: [] },
       mockUserPrivileges,
       true,
     ],

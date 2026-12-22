@@ -13,12 +13,6 @@ jest.mock('@bahmni/services', () => ({
   validateSessionUser: jest.fn(),
 }));
 
-jest.mock('react-router', () => ({
-  useParams: jest.fn(),
-  useNavigate: jest.fn(),
-  useLocation: jest.fn(),
-}));
-
 const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<
   typeof getDefaultDateFormat
 >;
@@ -97,6 +91,53 @@ describe('AppContextProvider', () => {
     });
 
     expect(localStorage.getItem(DEFAULT_DATE_FORMAT_STORAGE_KEY)).toBeNull();
+  });
+
+  describe('with skipAuthenticatedCalls', () => {
+    beforeEach(() => {
+      mockGetDefaultDateFormat.mockResolvedValue('DD/MM/YYYY');
+    });
+
+    it('does not load the default date format', () => {
+      render(
+        <AppContextProvider skipAuthenticatedCalls>
+          <div />
+        </AppContextProvider>,
+      );
+
+      expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
+    });
+
+    it('does not validate the session user when the tab becomes visible', () => {
+      render(
+        <AppContextProvider skipAuthenticatedCalls>
+          <div />
+        </AppContextProvider>,
+      );
+
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      expect(mockValidateSessionUser).not.toHaveBeenCalled();
+    });
+
+    it('loads the default date format once it turns false', async () => {
+      const { rerender } = render(
+        <AppContextProvider skipAuthenticatedCalls>
+          <div />
+        </AppContextProvider>,
+      );
+      expect(mockGetDefaultDateFormat).not.toHaveBeenCalled();
+
+      rerender(
+        <AppContextProvider skipAuthenticatedCalls={false}>
+          <div />
+        </AppContextProvider>,
+      );
+
+      await waitFor(() => {
+        expect(mockGetDefaultDateFormat).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   describe('session user validation', () => {
