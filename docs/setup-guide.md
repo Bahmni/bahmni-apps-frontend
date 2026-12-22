@@ -21,6 +21,7 @@ Before you begin, ensure you have the following installed:
   - Enable it once on your machine: `corepack enable`
   - The exact Yarn version is pinned in the `packageManager` field of `package.json`. Corepack downloads it the first time you run `yarn` inside the repository, so do not install Yarn separately (for example with Homebrew or `npm install -g yarn`).
   - Verify installation from the repository root: `yarn --version` should print `4.x`
+  - `.yarnrc.yml` sets `npmMinimalAgeGate: 7d` as a supply-chain safeguard: Yarn will not install a package version published less than 7 days ago. If `yarn install` fails on a freshly released dependency version, this is the expected cause (not a flaky CI run); wait until the version is 7 days old or pin the previous one.
 
 - **Docker** and **Docker Compose**
 
