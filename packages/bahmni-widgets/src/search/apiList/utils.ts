@@ -30,6 +30,7 @@ export const getReferencedPlaceholders = (config: ApiListConfig): string[] => [
   ...placeholdersIn(config.url),
   ...paramEntries(config.params).flatMap(([, value]) => placeholdersIn(value)),
   ...(config.requires ?? []),
+  ...(config.optional ?? []),
 ];
 
 export const hasUnknownPlaceholder = (config: ApiListConfig): boolean =>
@@ -60,9 +61,20 @@ export const resolveRequest = (
   });
   if (urlBlocked) return null;
 
+  const optional = new Set(config.optional ?? []);
   const params: Record<string, string> = {};
   for (const [key, template] of paramEntries(config.params)) {
-    if (placeholdersIn(template).some((name) => !valueOf(name))) continue;
+    const unresolved = placeholdersIn(template).filter(
+      (name) => !valueOf(name),
+    );
+    if (unresolved.length > 0) {
+      if (
+        unresolved.every((name) => optional.has(name as ApiListPlaceholder))
+      ) {
+        continue;
+      }
+      return null;
+    }
     params[key] = template.replace(
       PLACEHOLDER_PATTERN,
       (_, name: string) => valueOf(name) as string,

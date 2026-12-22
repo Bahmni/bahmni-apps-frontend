@@ -55,13 +55,61 @@ describe('apiList utils', () => {
       expect(result?.params).toEqual({ date: '2026-12-07' });
     });
 
-    it('drops a param whose placeholder has no value', () => {
-      const result = resolveRequest(baseConfig, { locationUuid: 'loc-1' });
+    it('blocks the request when a param placeholder has no value, so a scoped list is never fetched unscoped', () => {
+      expect(resolveRequest(baseConfig, { locationUuid: 'loc-1' })).toBeNull();
+    });
+
+    it('drops a param whose placeholder has no value only when the config lists it as optional', () => {
+      const result = resolveRequest(
+        { ...baseConfig, optional: ['providerUuid'] },
+        { locationUuid: 'loc-1' },
+      );
       expect(result?.params).toEqual({
         q: 'emrapi.sqlSearch.activePatientsByProvider',
         v: 'full',
         location_uuid: 'loc-1',
       });
+    });
+
+    it('still blocks the request when a placeholder that is not optional has no value', () => {
+      expect(
+        resolveRequest(
+          { ...baseConfig, optional: ['providerUuid'] },
+          { providerUuid: 'prov-1' },
+        ),
+      ).toBeNull();
+    });
+
+    it('keeps a param whose optional placeholder has a value', () => {
+      const result = resolveRequest(
+        { ...baseConfig, optional: ['providerUuid'] },
+        { locationUuid: 'loc-1', providerUuid: 'prov-1' },
+      );
+      expect(result?.params).toEqual({
+        q: 'emrapi.sqlSearch.activePatientsByProvider',
+        v: 'full',
+        location_uuid: 'loc-1',
+        provider_uuid: 'prov-1',
+      });
+    });
+
+    it('does not let optional relax a placeholder in the url or in requires', () => {
+      expect(
+        resolveRequest(
+          { ...baseConfig, url: '/x/{patientUuid}', optional: ['patientUuid'] },
+          { locationUuid: 'loc-1', providerUuid: 'prov-1' },
+        ),
+      ).toBeNull();
+      expect(
+        resolveRequest(
+          {
+            ...baseConfig,
+            requires: ['providerUuid'],
+            optional: ['providerUuid'],
+          },
+          { locationUuid: 'loc-1' },
+        ),
+      ).toBeNull();
     });
 
     it('blocks the request when a url placeholder has no value', () => {

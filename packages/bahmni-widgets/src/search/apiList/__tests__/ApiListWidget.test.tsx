@@ -489,6 +489,29 @@ describe('ApiListWidget', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
 
+  it('does not fetch an unscoped list when a param placeholder has no value', async () => {
+    mockPractitioner = { practitioner: null, loading: false };
+    renderWidget();
+    expect(
+      await screen.findByTestId('api-list-missing-value-test-id'),
+    ).toHaveTextContent('API_LIST_REQUIRED_VALUE_MISSING');
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('fetches without the param when the config lists its placeholder as optional', async () => {
+    mockGetConfig.mockResolvedValue({ ...config, optional: ['providerUuid'] });
+    mockPractitioner = { practitioner: null, loading: false };
+    renderWidget();
+    await screen.findByTestId('results-table');
+    expect(mockGet).toHaveBeenCalledWith('/openmrs/ws/rest/v1/bahmnicore/sql', {
+      params: {
+        q: 'emrapi.sqlSearch.activePatientsByProvider',
+        v: 'full',
+        location_uuid: 'loc-1',
+      },
+    });
+  });
+
   it('shows an error when the list request fails', async () => {
     mockGet.mockRejectedValue(new Error('500'));
     renderWidget();

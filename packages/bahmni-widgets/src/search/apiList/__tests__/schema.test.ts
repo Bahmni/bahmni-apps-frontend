@@ -116,6 +116,12 @@ describe('apiList config schema', () => {
     expect(validate({ ...myPatients, requires: ['visitUuid'] })).toBe(false);
   });
 
+  it('accepts a list of optional placeholders and rejects an unknown or empty one', () => {
+    expect(validate({ ...myPatients, optional: ['providerUuid'] })).toBe(true);
+    expect(validate({ ...myPatients, optional: ['visitUuid'] })).toBe(false);
+    expect(validate({ ...myPatients, optional: [] })).toBe(false);
+  });
+
   it('rejects a result field without an expression', () => {
     expect(
       validate({

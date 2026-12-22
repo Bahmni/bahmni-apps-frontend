@@ -21,7 +21,13 @@ export interface ApiListConfig {
   actions?: ActionConfig[];
   searchColumns?: string[];
   searchPlaceholder?: string;
+  /** Placeholders that need a value even when the url and params do not use them. */
   requires?: ApiListPlaceholder[];
+  /**
+   * Placeholders whose params are left out of the request when there is no
+   * value. Any other placeholder without a value blocks the request.
+   */
+  optional?: ApiListPlaceholder[];
 }
 
 export interface ApiListRequest {
