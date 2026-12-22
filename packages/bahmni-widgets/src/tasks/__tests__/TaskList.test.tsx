@@ -771,7 +771,7 @@ describe('TaskList', () => {
                 label: 'Test Action',
                 type: TaskActionType.LAUNCH_FORM,
                 icon: 'edit',
-                requiredPrivileges: [],
+                requiredPrivilege: [],
                 handlerConfig: {},
               },
             ],
@@ -779,7 +779,7 @@ describe('TaskList', () => {
               {
                 label: 'Test View',
                 type: TaskViewType.VIEW_FORM,
-                requiredPrivileges: [],
+                requiredPrivilege: [],
                 handlerConfig: { formInputCode: 'test' },
               },
             ],

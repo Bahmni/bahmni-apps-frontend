@@ -18,7 +18,7 @@
 }
 
 .revokedStatus {
-  color: $cool-gray-20;
+  color: $red-50;
 }
 
 .unknownStatus {
@@ -63,18 +63,4 @@
 
 .expandedContent {
   padding: 0 !important;
-}
-
-.tooltipContent {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-02;
-}
-
-.cancellationFooter {
-  margin-block-start: $spacing-04;
-}
-
-.cancellationOrderNote {
-  margin-block-end: $spacing-04;
 }
