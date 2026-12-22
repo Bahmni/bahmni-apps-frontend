@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { DocumentsSection } from '../components/DocumentsSection';
 import {
   BAHMNI_PATIENT_DOCUMENTS_NAMESPACE,
-  BAHMNI_DOCUMENT_UPLOAD_SEARCH_BASE,
+  BAHMNI_PATIENT_DOCUMENTS_QUEUE_PATH,
 } from '../constants/app';
 import { useDocumentUploadParams } from '../hooks/useDocumentUploadParams';
 import styles from './styles/Index.module.scss';
@@ -33,17 +33,6 @@ export const IndexPage: React.FC = () => {
     queryFn: () => getEncounterTypeByName(encounterType!),
     enabled: !!encounterType,
   });
-  const searchHref = useMemo(() => {
-    const params = [];
-    if (encounterType)
-      params.push(`encounterType=${encodeURIComponent(encounterType)}`);
-    if (topLevelConcept)
-      params.push(`topLevelConcept=${encodeURIComponent(topLevelConcept)}`);
-    if (defaultOption)
-      params.push(`defaultOption=${encodeURIComponent(defaultOption)}`);
-    return `${BAHMNI_DOCUMENT_UPLOAD_SEARCH_BASE}?${params.join('&')}#/search`;
-  }, [encounterType, topLevelConcept, defaultOption]);
-
   const breadcrumbItems = useMemo(
     () => [
       {
@@ -54,7 +43,7 @@ export const IndexPage: React.FC = () => {
       {
         id: 'search',
         label: t('PATIENT_DOCUMENTS_BREADCRUMB_SEARCH'),
-        href: searchHref,
+        href: BAHMNI_PATIENT_DOCUMENTS_QUEUE_PATH,
       },
       {
         id: 'current',
@@ -62,7 +51,7 @@ export const IndexPage: React.FC = () => {
         isCurrentPage: true,
       },
     ],
-    [patient?.fullName, t, searchHref],
+    [patient?.fullName, t],
   );
 
   const globalActions = useMemo(
@@ -93,7 +82,7 @@ export const IndexPage: React.FC = () => {
             documentEncounterType={encounter.data}
             topLevelConcept={topLevelConcept}
             defaultOption={defaultOption}
-            searchHref={searchHref}
+            searchHref={BAHMNI_PATIENT_DOCUMENTS_QUEUE_PATH}
           />
         )}
       </main>

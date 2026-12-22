@@ -1,10 +1,13 @@
 import { createConfigProvider } from '@bahmni/widgets';
 import { getPatientDocumentsConfig } from '../../config/documentsConfig';
 import { PatientDocumentsConfigContext } from './context';
-import { PatientDocumentsConfigContextType } from './models';
+import {
+  PatientDocumentsConfig,
+  PatientDocumentsConfigContextType,
+} from './models';
 
 export const PatientDocumentsConfigProvider = createConfigProvider<
-  unknown,
+  PatientDocumentsConfig,
   PatientDocumentsConfigContextType
 >({
   context: PatientDocumentsConfigContext,

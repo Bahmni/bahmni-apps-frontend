@@ -1,5 +1,11 @@
+import type { Extension } from '@bahmni/services';
+
+export interface PatientDocumentsConfig {
+  extensions?: Extension[];
+}
+
 export interface PatientDocumentsConfigContextType {
-  patientDocumentsConfig: unknown;
+  patientDocumentsConfig: PatientDocumentsConfig | null | undefined;
   isLoading: boolean;
   error: Error | null;
 }
