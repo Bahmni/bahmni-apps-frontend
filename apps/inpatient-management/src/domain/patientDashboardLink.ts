@@ -2,7 +2,6 @@ import { formatLegacyUrl, resolveLegacyUrl } from './legacyUrl';
 
 /** Why the patient-dashboard link may not be opened (spec 009 FR-LINK-006/008, data-model.md). */
 export type DashboardLinkReason =
-  | 'missing-patient'
   | 'unresolved-token'
   | 'no-active-visit'
   | 'unsafe-url';
@@ -14,8 +13,9 @@ export type DashboardLinkTarget =
 
 /**
  * Resolves the configured `patientForwardUrl` for a patient and visit: the tokens are filled in and the result is
- * resolved against the legacy app, refusing an empty patient, a token without a value, a missing visit and any
- * url that is not a same-origin http(s) target (spec 009 FR-LINK-004..008).
+ * resolved against the legacy app, refusing a token without a value, a missing visit and any url that is not a
+ * same-origin http(s) target (spec 009 FR-LINK-004..008). The caller supplies a patient (the panel gets no callback
+ * otherwise).
  */
 export const buildPatientDashboardLink = (
   patientForwardUrl: string,
@@ -23,10 +23,6 @@ export const buildPatientDashboardLink = (
   visitUuid: string,
   origin: string,
 ): DashboardLinkTarget => {
-  if (!patientUuid) {
-    return { kind: 'refused', reason: 'missing-patient' };
-  }
-
   const { url, unresolved } = formatLegacyUrl(patientForwardUrl, {
     patientUuid,
     visitUuid,

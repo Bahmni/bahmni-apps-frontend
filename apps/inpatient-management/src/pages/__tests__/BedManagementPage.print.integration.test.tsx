@@ -1,6 +1,7 @@
 import type { BedToolbarSlots } from '@bahmni/widgets';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { settleQueries } from '../../__tests__/settle';
 import { setTestLanguage } from './bedPageFixtures';
 import {
   SCOPE,
@@ -19,10 +20,38 @@ jest.mock('@bahmni/services', () => ({
   getBedsByPatient: jest.fn(),
   getSqlSearchRows: jest.fn(),
 }));
-jest.mock('@bahmni/widgets', () => ({
-  ...jest.requireActual('@bahmni/widgets'),
-  useUserPrivilege: jest.fn(),
-}));
+jest.mock('@bahmni/widgets', () => {
+  const { useTranslation } = jest.requireActual('@bahmni/services');
+  return {
+    ...jest.requireActual('@bahmni/widgets'),
+    useUserPrivilege: jest.fn(),
+    // The widget's own rendering is proved by its package tests; here a probe keeps the icon button's contract
+    // (accessible name from the option's key, `disabled`) so the page-level wiring can be asserted.
+    DocumentPrintButton: ({
+      printOptions,
+      renderData,
+      disabled,
+    }: {
+      printOptions?: Array<{ translationKey: string; templateId: string }>;
+      renderData?: { rows?: unknown[] };
+      disabled?: boolean;
+    }) => {
+      const { t } = useTranslation();
+      const label = t(printOptions?.[0]?.translationKey ?? '');
+      return (
+        <button
+          type="button"
+          aria-label={label}
+          data-template={printOptions?.[0]?.templateId}
+          data-rows={String(renderData?.rows?.length ?? 0)}
+          disabled={disabled}
+        >
+          {label}
+        </button>
+      );
+    },
+  };
+});
 
 beforeEach(arrangeBedServices);
 afterEach(async () => {
@@ -31,7 +60,7 @@ afterEach(async () => {
 });
 
 describe('BedManagementPage wiring: print slot', () => {
-  it('DEF-PRINT-03, BM-BED-62: the print slot receives the rows in the order the list shows, and the server order after the third click', async () => {
+  it('DEF-PRINT-03, BM-BED-62, BM-PRINT-12: the print slot receives the rows in the order the list shows, and the server order after the third click', async () => {
     mockRoomList.mockResolvedValue([
       { Bed: 'G1', Name: 'Bob' },
       { Bed: 'G2', Name: 'Alice' },
@@ -146,5 +175,32 @@ describe('BedManagementPage wiring: print slot', () => {
     expect(
       await screen.findByTestId('print-context-test-id'),
     ).toHaveTextContent('0');
+  });
+
+  it('DEF-PRINT-07, BM-PRINT-01, BM-PRINT-03: with the flag on and no print action the page supplies the print control (probe) named "Print list"; with the flag off there is none', async () => {
+    mockRoomList.mockResolvedValue([{ Bed: 'G1', Name: 'Bob' }]);
+    const listConfig = {
+      wardListSqlSearchHandler: 'Bahmni.Bed.List',
+    };
+
+    const on = renderPage(patientUrl('P1', SCOPE), {
+      extra: <ListMode />,
+      config: { ...listConfig, wardListPrintEnabled: true },
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Print list' }),
+    ).toBeEnabled();
+    await settleQueries(on.client);
+    on.unmount();
+
+    const off = renderPage(patientUrl('P1', SCOPE), {
+      extra: <ListMode />,
+      config: { ...listConfig, wardListPrintEnabled: false },
+    });
+    await screen.findByText('Bob');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Print list' })).toBeNull(),
+    );
+    await settleQueries(off.client);
   });
 });

@@ -50,11 +50,4 @@ describe('buildPatientDashboardLink', () => {
       reason: 'no-active-visit',
     });
   });
-
-  it('BM-LINK-08: an empty patient uuid is refused before any url work', () => {
-    expect(buildPatientDashboardLink(DEFAULT_URL, '', 'v', ORIGIN)).toEqual({
-      kind: 'refused',
-      reason: 'missing-patient',
-    });
-  });
 });

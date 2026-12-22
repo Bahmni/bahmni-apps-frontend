@@ -1,12 +1,14 @@
-import type { BedToolbarSlots } from '@bahmni/widgets';
+import type { BedPrintContext, BedToolbarSlots } from '@bahmni/widgets';
 import { useParams } from 'react-router';
 import { AdtActions } from '../components/AdtActions';
 import { BedDetailsPanel } from '../components/BedDetailsPanel';
 import { BedLayout } from '../components/BedLayout';
 import { EditBedTags } from '../components/EditBedTags';
+import { PrintWardListButton } from '../components/PrintWardListButton';
 import { WardView } from '../components/WardView';
 import { useBedPanelPatient } from '../hooks/useBedPanelPatient';
 import { usePatientDashboardOpener } from '../hooks/usePatientDashboardOpener';
+import { useInpatientConfig } from '../providers/inpatientConfig';
 import styles from './styles/BedManagementPage.module.scss';
 
 /** Bed Management tab and its bed/patient routes: Ward View (spec 003), bed layout and details (spec 004). */
@@ -17,6 +19,13 @@ export const BedManagementPage = ({ printAction }: BedToolbarSlots) => {
   const onOpenPatientDashboard = usePatientDashboardOpener(
     panelPatientUuid ?? undefined,
   );
+  const { inpatientConfig } = useInpatientConfig();
+  // Spec 009: the print control only exists with the flag on; spec 004 shows the slot in the list view only.
+  const printActionNode =
+    printAction ??
+    (inpatientConfig?.wardListPrintEnabled === true
+      ? (context: BedPrintContext) => <PrintWardListButton context={context} />
+      : undefined);
 
   return (
     <section
@@ -37,7 +46,7 @@ export const BedManagementPage = ({ printAction }: BedToolbarSlots) => {
       </div>
       <div className={styles.content}>
         <WardView />
-        <BedLayout printAction={printAction} />
+        <BedLayout printAction={printActionNode} />
       </div>
     </section>
   );

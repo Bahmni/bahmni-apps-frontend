@@ -27,7 +27,7 @@ const filesMatching = (pattern: RegExp, skipConfigProvider = false) =>
     .filter(({ text }) => pattern.test(text))
     .map(({ file }) => file);
 
-describe('Legacy flags and the unshipped print path are not built (spec 009)', () => {
+describe('Legacy flags are not built and the AngularJS print template is never read (spec 009)', () => {
   it('BM-LINK-31, FR-LINK-018: the synthetic isBedManagementEnabled flag is computed nowhere', () => {
     expect(filesMatching(/isBedManagementEnabled/)).toEqual([]);
   });
@@ -47,15 +47,7 @@ describe('Legacy flags and the unshipped print path are not built (spec 009)', (
     ).toEqual([]);
   });
 
-  it('BM-PRINT-15, FR-PRINT-008: the AngularJS print template key is declared in the config provider only and never fetched', () => {
+  it('DEF-PRINT-01, BM-PRINT-15, FR-PRINT-008: the AngularJS print template key is declared in the config provider only and never fetched', () => {
     expect(filesMatching(/wardListPrintViewTemplateUrl/, true)).toEqual([]);
-  });
-
-  it('FR-PRINT-009: no print mechanism is built while the print decision is D', () => {
-    expect(
-      filesMatching(
-        /DocumentPrintButton|WARD_LIST_V1|printWardListAction|isEmptyRow|INPATIENT_PRINT_/,
-      ),
-    ).toEqual([]);
   });
 });

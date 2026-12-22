@@ -87,7 +87,7 @@ beforeEach(() => {
 afterEach(() => jest.clearAllMocks());
 
 describe('BedManagementPage accessibility', () => {
-  it('BM-BED-43: the grid, legend and a patient with a selected bed have no violations', async () => {
+  it('BM-BED-43, BM-LINK-18: the grid, legend and a patient with a selected bed (with the dashboard link buttons) have no violations', async () => {
     const { container, client } = renderBedPage(`${PATIENT}&bed=7`);
     await screen.findByRole('button', { name: /Bed G7/ });
     await screen.findByText('Jane Doe');
@@ -150,7 +150,7 @@ describe('BedManagementPage accessibility', () => {
     expect(await axe(empty.container)).toHaveNoViolations();
   });
 
-  it('BM-BED-43: the empty details panel has no violations', async () => {
+  it('BM-BED-43, BM-LINK-18: the empty details panel has no violations', async () => {
     const { container, client } = renderBedPage(toAppPath(buildBedsPath()));
     await screen.findByText('Select a bed to see its details.');
     await settleQueries(client);

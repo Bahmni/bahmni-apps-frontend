@@ -7,12 +7,8 @@ export const DASHBOARD_LINK_TITLE_KEY = 'INPATIENT_LINK_DASHBOARD_TITLE';
 export const DASHBOARD_LINK_LOOKUP_ERROR_KEY =
   'INPATIENT_LINK_VISIT_LOOKUP_ERROR';
 
-/**
- * The message of each refusal of `buildPatientDashboardLink`; `missing-patient` is unreachable from the panel
- * (no patient means no callback) but keeps the map total (FR-LINK-006/008).
- */
+/** The message of each refusal of `buildPatientDashboardLink` (FR-LINK-006/008). */
 export const DASHBOARD_LINK_REASON_KEYS: Record<DashboardLinkReason, string> = {
-  'missing-patient': 'INPATIENT_LINK_INVALID_URL',
   'unresolved-token': 'INPATIENT_LINK_INVALID_URL',
   'unsafe-url': 'INPATIENT_LINK_INVALID_URL',
   'no-active-visit': 'INPATIENT_LINK_NO_ACTIVE_VISIT',

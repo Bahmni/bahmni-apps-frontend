@@ -9,6 +9,7 @@ import {
   ADMIT_TITLE_KEYS,
 } from '../constants/admit';
 import { DASHBOARD_LINK_I18N_KEYS } from '../constants/dashboardLink';
+import { WARD_LIST_PRINT_I18N_KEYS } from '../constants/print';
 
 const SRC_DIR = path.resolve(__dirname, '..');
 
@@ -56,6 +57,19 @@ const USER_MENU_DIR = path.resolve(WIDGETS_DIR, 'userGlobalAction');
 const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map((name) =>
   path.resolve(WIDGETS_DIR, name),
 );
+
+// The shared print widget and its encounter-picker modal translate with the host app's namespace too (R-47).
+const DOCUMENT_PRINT_DIR = path.resolve(WIDGETS_DIR, 'documentPrintButton');
+
+/** Keys the print widget chooses through `translate(...)` or from maps, which the key scan cannot see. */
+const DOCUMENT_PRINT_DYNAMIC_KEYS = [
+  'PRINT',
+  'PRINT_MODAL_PREPARING_DOCUMENT',
+  'PRINT_DOCUMENT_ERROR_TITLE',
+  'PRINT_DOCUMENT_ERROR_MESSAGE',
+  'PRINT_MODAL_LOADING_ENCOUNTERS',
+  'PRINT_MODAL_FETCH_ENCOUNTERS_ERROR',
+];
 
 // The ADT action widgets (Admit, Transfer and Discharge buttons, pending-assignment banner) translate with the host
 // app's namespace too (R-47). Their reason and label keys are chosen from maps, which the key scan cannot see.
@@ -141,6 +155,23 @@ describe('locale files', () => {
         expect(hasKey(Object.keys(es), key)).toBe(true);
       },
     );
+  });
+
+  it('R-47, BM-PRINT-03: every key the shared print widget uses exists in the en and es locale files', () => {
+    const keys = [
+      ...new Set([
+        ...usedKeys(collectSourceFiles(DOCUMENT_PRINT_DIR)),
+        ...DOCUMENT_PRINT_DYNAMIC_KEYS,
+        ...WARD_LIST_PRINT_I18N_KEYS,
+      ]),
+    ];
+    expect(keys).toEqual(
+      expect.arrayContaining(['PRINT', 'PRINT_DOCUMENT_ERROR_TITLE']),
+    );
+    keys.forEach((key) => {
+      expect(hasKey(Object.keys(en), key)).toBe(true);
+      expect(hasKey(Object.keys(es), key)).toBe(true);
+    });
   });
 
   it('BM-LINK-04, BM-LINK-06, BM-LINK-14: the dashboard-link keys chosen at run time exist in locale_en.json and locale_es.json', () => {
