@@ -140,5 +140,6 @@
   "COMMON_SEARCH_PAGINATION_PAGE_RANGE_other": "de {{count}} páginas",
   "COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE": "Página anterior",
   "COMMON_SEARCH_PAGINATION_NEXT_PAGE": "Página siguiente",
-  "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Número de página"
+  "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Número de página",
+  "PATIENT_DOCUMENTS_QUEUE_TABS_LABEL": "Listas de pacientes"
 }

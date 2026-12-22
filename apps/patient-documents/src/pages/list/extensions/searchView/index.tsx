@@ -40,14 +40,13 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
       <TabList
         id="search-extension-tab-list"
         data-testid="search-extension-tab-list-test-id"
-        aria-label="Search Extensions"
+        aria-label={t('PATIENT_DOCUMENTS_QUEUE_TABS_LABEL')}
       >
         {extensions.map((ext) => (
           <Tab
             key={ext.id}
             id={`search-tab-${ext.id}`}
             data-testid={`search-tab-${ext.id}-test-id`}
-            aria-label={`Search Tab ${ext.id}`}
             renderIcon={
               ext.icon
                 ? () => (
@@ -80,7 +79,6 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
               id={`${ext.id}-panel`}
               className={styles.panel}
               data-testid={`${ext.id}-panel-test-id`}
-              aria-label={`Panel ${ext.id}`}
             >
               {Widget && ext.extensionParams ? (
                 <Suspense
@@ -99,9 +97,8 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
                 </Suspense>
               ) : (
                 <p
-                  id="extension-widget-not-registered"
+                  id={`${ext.id}-widget-not-registered`}
                   data-testid="extension-widget-not-registered-test-id"
-                  aria-label="Extension widget not registered"
                   className={styles.message}
                 >
                   {t('EXTENSION_WIDGET_NOT_REGISTERED')}

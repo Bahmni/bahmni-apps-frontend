@@ -70,7 +70,6 @@ const PatientDocumentsQueue = () => {
         <div
           id="patient-documents-queue-page"
           data-testid="patient-documents-queue-page-test-id"
-          aria-label="Patient Documents Queue Page"
           className={styles.page}
         >
           {visibleHandlers.length > 0 ? (
@@ -96,7 +95,6 @@ const PatientDocumentsQueue = () => {
             <p
               id="no-extensions-configured"
               data-testid="no-extensions-configured-test-id"
-              aria-label="No extensions configured"
               className={styles.message}
             >
               {t('NO_EXTENSIONS_CONFIGURED')}

@@ -59,13 +59,11 @@ exports[`PatientDocumentsQueue Snapshot matches snapshot 1`] = `
     id="main-display-area"
   >
     <div
-      aria-label="Patient Documents Queue Page"
       class="page"
       data-testid="patient-documents-queue-page-test-id"
       id="patient-documents-queue-page"
     >
       <p
-        aria-label="No extensions configured"
         class="message"
         data-testid="no-extensions-configured-test-id"
         id="no-extensions-configured"
