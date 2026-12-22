@@ -7,6 +7,7 @@ import { CANCEL_ORDER_INPUT_CONTROL_KEY } from '../../../constants/app';
 import { createCancelOrderEntry } from '../../../services/cancelOrderService';
 import { createStopMedicationEntry } from '../../../services/stopMedicationService';
 import { useCancelOrderStore } from '../../../stores/cancelOrderStore';
+import { createOrderStateErrorHandler } from '../../../utils/orderStateError';
 import type { SubmissionResult } from '../models';
 import { registerInputControl } from '../registry';
 import CancelOrder from './CancelOrder';
@@ -19,6 +20,25 @@ const dispatchStopMedicationAuditEvent = (result: SubmissionResult) => {
     messageParams: {},
   });
 };
+
+const dispatchCancelOrderAuditEvent = (result: SubmissionResult) => {
+  const { orderToCancel } = useCancelOrderStore.getState();
+  dispatchAuditEvent({
+    eventType: AUDIT_LOG_EVENT_DETAILS.CANCEL_ORDER.eventType as AuditEventType,
+    patientUuid: result.patientUUID,
+    messageParams: {
+      orderUuid: orderToCancel?.id,
+      orderName:
+        orderToCancel?.resourceType === 'ServiceRequest'
+          ? orderToCancel.code?.text
+          : undefined,
+    },
+  });
+};
+
+const handleCancelOrderError = createOrderStateErrorHandler(() =>
+  useCancelOrderStore.getState().reset(),
+);
 
 registerInputControl({
   key: 'stopMedications',
@@ -56,4 +76,6 @@ registerInputControl({
   hasData: () => useCancelOrderStore.getState().hasData(),
   subscribe: (cb) => useCancelOrderStore.subscribe(cb),
   createBundleEntries: createCancelOrderEntry,
+  onSubmitSuccess: dispatchCancelOrderAuditEvent,
+  onSubmitError: handleCancelOrderError,
 });

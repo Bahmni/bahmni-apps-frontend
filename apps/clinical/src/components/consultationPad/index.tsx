@@ -570,14 +570,23 @@ const ConsultationPad: React.FC<ConsultationPadProps> = ({
       directSubmitEntries.forEach((entry) => entry.reset());
       onClose();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'CONSULTATION_ERROR_GENERIC';
-      addNotification({
-        title: t(ERROR_TITLES.CONSULTATION_ERROR),
-        message: t(errorMessage),
-        type: 'error',
-        timeout: 5000,
-      });
+      const submitError =
+        error instanceof Error
+          ? error
+          : new Error('CONSULTATION_ERROR_GENERIC');
+      const showError = (message: string) =>
+        addNotification({
+          title: t(ERROR_TITLES.CONSULTATION_ERROR),
+          message: t(message),
+          type: 'error',
+          timeout: 5000,
+        });
+      const handled = activeEntries
+        .map((entry) =>
+          entry.onSubmitError?.(submitError, { closePad: onClose, showError }),
+        )
+        .some(Boolean);
+      if (!handled) showError(submitError.message);
     } finally {
       setIsSubmitting(false);
     }

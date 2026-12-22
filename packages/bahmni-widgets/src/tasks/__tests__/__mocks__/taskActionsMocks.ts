@@ -92,7 +92,7 @@ export const mockLaunchFormAction: TaskAction = {
   label: 'Fill Form',
   type: TaskActionType.LAUNCH_FORM,
   icon: 'launch',
-  requiredPrivileges: ['Edit Vitals'],
+  requiredPrivilege: ['Edit Vitals'],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
     encounterType: 'consultation',
@@ -103,7 +103,7 @@ export const mockEditFormAction: TaskAction = {
   label: 'Edit Form',
   type: TaskActionType.EDIT_FORM,
   icon: 'edit',
-  requiredPrivileges: ['Edit Vitals'],
+  requiredPrivilege: ['Edit Vitals'],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
   },
@@ -113,7 +113,7 @@ export const mockLaunchFormActionNoPrivileges: TaskAction = {
   label: 'Fill Form',
   type: TaskActionType.LAUNCH_FORM,
   icon: 'edit',
-  requiredPrivileges: [],
+  requiredPrivilege: [],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
     encounterType: 'consultation',
@@ -124,7 +124,7 @@ export const mockRestrictedAction: TaskAction = {
   label: 'Admin Action',
   type: TaskActionType.LAUNCH_FORM,
   icon: 'admin',
-  requiredPrivileges: ['Admin Only'],
+  requiredPrivilege: ['Admin Only'],
   handlerConfig: {
     formInputCode: FORM_NAME_INPUT_CODE,
     encounterType: 'consultation',

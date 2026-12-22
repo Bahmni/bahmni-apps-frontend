@@ -1,10 +1,7 @@
 import { dispatchConsultationStart } from '@bahmni/services';
 import type { ServiceRequest } from 'fhir/r4';
-import type {
-  RadiologyInvestigationViewModel,
-  RadiologyOrderAction,
-} from '../../models';
-import { handleRadiologyAction } from '../actionHandlers';
+import { handleOrderAction } from '../actionHandlers';
+import type { OrderAction } from '../models';
 
 jest.mock('@bahmni/services', () => ({
   dispatchConsultationStart: jest.fn(),
@@ -21,29 +18,24 @@ const serviceRequest: ServiceRequest = {
   category: [{ coding: [{ code: 'category-uuid' }] }],
 };
 
-const investigation = {
-  id: 'order-1',
-  testName: 'Chest X-Ray',
-  serviceRequest,
-} as RadiologyInvestigationViewModel;
-
-const context = { patientUUID: 'patient-1', categoryName: 'Radiology order' };
-
-const cancelAction: RadiologyOrderAction = {
+const cancelAction: OrderAction = {
   label: 'CANCEL_ACTION_LABEL',
   type: 'cancel',
-  encounterType: 'Radiology Cancel',
+  encounterType: 'Consultation',
   requiredPrivilege: ['app:clinical:cancelOrder'],
 };
 
-describe('handleRadiologyAction', () => {
+describe('handleOrderAction', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('starts a consultation with a delete action for the order the table already holds', () => {
-    handleRadiologyAction(cancelAction, investigation, context);
+  it('starts a consultation with a delete action for the given order', () => {
+    handleOrderAction(cancelAction, serviceRequest, 'Radiology order');
 
     expect(dispatchConsultationStart).toHaveBeenCalledWith({
-      context: { encounterType: 'Radiology Cancel' },
+      context: {
+        encounterType: 'Consultation',
+        stoppedOrderReasonConceptSet: undefined,
+      },
       action: {
         type: 'delete',
         resources: [
@@ -53,21 +45,33 @@ describe('handleRadiologyAction', () => {
     });
   });
 
-  it('does nothing when the row has no ServiceRequest', () => {
-    handleRadiologyAction(
-      cancelAction,
-      { ...investigation, serviceRequest: undefined },
-      context,
+  it('passes the stop reason concept set from the action config', () => {
+    handleOrderAction(
+      { ...cancelAction, stoppedOrderReasonConceptSet: 'reason-set-uuid' },
+      serviceRequest,
+      'Radiology order',
     );
+
+    expect(dispatchConsultationStart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: expect.objectContaining({
+          stoppedOrderReasonConceptSet: 'reason-set-uuid',
+        }),
+      }),
+    );
+  });
+
+  it('does nothing when there is no ServiceRequest', () => {
+    handleOrderAction(cancelAction, undefined, 'Radiology order');
 
     expect(dispatchConsultationStart).not.toHaveBeenCalled();
   });
 
   it('ignores unknown action types', () => {
-    handleRadiologyAction(
+    handleOrderAction(
       { ...cancelAction, type: 'unknown' },
-      investigation,
-      context,
+      serviceRequest,
+      'Radiology order',
     );
 
     expect(dispatchConsultationStart).not.toHaveBeenCalled();
