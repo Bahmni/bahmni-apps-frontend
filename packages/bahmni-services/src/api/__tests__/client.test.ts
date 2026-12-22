@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { EOC_LOCKED_EVENT } from '../../events/eocLockedEvent';
 import client from '../client';
+import { LOGIN_REDIRECT_PATH } from '../constants';
 
 jest.mock('../../errorHandling', () => ({
   EOC_LOCKED_ERROR_KEY: 'ERROR_EOC_LOCKED',
@@ -243,7 +244,7 @@ describe('Axios Client', () => {
         await expect(() =>
           responseInterceptor.rejected(mockError),
         ).rejects.toBe(mockError);
-        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
 
       it('should not redirect a 401 when the request opts out with skipAuthRedirect', async () => {
@@ -305,7 +306,7 @@ describe('Axios Client', () => {
         await expect(responseInterceptor.rejected(mockError)).rejects.toBe(
           mockError,
         );
-        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
 
       it('should parse blob error response body and pass parsed data to getFormattedError', async () => {
