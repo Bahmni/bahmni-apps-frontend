@@ -64,7 +64,7 @@ describe('BedManagementPage wiring: URL and keyboard', () => {
     expect(mockBedDetails).not.toHaveBeenCalled();
   });
 
-  it('BM-BED-37: the configured tag colours reach the legend and the beds, and "Current bed" appears only when a bed or patient is in context', async () => {
+  it('BM-BED-37: the configured tag colours reach the legend and the beds; the legend no longer lists "Current bed"', async () => {
     mockDetail.mockResolvedValue(
       toDetailResponse({
         uuid: 'W-GEN',
@@ -92,10 +92,10 @@ describe('BedManagementPage wiring: URL and keyboard', () => {
 
     renderPage(patientUrl('P1', SCOPE), { config });
     expect(
-      await within(
-        await screen.findByRole('list', { name: 'Legend' }),
-      ).findByText('Current bed'),
-    ).toBeInTheDocument();
+      within(await screen.findByRole('list', { name: 'Legend' })).queryByText(
+        'Current bed',
+      ),
+    ).toBeNull();
   });
 });
 

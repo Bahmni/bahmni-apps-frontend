@@ -41,9 +41,8 @@
   }
 }
 
-// Tagged available bed: the configured colour (or the legacy grey) fills the cell; the text tone keeps it readable.
+// Tagged available bed: the configured colour (or the legacy grey) fills the cell and the available border stays, so "available" is still visible (DEF-BED-29, FIX of the legacy `.tagged { border: none }`).
 .taggedFill .button {
-  border-color: transparent;
   background-color: var(--bed-tag-color);
 
   &:hover {

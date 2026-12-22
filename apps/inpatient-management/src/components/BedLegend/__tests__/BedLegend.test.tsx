@@ -20,15 +20,14 @@ afterEach(async () => {
 });
 
 describe('BedLegend', () => {
-  it('BM-BED-37: shows Available, Occupied, Selected, Current bed (with a context) and one item per configured tag captioned with its translation', async () => {
-    const { unmount } = render(<BedLegend colorForTags={tags} showCurrent />);
+  it('BM-BED-37: shows Available, Occupied, Selected and one item per configured tag captioned with its translation', async () => {
+    const { unmount } = render(<BedLegend colorForTags={tags} />);
 
     expect(screen.getByRole('list', { name: 'Legend' })).toBeInTheDocument();
     expect(items()).toEqual([
       'Available',
       'Occupied',
       'Selected',
-      'Current bed',
       'MultiTag',
       'Lost',
       'Isolation',
@@ -38,7 +37,7 @@ describe('BedLegend', () => {
     unmount();
 
     await setTestLanguage('es');
-    render(<BedLegend colorForTags={tags} showCurrent />);
+    render(<BedLegend colorForTags={tags} />);
     expect(items().slice(-5)).toEqual([
       'Etiquetas múltiples',
       'Perdida',
@@ -48,8 +47,8 @@ describe('BedLegend', () => {
     ]);
   });
 
-  it('BM-BED-38: without configured tags and without a context only the three default items remain', () => {
-    render(<BedLegend colorForTags={[]} showCurrent={false} />);
+  it('BM-BED-38: without configured tags only the three default items remain', () => {
+    render(<BedLegend colorForTags={[]} />);
     expect(items()).toEqual(['Available', 'Occupied', 'Selected']);
   });
 
@@ -60,7 +59,6 @@ describe('BedLegend', () => {
           { name: 'LOST_KEY', color: '#ff0000' },
           { name: 'ISOLATION_KEY', color: 'red;background:url(x)' },
         ]}
-        showCurrent={false}
       />,
     );
     const swatches = screen

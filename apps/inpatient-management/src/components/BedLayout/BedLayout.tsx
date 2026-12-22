@@ -17,7 +17,7 @@ import styles from './styles/BedLayout.module.scss';
  * region that announces a patient switch caused by a bed click (FR-BED-037). The selection is derived from the URL.
  */
 export const BedLayout = ({ printAction }: BedToolbarSlots) => {
-  const { mode, displayed, currentBedId } = useBedLayoutContext();
+  const { displayed, currentBedId } = useBedLayoutContext();
   const { selectedBedId, announcement, onSelectBed } = useBedClick();
   const { inpatientConfig } = useInpatientConfig();
   const { view, toggle } = useBedViewMode();
@@ -35,12 +35,7 @@ export const BedLayout = ({ printAction }: BedToolbarSlots) => {
     <div className={styles.layout}>
       {room && (
         <BedToolbar
-          legend={
-            <BedLegend
-              colorForTags={colorForTags}
-              showCurrent={mode !== 'none'}
-            />
-          }
+          legend={<BedLegend colorForTags={colorForTags} />}
           view={view}
           listAvailable={!!handler}
           onToggleView={toggle}

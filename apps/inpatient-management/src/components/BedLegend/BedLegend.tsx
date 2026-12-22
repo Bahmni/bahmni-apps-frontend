@@ -10,12 +10,10 @@ import type { ColorForTag } from '../../providers/inpatientConfig/models';
 
 interface BedLegendProps {
   colorForTags: ColorForTag[];
-  /** The "Current bed" item only makes sense with a bed or patient in context. */
-  showCurrent: boolean;
 }
 
 /** Explains the bed styles and the configured tag colours (FR-BED-019); the swatches are the design-system `Legend`. */
-export const BedLegend = ({ colorForTags, showCurrent }: BedLegendProps) => {
+export const BedLegend = ({ colorForTags }: BedLegendProps) => {
   const { t } = useTranslation();
 
   const items: LegendItem[] = [
@@ -26,15 +24,6 @@ export const BedLegend = ({ colorForTags, showCurrent }: BedLegendProps) => {
       label: t('INPATIENT_BED_LEGEND_SELECTED'),
       variant: 'emphasized',
     },
-    ...(showCurrent
-      ? [
-          {
-            id: 'current',
-            label: t('INPATIENT_BED_LEGEND_CURRENT'),
-            variant: 'dashed' as const,
-          },
-        ]
-      : []),
     ...colorForTags.map((entry) => ({
       id: `tag-${entry.name}`,
       label: t(entry.name),
