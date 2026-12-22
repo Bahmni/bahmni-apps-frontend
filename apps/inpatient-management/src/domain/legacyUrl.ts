@@ -42,11 +42,19 @@ export const formatLegacyUrl = (
 
   const formatted = url.replace(TOKEN_PATTERN, (_match, rawKey: string) => {
     const key = rawKey.trim();
-    const own = values[key];
-    const value =
-      isMissing(own) && options.useQueryParams
-        ? options.queryParams?.[key]
-        : own;
+    // Own property only: `{{__proto__}}` or `{{constructor}}` must not resolve an inherited member (R-53).
+    const own = Object.prototype.hasOwnProperty.call(values, key)
+      ? values[key]
+      : undefined;
+    // The query-parameter fallback is own-property only too (R-53): the parameters come from the URL.
+    const fromQuery =
+      isMissing(own) &&
+      options.useQueryParams === true &&
+      options.queryParams !== undefined &&
+      Object.prototype.hasOwnProperty.call(options.queryParams, key)
+        ? options.queryParams[key]
+        : undefined;
+    const value = isMissing(fromQuery) ? own : fromQuery;
 
     if (isMissing(value)) {
       pushOnce(unresolved, key);

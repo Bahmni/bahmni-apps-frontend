@@ -92,7 +92,7 @@ describe('PatientBedContext: a discharge on the patient route', () => {
     },
   );
 
-  it('BM-DISCH-06, BM-DISCH-15, DEF-DISCH-07: the visit check opens Discharge From, confirming posts the discharge, closes the dialog and leaves the route unchanged', async () => {
+  it('BM-DISCH-06, BM-DISCH-15, DEF-DISCH-07, BM-LINK-28: the visit check opens Discharge From, confirming posts the discharge, closes the dialog and leaves the route unchanged', async () => {
     const probe = renderBedPage(patientUrl('P2', SCOPE));
 
     const discharge = await waitFor(() =>

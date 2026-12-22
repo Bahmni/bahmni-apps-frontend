@@ -69,12 +69,13 @@ const waitForEnabled = async (get: () => HTMLElement) => {
 describe('AdtActions wiring: an admission on the patient route', () => {
   it.each([
     ['absent', undefined],
+    ['the shipped "#"', '#'],
     [
       'an adt-style template',
       '#/patient/{{patientUuid}}/visit/{{visitUuid}}/encounter/{{encounterUuid}}/bed',
     ],
   ])(
-    'DEF-ADMIT-06, DEF-ADMIT-11, BM-ADMIT-41, BM-ADMIT-42, BM-ADMIT-43: with onAdmissionForwardTo %s the user stays on the patient route with ward and room, the patient now has a bed (Admit disabled) and the occupancy refetches',
+    'DEF-ADMIT-06, DEF-ADMIT-11, BM-ADMIT-41, BM-ADMIT-42, BM-ADMIT-43, BM-LINK-25, BM-LINK-26, BM-LINK-30: with onAdmissionForwardTo %s the user stays on the patient route with ward and room, the patient now has a bed (Admit disabled, Discharge enabled) and the occupancy refetches',
     async (_label, forwardTo) => {
       const probe = renderBedPage(patientUrl('P4', SCOPE), {
         config: config(forwardTo),
@@ -91,6 +92,7 @@ describe('AdtActions wiring: an admission on the patient route', () => {
       await admitInSummary();
 
       await waitFor(() => expect(toolbarAdmit()).toBeDisabled());
+      expect(screen.getByRole('button', { name: 'Discharge' })).toBeEnabled();
       // The selection is cleared after the chain settles, so the URL loses `bed` a moment after Admit is disabled.
       await waitFor(() => expect(probe.url).toBe(patientUrl('P4', SCOPE)));
       // The ward totals are read again: one more bed is occupied (replaces the legacy hand-made counters).

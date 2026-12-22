@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 describe('BedDetailsPanel patient values', () => {
-  it('DEF-BED-14, BM-BED-51: the id and name are plain text without a dashboard callback; with one they are keyboard buttons whose name ends with "Opens in a new tab" (es: "Se abre en una pestaña nueva")', async () => {
+  it('DEF-BED-14, BM-BED-51, BM-LINK-10, BM-LINK-17: the id and name are plain text without a dashboard callback; with one they are keyboard buttons whose name ends with "Opens in a new tab" (es: "Se abre en una pestaña nueva")', async () => {
     const plain = renderPanel(patientUrl());
     await screen.findByText('Jane Doe');
     expect(screen.queryByRole('button', { name: /ABC100001/ })).toBeNull();

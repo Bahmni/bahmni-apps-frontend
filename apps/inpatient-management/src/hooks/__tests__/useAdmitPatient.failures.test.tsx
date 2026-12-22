@@ -52,15 +52,16 @@ beforeEach(() => {
 
 describe('useAdmitPatient: failures never look like success', () => {
   it.each([500, 401])(
-    "DEF-ADMIT-28, BM-ADMIT-28, BM-ADMIT-35: a bed read that fails with %i ends the chain with one error and no success, and nothing later runs (the login redirect of a 401 is the shared client's)",
+    "DEF-ADMIT-28, BM-ADMIT-28, BM-ADMIT-35, BM-LINK-29: a bed read that fails with %i ends the chain with one error and no success, nothing later runs and nothing is invalidated (the login redirect of a 401 is the shared client's)",
     async (status) => {
       mockBed.mockRejectedValue(failedRequest(status));
-      const { run } = setup();
+      const { run, invalidatedKeys } = setup();
 
       await expect(run(admit())).rejects.toBeDefined();
 
       expect(mockCreate).not.toHaveBeenCalled();
       expect(messages().map((m) => m.type)).toEqual(['error']);
+      expect(invalidatedKeys()).toEqual([]);
     },
   );
 

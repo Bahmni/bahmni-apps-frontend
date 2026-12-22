@@ -112,7 +112,7 @@ describe('AppLayout hand-offs and responsive behaviour', () => {
       window.innerWidth = originalInnerWidth;
     });
 
-    it('BM-SHELL-21: clicking IPD Care calls location.assign once with IPD_CARE_URL and does not navigate in the router', async () => {
+    it('BM-SHELL-21, BM-LINK-23: clicking IPD Care calls location.assign once with IPD_CARE_URL and does not navigate in the router', async () => {
       const user = userEvent.setup();
       renderLayout();
       const before = locationKey();

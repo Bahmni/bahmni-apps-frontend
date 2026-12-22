@@ -54,6 +54,39 @@ describe('formatLegacyUrl', () => {
     expect(result.unresolved).toEqual(['missing']);
   });
 
+  it.each([
+    ['__proto__', '{{__proto__}}'],
+    ['constructor', '{{constructor}}'],
+    ['toString', '{{toString}}'],
+  ])(
+    'R-53, BM-LINK-35: the hostile token key %s resolves no inherited member and is reported unresolved',
+    (_label, url) => {
+      const result = formatLegacyUrl(`/x/${url}`, { patientUuid: 'p' });
+
+      expect(result.url).toBe('/x/');
+      expect(result.unresolved).toEqual([url.slice(2, -2).trim()]);
+      expect(result.empty).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['__proto__', '{{__proto__}}'],
+    ['constructor', '{{constructor}}'],
+    ['toString', '{{toString}}'],
+  ])(
+    'R-53, BM-LINK-36: the hostile query-parameter key %s resolves no inherited member',
+    (_label, url) => {
+      const result = formatLegacyUrl(
+        `/x/${url}`,
+        {},
+        { useQueryParams: true, queryParams: {} },
+      );
+
+      expect(result.url).toBe('/x/');
+      expect(result.unresolved).toEqual([url.slice(2, -2)]);
+    },
+  );
+
   it('BM-LINK-36: with useQueryParams a missing value is looked up in queryParams, else it is unresolved and ""', () => {
     expect(
       formatLegacyUrl(

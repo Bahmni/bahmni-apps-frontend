@@ -1,3 +1,4 @@
+import { NotificationProvider } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
@@ -69,17 +70,21 @@ const renderAt = (entry: string) => {
   });
   const view = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}>
-        <LocationDisplay />
-        <Suspense fallback={<div>loading</div>}>
-          <Routes>
-            <Route
-              path={`${MOUNT}/*`}
-              element={<Routes>{renderRoutes(routes)}</Routes>}
-            />
-          </Routes>
-        </Suspense>
-      </MemoryRouter>
+      <NotificationProvider>
+        <MemoryRouter
+          initialEntries={[`${MOUNT}${entry === '/' ? '' : entry}`]}
+        >
+          <LocationDisplay />
+          <Suspense fallback={<div>loading</div>}>
+            <Routes>
+              <Route
+                path={`${MOUNT}/*`}
+                element={<Routes>{renderRoutes(routes)}</Routes>}
+              />
+            </Routes>
+          </Suspense>
+        </MemoryRouter>
+      </NotificationProvider>
     </QueryClientProvider>,
   );
   return { ...view, client };

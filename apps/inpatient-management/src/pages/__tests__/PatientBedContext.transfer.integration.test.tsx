@@ -87,7 +87,7 @@ describe('PatientBedContext: a transfer on the patient route', () => {
     },
   );
 
-  it('BM-XFER-16, BM-XFER-17, DEF-XFER-06: confirming Patient Movement assigns the target bed, closes the dialog and leaves the route and its parameters unchanged', async () => {
+  it('BM-XFER-16, BM-XFER-17, DEF-XFER-06, BM-LINK-27: confirming Patient Movement assigns the target bed, closes the dialog and leaves the route and its parameters unchanged', async () => {
     const probe = renderBedPage(patientUrl('P2', SCOPE));
 
     await userEvent.click(await bed(/Bed G7/));

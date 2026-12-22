@@ -62,7 +62,7 @@ describe('resolveForwardUrl', () => {
 
   it.each([
     ['https://other.example/x/{{patientUuid}}'],
-    ['javascript:alert({{patientUuid}})'],
+    ['javascript:void({{patientUuid}})'],
   ])('BM-QUEUE-34: %s is refused as cross-origin', (url) => {
     expect(resolveForwardUrl(url, row, ORIGIN)).toEqual({
       kind: 'refused',

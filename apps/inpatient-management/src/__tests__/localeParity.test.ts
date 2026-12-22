@@ -8,6 +8,7 @@ import {
   ADMIT_READMISSION_KEYS,
   ADMIT_TITLE_KEYS,
 } from '../constants/admit';
+import { DASHBOARD_LINK_I18N_KEYS } from '../constants/dashboardLink';
 
 const SRC_DIR = path.resolve(__dirname, '..');
 
@@ -140,6 +141,13 @@ describe('locale files', () => {
         expect(hasKey(Object.keys(es), key)).toBe(true);
       },
     );
+  });
+
+  it('BM-LINK-04, BM-LINK-06, BM-LINK-14: the dashboard-link keys chosen at run time exist in locale_en.json and locale_es.json', () => {
+    DASHBOARD_LINK_I18N_KEYS.forEach((key) => {
+      expect(Object.keys(en)).toContain(key);
+      expect(Object.keys(es)).toContain(key);
+    });
   });
 
   it('BM-QUEUE-50: the legacy queue keys of QUEUE_LEGACY_I18N_KEYS exist in locale_en.json and locale_es.json', () => {

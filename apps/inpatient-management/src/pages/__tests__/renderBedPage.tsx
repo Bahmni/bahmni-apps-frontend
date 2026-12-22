@@ -1,4 +1,4 @@
-import type { BedToolbarSlots } from '@bahmni/widgets';
+import { NotificationProvider, type BedToolbarSlots } from '@bahmni/widgets';
 import {
   QueryClient,
   QueryClientProvider,
@@ -60,31 +60,35 @@ export const renderBedPage = (
   );
   const view = render(
     <QueryClientProvider client={client}>
-      <ConfigProvider config={config === null ? null : inpatientConfig(config)}>
-        <MemoryRouter initialEntries={[url]}>
-          <BedViewModeProvider>
-            <Routes>
-              {[
-                INPATIENT_ROUTES.beds,
-                INPATIENT_ROUTES.bedById,
-                INPATIENT_ROUTES.bedByPatient,
-              ].map((path) => (
-                <Route
-                  key={path}
-                  path={toAppPath(path)}
-                  element={
-                    <>
-                      <BedManagementPage printAction={printAction} />
-                      {extra}
-                    </>
-                  }
-                />
-              ))}
-            </Routes>
-            <LocationProbe />
-          </BedViewModeProvider>
-        </MemoryRouter>
-      </ConfigProvider>
+      <NotificationProvider>
+        <ConfigProvider
+          config={config === null ? null : inpatientConfig(config)}
+        >
+          <MemoryRouter initialEntries={[url]}>
+            <BedViewModeProvider>
+              <Routes>
+                {[
+                  INPATIENT_ROUTES.beds,
+                  INPATIENT_ROUTES.bedById,
+                  INPATIENT_ROUTES.bedByPatient,
+                ].map((path) => (
+                  <Route
+                    key={path}
+                    path={toAppPath(path)}
+                    element={
+                      <>
+                        <BedManagementPage printAction={printAction} />
+                        {extra}
+                      </>
+                    }
+                  />
+                ))}
+              </Routes>
+              <LocationProbe />
+            </BedViewModeProvider>
+          </MemoryRouter>
+        </ConfigProvider>
+      </NotificationProvider>
     </QueryClientProvider>,
   );
   return Object.assign(probe, {

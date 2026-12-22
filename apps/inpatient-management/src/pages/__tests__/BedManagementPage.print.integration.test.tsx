@@ -55,7 +55,7 @@ describe('BedManagementPage wiring: print slot', () => {
       await screen.findByTestId('print-context-test-id'),
     ).toHaveTextContent('Bed|Name:Bob,Alice,Carol');
 
-    const header = screen.getByRole('button', { name: /Name/ });
+    const header = screen.getByRole('button', { name: /^Name$/ });
     await userEvent.click(header);
     expect(shown()).toBe('Bed|Name:Alice,Bob,Carol');
     await userEvent.click(header);
@@ -96,7 +96,7 @@ describe('BedManagementPage wiring: print slot', () => {
         .join(',');
     await screen.findByText('Alice');
 
-    await userEvent.click(screen.getByRole('button', { name: /Name/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name$/ }));
     expect(printed()).toBe(displayed());
     expect(displayed()).toBe('Alice,Bob,Carol');
 
@@ -110,8 +110,8 @@ describe('BedManagementPage wiring: print slot', () => {
     expect(printed()).toBe(displayed());
     expect(displayed()).toBe('Bob,Alice,Carol');
 
-    await userEvent.click(screen.getByRole('button', { name: /Name/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Name/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name$/ }));
     await userEvent.click(screen.getByTestId('room-button-room-2-test-id'));
     await screen.findByText('Zed');
     expect(printed()).toBe(displayed());

@@ -112,7 +112,7 @@ describe('BedToolbar', () => {
       ).toBeEnabled();
     });
 
-    it('nothing is rendered in grid view, without printing enabled, without a print action or without a loaded list', () => {
+    it('BM-PRINT-01, BM-PRINT-02, BM-PRINT-04, BM-PRINT-18: nothing is rendered in grid view, without printing enabled, without a print action or without a loaded list', () => {
       const cases = [
         { view: 'grid' as const },
         { printEnabled: false },

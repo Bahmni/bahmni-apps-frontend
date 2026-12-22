@@ -189,7 +189,7 @@ describe('AppLayout', () => {
     expect(currentLocation()).toBe(`${MOUNT}/ward-management/queues`);
   });
 
-  it('BM-SHELL-20: the IPD Care rail item is shown when enableIPDFeature is true', () => {
+  it('BM-SHELL-20, BM-LINK-21: the IPD Care rail item is shown when enableIPDFeature is true', () => {
     renderLayout();
 
     expect(screen.getByTestId('sidenav-item-ipd-care')).toHaveTextContent(
@@ -201,7 +201,7 @@ describe('AppLayout', () => {
   });
 
   it.each([[false], [undefined]])(
-    'BM-SHELL-20: the IPD Care rail item is absent from the DOM when enableIPDFeature is %s',
+    'BM-SHELL-20, BM-LINK-22: the IPD Care rail item is absent from the DOM when enableIPDFeature is %s',
     (enableIPDFeature) => {
       configWith(enableIPDFeature);
 
