@@ -42,16 +42,14 @@ export const GuardPanel = ({
       sideNavItems={sideNavItems}
       activeSideNavItemId={WARD_MANAGEMENT_ITEM_ID}
     >
-      <div
+      <output
         id={id}
         data-testid={testId}
         className={styles.visuallyHidden}
-        role="status"
         aria-live="polite"
       >
-        <p>{t(titleKey)}</p>
-        <p>{t(messageKey)}</p>
-      </div>
+        <span>{t(titleKey)}</span> <span>{t(messageKey)}</span>
+      </output>
     </AppChrome>
   );
 };

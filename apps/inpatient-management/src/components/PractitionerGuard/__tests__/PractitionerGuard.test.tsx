@@ -89,7 +89,8 @@ describe('PractitionerGuard', () => {
 
     const panel = screen.getByTestId('inpatient-no-provider-test-id');
     expect(panel).toHaveAttribute('id', 'inpatient-no-provider');
-    expect(panel).toHaveAttribute('role', 'status');
+    // An <output> exposes the live status role without an explicit role attribute.
+    expect(screen.getByRole('status')).toBe(panel);
     expect(panel).toHaveAttribute('aria-live', 'polite');
     expect(panel).toHaveTextContent('No provider assigned');
     expect(panel).toHaveTextContent(

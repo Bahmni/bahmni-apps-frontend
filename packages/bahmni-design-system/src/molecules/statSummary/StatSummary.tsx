@@ -28,22 +28,23 @@ export const StatSummary: React.FC<StatSummaryProps> = ({
   testId,
   className,
 }) => (
-  <Tile
-    role="group"
-    aria-label={ariaLabel}
-    className={classNames(styles.summary, className)}
-    testId={testId}
-  >
-    <p className={styles.headline}>
-      <span>{headline.label}</span>{' '}
-      <span className={styles.count}>{headline.value}</span>
-    </p>
-    {stats.map((stat) => (
-      <p key={stat.label} className={styles.line}>
-        <span className={styles.count}>{stat.value}</span>{' '}
-        <span>{stat.label}</span>
+  <Tile className={classNames(styles.summary, className)}>
+    <fieldset
+      className={styles.group}
+      aria-label={ariaLabel}
+      data-testid={testId}
+    >
+      <p className={styles.headline}>
+        <span>{headline.label}</span>{' '}
+        <span className={styles.count}>{headline.value}</span>
       </p>
-    ))}
+      {stats.map((stat) => (
+        <p key={stat.label} className={styles.line}>
+          <span className={styles.count}>{stat.value}</span>{' '}
+          <span>{stat.label}</span>
+        </p>
+      ))}
+    </fieldset>
   </Tile>
 );
 

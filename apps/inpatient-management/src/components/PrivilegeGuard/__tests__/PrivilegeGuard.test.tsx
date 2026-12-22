@@ -95,7 +95,8 @@ describe('PrivilegeGuard', () => {
 
     const panel = screen.getByTestId('inpatient-access-denied-test-id');
     expect(panel).toHaveAttribute('id', 'inpatient-access-denied');
-    expect(panel).toHaveAttribute('role', 'status');
+    // An <output> exposes the live status role without an explicit role attribute.
+    expect(screen.getByRole('status')).toBe(panel);
     expect(panel).toHaveTextContent('Access denied');
     expect(panel).toHaveTextContent('app:adt');
     expect(screen.queryByTestId('protected-content-test-id')).toBeNull();
