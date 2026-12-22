@@ -1,5 +1,5 @@
 import { del, delWithFullResponse, get } from '../../api';
-import { LEGACY_LOGIN_REDIRECT_PATH } from '../../api/constants';
+import { LOGIN_REDIRECT_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
@@ -317,7 +317,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await logout();
-        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
     });
 
@@ -451,7 +451,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await validateSessionUser();
-        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
     });
 
