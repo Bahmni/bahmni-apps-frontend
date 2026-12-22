@@ -52,7 +52,7 @@ distro (Webpack shell) — all CSS bundled and served
 
 ### Why `bahmni-design-system` and not `distro`
 
-Placing overrides in `distro/src/styles.scss` only applies when running inside the shell. It breaks Storybook, `nx serve clinical` in isolation, and unit/visual tests — all of which load CSS from `bahmni-design-system` directly. Putting tokens in `bahmni-design-system` means every consumer always gets Bahmni colours.
+Placing overrides in `distro/src/styles.scss` only applies when running inside the shell. It breaks Storybook, `nx serve @bahmni/clinical-app` in isolation, and unit/visual tests — all of which load CSS from `bahmni-design-system` directly. Putting tokens in `bahmni-design-system` means every consumer always gets Bahmni colours.
 
 ---
 
@@ -529,7 +529,7 @@ background: rgba(0, 0, 0, 0.6);
 ### 6.3 — Storybook smoke test
 
 ```bash
-nx storybook bahmni-design-system
+yarn storybook
 ```
 
 Confirm:
