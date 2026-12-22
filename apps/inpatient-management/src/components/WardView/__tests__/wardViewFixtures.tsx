@@ -60,7 +60,7 @@ export const layout = (
 };
 
 export const available = (count: number): BedStatus[] =>
-  Array<BedStatus>(count).fill('AVAILABLE');
+  new Array<BedStatus>(count).fill('AVAILABLE');
 
 export const GENERAL = layout('W-GEN', 'General Ward', [
   { room: 'General Ward Room-1', statuses: available(5) },

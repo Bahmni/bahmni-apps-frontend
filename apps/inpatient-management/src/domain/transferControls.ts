@@ -37,11 +37,12 @@ export const getTransferDischargeControlState = ({
     !availability.transfer.enabled &&
     availability.disabledReason !== 'missingServerPrivileges' &&
     availability.disabledReason !== 'pending';
-  const transferReason: SiblingDisabledReason = hasPendingMove
-    ? 'pendingMove'
-    : needsDifferentBed
-      ? 'noBedSelected'
-      : null;
+  let transferReason: SiblingDisabledReason = null;
+  if (hasPendingMove) {
+    transferReason = 'pendingMove';
+  } else if (needsDifferentBed) {
+    transferReason = 'noBedSelected';
+  }
   return {
     transfer: {
       enabled: !hasPendingMove && availability.transfer.enabled,

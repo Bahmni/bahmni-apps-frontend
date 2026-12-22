@@ -107,7 +107,12 @@ describe('WardView: accessibility of every state', () => {
       if (marker === SKELETON_TEST_ID) {
         await screen.findAllByTestId(marker);
       } else if (state === 'success') {
-        await screen.findByRole('button', { name: new RegExp(marker) });
+        // The room button's name includes its bed counts, so match on a part of the name (a function matcher, which
+        // it.each cannot get wrong the way a built RegExp could).
+        const roomName = typeof marker === 'string' ? marker : marker.source;
+        await screen.findByRole('button', {
+          name: (accessibleName: string) => accessibleName.includes(roomName),
+        });
       } else {
         await screen.findByText(marker);
       }

@@ -39,9 +39,10 @@ export const BedToolbar = ({
   const { t } = useTranslation();
   const toList = view === 'grid';
   const isDisabled = toList && !listAvailable;
-  const label = isDisabled
-    ? t('INPATIENT_BED_LIST_UNAVAILABLE')
-    : t(toList ? 'INPATIENT_BED_VIEW_TO_LIST' : 'INPATIENT_BED_VIEW_TO_GRID');
+  const viewLabel = toList
+    ? 'INPATIENT_BED_VIEW_TO_LIST'
+    : 'INPATIENT_BED_VIEW_TO_GRID';
+  const label = isDisabled ? t('INPATIENT_BED_LIST_UNAVAILABLE') : t(viewLabel);
 
   return (
     <div className={styles.toolbar}>

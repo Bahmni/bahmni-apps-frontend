@@ -33,7 +33,9 @@ export const useSelectedTargetBed = (): SelectedTargetBedApi => {
   );
 
   const selectBed = useCallback(
-    (bedId: number) => void select(bedId),
+    (bedId: number) => {
+      select(bedId);
+    },
     [select],
   );
 

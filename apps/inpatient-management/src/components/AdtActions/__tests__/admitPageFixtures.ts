@@ -50,15 +50,17 @@ export const arrangeAdmit = (): void => {
   mockPrivileges.mockReturnValue({
     userPrivileges: ALL.map((name) => ({ name })),
   });
+  const bedsFor = (patientUuid: string) => {
+    if (patientUuid === 'P2') {
+      return [bedDetails(8, { patients: [{ ...P2 }] })];
+    }
+    if (patientUuid === 'P4' && admitted) {
+      return [bedDetails(7)];
+    }
+    return [];
+  };
   mockPatientBed.mockImplementation((patientUuid: string) =>
-    Promise.resolve(
-      (patientUuid === 'P2'
-        ? [bedDetails(8, { patients: [{ ...P2 }] })]
-        : patientUuid === 'P4' && admitted
-          ? [bedDetails(7)]
-          : []
-      ).map(toBedResponse),
-    ),
+    Promise.resolve(bedsFor(patientUuid).map(toBedResponse)),
   );
   mockVisitLocation.mockResolvedValue({ uuid: 'L1' });
   mockVisits.mockResolvedValue([

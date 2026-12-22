@@ -184,8 +184,12 @@ export const setupTransfer = () => {
   const rendered = renderHook(() => useTransferPatient(), {
     wrapper: wrapperOf(client),
   });
-  const run = async (input: TransferMutationInput): Promise<TransferOutcome> =>
-    act(async () => rendered.result.current.mutateAsync(input));
+  const run = async (
+    input: TransferMutationInput,
+  ): Promise<TransferOutcome> => {
+    const outcome = await act(() => rendered.result.current.mutateAsync(input));
+    return outcome;
+  };
   return { client, invalidatedKeys: () => invalidated, run, rendered };
 };
 
@@ -194,8 +198,10 @@ export const setupDischarge = () => {
   const rendered = renderHook(() => useDischargePatient(), {
     wrapper: wrapperOf(client),
   });
-  const run = async (input: DischargeInput): Promise<DischargeOutcome> =>
-    act(async () => rendered.result.current.mutateAsync(input));
+  const run = async (input: DischargeInput): Promise<DischargeOutcome> => {
+    const outcome = await act(() => rendered.result.current.mutateAsync(input));
+    return outcome;
+  };
   return { client, invalidatedKeys: () => invalidated, run, rendered };
 };
 

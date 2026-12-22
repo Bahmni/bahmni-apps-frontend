@@ -39,6 +39,19 @@ const nearestInRow = <T>(
     null,
   );
 
+/** The last item of the row left of `column`; a loop, because `findLast` needs the ES2023 lib and this package uses ES2022. */
+const lastBefore = <T>(
+  items: Position<T>[],
+  column: number,
+): Position<T> | undefined => {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (items[index].column < column) {
+      return items[index];
+    }
+  }
+  return undefined;
+};
+
 /**
  * The item that arrow-key navigation focuses next in a 2D grid with gaps: Left/Right along the row skipping gaps,
  * Up/Down to the nearest item of the closest row that has one, Home/End to the ends of the row. At an edge, or for an
@@ -57,16 +70,13 @@ export const getGridArrowTarget = <T>(
 
   switch (key) {
     case 'ArrowLeft':
-      return (
-        inRow.filter((entry) => entry.column < here.column).at(-1)?.item ??
-        current
-      );
+      return lastBefore(inRow, here.column)?.item ?? current;
     case 'ArrowRight':
       return inRow.find((entry) => entry.column > here.column)?.item ?? current;
     case 'Home':
       return inRow[0].item;
     case 'End':
-      return inRow[inRow.length - 1].item;
+      return inRow.at(-1)?.item ?? current;
     case 'ArrowDown':
     case 'ArrowUp': {
       const step = key === 'ArrowDown' ? 1 : -1;

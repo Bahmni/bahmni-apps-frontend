@@ -52,6 +52,11 @@ describe('isSafeNavigationTarget', () => {
     ['javascript:void(0)', false],
     ['', false],
     ['relative/without/slash', false],
+    // Browsers turn `\` into `/` (and drop tabs) before parsing, so these are protocol-relative and cross-origin.
+    ['//evil.com/x', false],
+    ['/\\evil.com', false],
+    ['/\\/evil.com', false],
+    ['/\t/evil.com', false],
   ])('BM-SHELL-21: open-redirect guard for %s is %s', (target, expected) => {
     expect(isSafeNavigationTarget(target, origin)).toBe(expected);
   });

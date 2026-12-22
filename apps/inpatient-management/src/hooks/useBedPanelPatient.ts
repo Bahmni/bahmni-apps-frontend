@@ -26,12 +26,12 @@ export const useBedPanelPatient = (): BedPanelPatient => {
   const hasInvalidBedId = mode === 'bed' && parseBedId(bedId) === null;
   const bedQuery = useBedDetails(bedId);
 
-  const patientUuid =
-    mode === 'patient'
-      ? routePatient
-      : mode === 'bed'
-        ? (contextBed?.patients[0]?.uuid ?? null)
-        : null;
+  let patientUuid: string | null = null;
+  if (mode === 'patient') {
+    patientUuid = routePatient;
+  } else if (mode === 'bed') {
+    patientUuid = contextBed?.patients[0]?.uuid ?? null;
+  }
   const demographics = usePatientDemographics(patientUuid ?? undefined);
 
   return {

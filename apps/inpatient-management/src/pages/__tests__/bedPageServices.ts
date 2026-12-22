@@ -116,22 +116,25 @@ export const arrangeBedServices = () => {
   mockBedDetails.mockImplementation((bedId: number) =>
     Promise.resolve(toBedResponse(bedDetails(bedId))),
   );
+  const bedsFor = (patientUuid: string) => {
+    if (patientUuid === 'P1') {
+      return [bedDetails(2, { patients: [{ ...P1 }] })];
+    }
+    if (patientUuid === 'P2') {
+      return [bedDetails(8, { patients: [{ ...P2 }] })];
+    }
+    if (patientUuid === 'P3') {
+      return [
+        bedDetails(30, {
+          roomName: 'Peds-1',
+          wardUuid: 'W-PED',
+          wardName: 'Pediatric Ward',
+        }),
+      ];
+    }
+    return [];
+  };
   mockPatientBed.mockImplementation((patientUuid: string) =>
-    Promise.resolve(
-      (patientUuid === 'P1'
-        ? [bedDetails(2, { patients: [{ ...P1 }] })]
-        : patientUuid === 'P2'
-          ? [bedDetails(8, { patients: [{ ...P2 }] })]
-          : patientUuid === 'P3'
-            ? [
-                bedDetails(30, {
-                  roomName: 'Peds-1',
-                  wardUuid: 'W-PED',
-                  wardName: 'Pediatric Ward',
-                }),
-              ]
-            : []
-      ).map(toBedResponse),
-    ),
+    Promise.resolve(bedsFor(patientUuid).map(toBedResponse)),
   );
 };

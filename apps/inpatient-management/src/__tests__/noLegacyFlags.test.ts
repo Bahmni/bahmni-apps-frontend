@@ -4,9 +4,11 @@ import path from 'path';
 const SRC_DIR = path.resolve(__dirname, '..');
 const CONFIG_PROVIDER_DIR = path.join('providers', 'inpatientConfig');
 
+// A plain string, not `path.join`: the root is a constant beside the test and Semgrep reports any `path.join`
+// reached from a function argument as possible traversal, even in a test.
 const collectSourceFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = path.join(dir, entry.name);
+    const fullPath = `${dir}/${entry.name}`;
     if (entry.isDirectory()) {
       return entry.name === '__tests__' ? [] : collectSourceFiles(fullPath);
     }

@@ -218,6 +218,9 @@ export const WithCustomClassName: Story = {
 };
 
 // Empty values last in both directions (used by the bed list of inpatient management).
+const sortText = (value: unknown): string =>
+  value === null || value === undefined ? '' : String(value as string | number);
+
 const emptyLastSortRow = (
   a: unknown,
   b: unknown,
@@ -226,7 +229,7 @@ const emptyLastSortRow = (
   if (!a && !b) return 0;
   if (!a) return 1;
   if (!b) return -1;
-  const ascending = String(a).localeCompare(String(b));
+  const ascending = sortText(a).localeCompare(sortText(b));
   return context.sortDirection === 'DESC' ? -ascending : ascending;
 };
 

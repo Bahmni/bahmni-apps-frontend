@@ -1,3 +1,6 @@
+/** A timestamp as the visits API sends it: an ISO string or epoch milliseconds. */
+type Timestamp = string | number | null;
+
 export interface VisitType {
   name: string;
   uuid: string;
@@ -52,7 +55,7 @@ export interface OpenVisitListResponse {
 
 export interface IpdDetailsResponse {
   uuid?: string | null;
-  date?: string | number | null;
+  date?: Timestamp;
   provider?: string | null;
   notes?: string | null;
 }
@@ -61,8 +64,8 @@ export interface IpdDetailsResponse {
 export interface VisitSummaryResponse {
   uuid?: string | null;
   visitType?: string | null;
-  startDateTime?: string | number | null;
-  stopDateTime?: string | number | null;
+  startDateTime?: Timestamp;
+  stopDateTime?: Timestamp;
   admissionDetails?: IpdDetailsResponse | null;
   dischargeDetails?: IpdDetailsResponse | null;
 }

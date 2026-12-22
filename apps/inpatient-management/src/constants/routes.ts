@@ -52,5 +52,6 @@ export const buildBedsPath = (args: BuildBedsPathArgs = {}): string => {
     params.set(INPATIENT_SEARCH_PARAMS.room, args.roomName);
   }
   const query = params.toString();
-  return `${bedsPathname(args)}${query ? `?${query}` : ''}`;
+  const querySuffix = query === '' ? '' : `?${query}`;
+  return `${bedsPathname(args)}${querySuffix}`;
 };

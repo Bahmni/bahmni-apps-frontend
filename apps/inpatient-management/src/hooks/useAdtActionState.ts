@@ -30,11 +30,12 @@ export const useAdtActionState = (
   const visit = useActiveVisit(patientUuid);
 
   const patientLoaded = demographics.isSuccess && patientBed.isSuccess;
-  const visitCheck = visit.isError
-    ? 'error'
-    : visit.isSuccess
-      ? 'settled'
-      : 'pending';
+  let visitCheck: 'error' | 'settled' | 'pending' = 'pending';
+  if (visit.isError) {
+    visitCheck = 'error';
+  } else if (visit.isSuccess) {
+    visitCheck = 'settled';
+  }
   // Three separate calls: a list argument of `hasPrivilege` is an ANY match.
   const hasServerPrivileges =
     hasPrivilege(userPrivileges, ASSIGN_BEDS_PRIVILEGE) &&

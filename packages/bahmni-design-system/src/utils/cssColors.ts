@@ -160,7 +160,7 @@ const FUNCTIONAL_COLOR = new RegExp(
 );
 
 const isNamedColor = (name: string): boolean =>
-  Object.prototype.hasOwnProperty.call(CSS_NAMED_COLORS, name.toLowerCase());
+  Object.hasOwn(CSS_NAMED_COLORS, name.toLowerCase());
 
 /**
  * A colour that is safe to put into CSS, or `null`: `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()/rgba()/hsl()/hsla()` with
@@ -180,7 +180,9 @@ export const sanitizeCssColor = (value: unknown): string | null => {
 export type Rgb = readonly [number, number, number];
 
 const channel = (text: string): number =>
-  text.endsWith('%') ? (parseFloat(text) / 100) * 255 : parseFloat(text);
+  text.endsWith('%')
+    ? (Number.parseFloat(text) / 100) * 255
+    : Number.parseFloat(text);
 
 const hslToRgb = (hue: number, saturation: number, lightness: number): Rgb => {
   const a = saturation * Math.min(lightness, 1 - lightness);
@@ -199,7 +201,7 @@ export const parseCssColor = (color: string): Rgb | null => {
       digits.length === 3
         ? [...digits].map((digit) => digit + digit).join('')
         : digits;
-    const value = parseInt(full.slice(0, 6), 16);
+    const value = Number.parseInt(full.slice(0, 6), 16);
     return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
   }
   const name = color.toLowerCase();
@@ -213,9 +215,9 @@ export const parseCssColor = (color: string): Rgb | null => {
     return [channel(first), channel(second), channel(third)];
   }
   return hslToRgb(
-    ((parseFloat(first) % 360) + 360) % 360,
-    parseFloat(second) / 100,
-    parseFloat(third) / 100,
+    ((Number.parseFloat(first) % 360) + 360) % 360,
+    Number.parseFloat(second) / 100,
+    Number.parseFloat(third) / 100,
   );
 };
 

@@ -13,6 +13,4 @@ const GENDER_KEYS: Record<string, GenderKey> = {
 export const mapGenderCode = (
   code: string | null | undefined,
 ): GenderKey | null =>
-  code && Object.prototype.hasOwnProperty.call(GENDER_KEYS, code)
-    ? GENDER_KEYS[code]
-    : null;
+  code && Object.keys(GENDER_KEYS).includes(code) ? GENDER_KEYS[code] : null;

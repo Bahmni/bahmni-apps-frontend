@@ -96,7 +96,8 @@ export const useBedSelection = (): BedSelectionApi => {
     if (mode !== 'patient' || !params.has(INPATIENT_SEARCH_PARAMS.bed)) return;
     params.delete(INPATIENT_SEARCH_PARAMS.bed);
     const query = params.toString();
-    void navigate(`${pathname}${query ? `?${query}` : ''}`, { replace: true });
+    const querySuffix = query === '' ? '' : `?${query}`;
+    void navigate(`${pathname}${querySuffix}`, { replace: true });
   }, [mode, navigate, pathname, search]);
 
   return { selectedBedId, select, clear };

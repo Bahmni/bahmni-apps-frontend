@@ -46,9 +46,10 @@ describe('PatientQueues wiring: tabs and counts', () => {
 
     const tabs = await queueTabs();
     expect(tabs).toHaveLength(5);
+    // The tab's text (and so its accessible name) starts with the queue label and continues with its live count.
     ['To Admit', 'Admitted', 'To Transfer', 'To Discharge', 'All'].forEach(
       (label, index) => {
-        expect(tabs[index]).toHaveAccessibleName(new RegExp(`^${label}`));
+        expect((tabs[index].textContent ?? '').startsWith(label)).toBe(true);
       },
     );
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');

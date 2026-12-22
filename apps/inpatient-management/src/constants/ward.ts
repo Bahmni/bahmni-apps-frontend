@@ -10,12 +10,25 @@ export const WARD_SKELETON_KEYS = ['first', 'second', 'third'] as const;
 export const wardButtonTestId = (uuid: string): string =>
   `ward-button-${uuid}-test-id`;
 
-/** Lower-cased room name with every run of non-alphanumerics replaced by `-` (ends trimmed). */
-const slugify = (name: string): string =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+const isAsciiAlnum = (char: string): boolean =>
+  (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9');
+
+/**
+ * Lower-cased room name with every run of non-alphanumerics replaced by `-` (ends trimmed).
+ *
+ * One pass instead of two `replace` calls: `^-+|-+$` backtracked on long runs of `-` (Sonar S8786).
+ */
+const slugify = (name: string): string => {
+  let slug = '';
+  for (const char of name.toLowerCase()) {
+    if (isAsciiAlnum(char)) {
+      slug += char;
+    } else if (slug !== '' && !slug.endsWith('-')) {
+      slug += '-';
+    }
+  }
+  return slug.endsWith('-') ? slug.slice(0, -1) : slug;
+};
 
 /** Test id of a room button: `room-button-<name-slug>-test-id`. */
 export const roomButtonTestId = (name: string): string =>

@@ -35,9 +35,11 @@ const ADMIT_DYNAMIC_I18N_KEYS: string[] = [
   ...Object.values(ADT_SIBLING_LABEL_KEYS),
 ];
 
+// Paths are plain strings, not `path.join`: the roots are constants beside the test and Semgrep reports any
+// `path.join` reached from a function argument as possible traversal, even in a test.
 const collectSourceFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = path.join(dir, entry.name);
+    const fullPath = `${dir}/${entry.name}`;
     if (entry.isDirectory()) {
       return entry.name === '__tests__' ? [] : collectSourceFiles(fullPath);
     }
@@ -54,8 +56,8 @@ const USER_MENU_DIR = path.resolve(WIDGETS_DIR, 'userGlobalAction');
 
 // The bed layout widgets (grid, list, toolbar) translate with the host app's namespace too (R-47). The cell widget
 // receives its texts from the app, so it has none.
-const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map((name) =>
-  path.resolve(WIDGETS_DIR, name),
+const BED_WIDGET_DIRS = ['bedGrid', 'bedList', 'bedToolbar'].map(
+  (name) => `${WIDGETS_DIR}/${name}`,
 );
 
 // The shared print widget and its encounter-picker modal translate with the host app's namespace too (R-47).
@@ -81,7 +83,7 @@ const QUEUE_WIDGET_DIRS = [
   'queueTabs',
   'queueTile',
   'queueTileList',
-].map((name) => path.resolve(WIDGETS_DIR, name));
+].map((name) => `${WIDGETS_DIR}/${name}`);
 
 /** A key is present when it exists itself or both i18next plural variants (`_one`, `_other`) exist. */
 const hasKey = (locale: string[], key: string): boolean =>

@@ -16,7 +16,12 @@ export const compareTableValues = (
   if (!a && !b) return 0;
   if (!a) return 1;
   if (!b) return -1;
-  const ascending = a < b ? -1 : a > b ? 1 : 0;
+  let ascending = 0;
+  if (a < b) {
+    ascending = -1;
+  } else if (a > b) {
+    ascending = 1;
+  }
   return direction === 'desc' ? -ascending : ascending;
 };
 

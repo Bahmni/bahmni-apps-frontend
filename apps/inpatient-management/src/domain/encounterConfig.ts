@@ -7,7 +7,7 @@ const ownUuid = (
   map: Record<string, string> | undefined,
   name: string,
 ): string | null => {
-  if (!map || !Object.prototype.hasOwnProperty.call(map, name)) return null;
+  if (!map || !Object.keys(map).includes(name)) return null;
   const uuid = map[name];
   return typeof uuid === 'string' && uuid.length > 0 ? uuid : null;
 };

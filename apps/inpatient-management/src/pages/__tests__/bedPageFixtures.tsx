@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import i18n from 'i18next';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import esTranslations from '../../../public/locales/locale_es.json';
 import { BAHMNI_INPATIENT_MANAGEMENT_NAMESPACE } from '../../constants/app';
 import { layoutItem } from '../../domain/__tests__/factories';
@@ -89,11 +89,10 @@ export const ConfigProvider = ({
   config: InpatientConfig | null;
   children: ReactNode;
 }) => {
-  const value: InpatientConfigContextType = {
-    inpatientConfig: config,
-    isLoading: false,
-    error: null,
-  };
+  const value: InpatientConfigContextType = useMemo(
+    () => ({ inpatientConfig: config, isLoading: false, error: null }),
+    [config],
+  );
   return (
     <InpatientConfigContext.Provider value={value}>
       {children}

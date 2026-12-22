@@ -134,8 +134,10 @@ export const setup = () => {
   );
   const rendered = renderHook(() => useAdmitPatient(), { wrapper });
   // An async function: `act` alone returns a thenable whose rejection can resolve before the mutation has announced it.
-  const run = async (input: AdmitChainInput): Promise<AdmitOutcome> =>
-    act(async () => rendered.result.current.mutateAsync(input));
+  const run = async (input: AdmitChainInput): Promise<AdmitOutcome> => {
+    const outcome = await act(() => rendered.result.current.mutateAsync(input));
+    return outcome;
+  };
   return { client, invalidatedKeys: () => invalidated, run, rendered };
 };
 

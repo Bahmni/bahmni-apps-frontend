@@ -3,14 +3,14 @@ import { useCallback, type KeyboardEvent } from 'react';
 import { BED_ID_ATTRIBUTE, bedSelector } from '../bedLayout/constants';
 import type { BedGridRows } from '../bedLayout/models';
 
-const ARROW_KEYS: readonly string[] = [
+const ARROW_KEYS = new Set<string>([
   'ArrowLeft',
   'ArrowRight',
   'ArrowUp',
   'ArrowDown',
   'Home',
   'End',
-];
+]);
 
 /**
  * The bed that arrow-key navigation focuses next: Left/Right along the row skipping gaps, Up/Down to the nearest bed
@@ -35,7 +35,7 @@ const getArrowTarget = (
 export const useBedGridKeyboard = (grid: BedGridRows) =>
   useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      if (!ARROW_KEYS.includes(event.key)) return;
+      if (!ARROW_KEYS.has(event.key)) return;
       const current = (event.target as HTMLElement).closest<HTMLElement>(
         bedSelector(),
       );

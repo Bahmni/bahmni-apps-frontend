@@ -24,9 +24,7 @@ export const isEmptyRow = (row: BedListRow, headings: string[]): boolean =>
     isBlank(
       // Own property only: a heading named `__proto__`, `constructor` or `toString` must not read an
       // inherited member and count as content (R-53).
-      Object.prototype.hasOwnProperty.call(row, heading)
-        ? row[heading]
-        : undefined,
+      Object.keys(row).includes(heading) ? row[heading] : undefined,
     ),
   );
 

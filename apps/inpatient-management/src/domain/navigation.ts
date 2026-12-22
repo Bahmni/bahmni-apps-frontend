@@ -41,13 +41,21 @@ export const getSelectedTabId = (pathname: string): ShellTabId | null => {
 /**
  * True when `target` may be followed with a full-page navigation: a single-slash
  * path on this origin, or an absolute URL of the given origin (open-redirect guard).
+ *
+ * Paths are resolved with `new URL` like `resolveLegacyUrl` does, rather than checked with `startsWith`: browsers
+ * normalise `\` to `/` (and drop tabs and newlines) before parsing, so `//host`, `/\host` and `/\t/host` are
+ * cross-origin even though only the first two start with `//`.
  */
 export const isSafeNavigationTarget = (
   target: string,
   origin: string,
 ): boolean => {
   if (target.startsWith('/')) {
-    return !target.startsWith('//');
+    try {
+      return new URL(target, origin).origin === origin;
+    } catch {
+      return false;
+    }
   }
   try {
     return new URL(target).origin === origin;
