@@ -79,10 +79,41 @@
   min-width: 0;
 }
 
+.actionSection {
+  margin-left: 0;
+  margin-bottom: $spacing-04;
+}
+
+.actionDivider {
+  border-top: 1px solid $border-subtle;
+  margin-bottom: $spacing-04;
+}
+
+.actionLabel {
+  @include type-style("label-01");
+  color: $text-secondary;
+  display: block;
+  margin-bottom: $spacing-03;
+}
+
+.actionCheckboxes {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: $spacing-06;
+}
+
+.actionNote {
+  @include type-style("helper-text-01");
+  color: $text-secondary;
+  display: block;
+  margin-top: $spacing-03;
+}
+
 .footerRow {
   display: flex;
   justify-content: space-between;
-  margin: 0;
+  margin: 0 0 $spacing-02;
 }
 
 .statControl {
@@ -90,15 +121,15 @@
 }
 
 .datePicker > div {
+  display: block;
+  min-inline-size: -webkit-fill-available !important;
+  > div {
     display: block;
-    min-inline-size: -webkit-fill-available !important;
     > div {
       display: block;
-      > div {
-        display: block;
-      }
-      input {
-        inline-size: -webkit-fill-available !important;
-      }
+    }
+    input {
+      inline-size: -webkit-fill-available !important;
     }
   }
+}

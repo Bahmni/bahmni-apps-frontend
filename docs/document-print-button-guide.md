@@ -7,7 +7,7 @@ This guide covers how to use the `DocumentPrintButton` widget from `@bahmni/widg
 `DocumentPrintButton` is a reusable React component that:
 
 - Accepts a pre-configured list of print options (template IDs + translation keys) via props
-- Renders as a single ghost button (one option) or a tertiary button + dropdown (multiple options)
+- Renders as a tertiary button labelled "Print <document name>" (one option) or a tertiary "Print" menu button listing every document (multiple options)
 - On click, POSTs to the template render service to get server-rendered HTML, injects it into a hidden iframe, waits for all images to load, then calls `window.print()`
 - Returns `null` automatically when no print options are configured — no extra guard needed on the caller side
 
@@ -70,11 +70,11 @@ In your app's configuration JSON (e.g., `clinicalConfig.json`):
 | `renderContext` | `Record<string, string>` | Yes | — | Key-value context forwarded to the template render API. Common keys: `patientUUID`, `visitUuid`, `encounterUuid`. |
 | `renderData` | `Record<string, unknown>` | No | `undefined` | Additional arbitrary data sent to the render API under the `data` field. Use for structured payloads that don't fit as string key-value pairs. |
 | `getRenderData` | `(templateId: string) => Promise<Record<string, unknown>>` | No | `undefined` | Async alternative to `renderData`, resolved per click with the selected `templateId`. Takes precedence over `renderData` when provided. |
-| `size` | `'sm' \| 'md' \| 'lg'` | No | `'lg'` (dropdown) | Button size passed directly to Carbon `Button` / `Dropdown`. |
-| `disabled` | `boolean` | No | `undefined` | Disables the button / dropdown. |
+| `size` | `'sm' \| 'md' \| 'lg'` | No | `'md'` | Button size passed to the Carbon `Button` / `MenuButton` (and the icon variants). |
+| `disabled` | `boolean` | No | `undefined` | Disables the button / menu button. |
 | `iconOnly` | `boolean` | No | `undefined` | Renders a printer `IconButton` (single option) or `OverflowMenu` (multiple) instead of a text button. |
 | `iconLabel` | `string` | No | — | Accessible label used in `iconOnly` mode. |
-| `data-testid` | `string` | No | — | Test ID applied to the primary action button. |
+| `data-testid` | `string` | No | — | Test ID applied to the button (the menu button when there are several options). |
 
 ### `PrintOption` type
 
@@ -84,28 +84,31 @@ interface PrintOption {
   templateId: string;      // ID sent to the render API
   shortcutKey?: string;    // Reserved — not yet wired to keyboard handling
   privileges?: string[];   // Consuming app filters on these via hasPrivilege()
+  condition?: string;      // Optional JSONata expression; evaluated by the consuming app, not the widget
 }
 ```
 
 `PrintOption` is exported from `@bahmni/widgets` alongside the component.
 
-The widget does **not** filter on `privileges` itself — the consuming app is responsible for that, so it can keep the check next to its own config loading. See the clinical and registration examples below.
+The widget does **not** filter on `privileges` itself — the consuming app is responsible for that, so it can keep the check next to its own config loading. See the clinical and registration examples below. The same applies to `condition`: the widget only renders the options it receives. In the clinical app, `PrintActionButton` evaluates each option's JSONata `condition` against `{ patient, program }` (for example `program.attributes.PROGRAM_COUNTRY = 'UK'`) and hides options whose condition is false.
 
 ## Rendering Behaviour
 
 | `printOptions` length | Renders (default) | Renders (`iconOnly`) |
 |---|---|---|
 | 0 (or undefined) | Nothing (`null`) | Nothing (`null`) |
-| 1 | `<Button>` labelled with `t(printOptions[0].translationKey)` | Printer `<IconButton>` |
-| 2 or more | `<ComboButton>` — primary action is the first option, remaining options as `<MenuItem>`s | Printer `<OverflowMenu>` listing every option |
+| 1 | Tertiary `<Button>` labelled `Print <document name>` (the `PRINT_DOCUMENT` key, e.g. "Print UK Medical Examination Form") | Printer `<IconButton>` |
+| 2 or more | Tertiary `<MenuButton>` labelled `Print` (the `PRINT` key), with one `<MenuItem>` per option showing only the document name | Printer `<OverflowMenu>` listing every option |
 
-When multiple options are present, clicking the primary action always uses the first option (`printOptions[0]`). The menu lists `printOptions[1..n]` and clicking any item prints with that template. In `iconOnly` mode with multiple options the overflow menu lists **all** options, including the first.
+With one option, clicking the button prints that document straight away. The button text is truncated with an ellipsis when the name is long (max width 20rem), and the full "Print <document name>" text is shown in a `title` tooltip on hover. With multiple options the menu button only opens the menu; clicking an item prints with that template, and the menu lists **all** options in the configured order. Both text modes default to size `md`. Because the single-option label is prefixed with "Print", option labels should be the plain document name (for example "Registration Card", not "Print Registration Card").
+
+The consuming app's i18n files must define `PRINT` ("Print") and `PRINT_DOCUMENT` ("Print {{documentName}}") in addition to `PRINT_MODAL_PREPARING_DOCUMENT`.
 
 During the fetch + print sequence, the button is replaced by a Carbon `<InlineLoading>` spinner labelled with the `PRINT_MODAL_PREPARING_DOCUMENT` translation key. This key must exist in the **consuming app's** i18n files — it is resolved in the app's namespace, not the widget's.
 
 ## Print Mechanism
 
-1. User clicks the button or selects a dropdown item.
+1. User clicks the single-option button or selects a menu item.
 2. `usePrintDocument` sets `triggered = true`, enabling the React Query fetch.
 3. `POST /bahmnicore/template/api/render` is called with `{ templateId, format: "html", locale, context, data? }`.
 4. A full-size, `opacity: 0` iframe is appended to `document.body` (full-size so Chrome loads embedded images and CSS).

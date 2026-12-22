@@ -1975,7 +1975,7 @@ describe('PatientRegister', () => {
     describe('with the real DocumentPrintButton', () => {
       // The suite stubs DocumentPrintButton so the tests above can focus on the
       // props contract. These swap the real widget (and its real Carbon
-      // ComboButton) in, to verify what the user can actually see and click.
+      // MenuButton) in, to verify what the user can actually see and click.
       let restorePrintButton: (() => void) | undefined;
 
       const useRealPrintButton = () => {
@@ -2005,14 +2005,14 @@ describe('PatientRegister', () => {
 
       // The real widget resolves labels through real i18n, so the shipped
       // English text is what the user sees; unknown keys fall back to the key.
-      const PRINT_LABEL = 'Print Registration Card';
+      const PRINT_LABEL = 'Registration Card';
 
       const SECOND_OPTION = {
         translationKey: 'SECOND_CARD',
         templateId: 'SECOND_V1',
       };
 
-      it('should disable the primary action and the dropdown while saving, then enable both', async () => {
+      it('should disable the Print menu button while saving, then enable it', async () => {
         useRealPrintButton();
         (useUpdatePatient as jest.Mock).mockReturnValue({
           mutateAsync: mockMutateAsync,
@@ -2025,12 +2025,7 @@ describe('PatientRegister', () => {
         const { rerender } = render(page(), { wrapper: Wrapper });
 
         expect(
-          await screen.findByRole('button', {
-            name: PRINT_LABEL,
-          }),
-        ).toBeDisabled();
-        expect(
-          screen.getByRole('button', { name: /additional actions/i }),
+          await screen.findByRole('button', { name: 'Print' }),
         ).toBeDisabled();
 
         (useUpdatePatient as jest.Mock).mockReturnValue({
@@ -2039,13 +2034,10 @@ describe('PatientRegister', () => {
         });
         rerender(page());
 
-        expect(screen.getByRole('button', { name: PRINT_LABEL })).toBeEnabled();
-        expect(
-          screen.getByRole('button', { name: /additional actions/i }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
       });
 
-      it('should show a single button with no dropdown when filtering leaves one option', async () => {
+      it('should show a direct "Print <document name>" button when filtering leaves one option', async () => {
         useRealPrintButton();
         const restricted = {
           ...SECOND_OPTION,
@@ -2059,7 +2051,7 @@ describe('PatientRegister', () => {
 
         expect(
           await screen.findByRole('button', {
-            name: PRINT_LABEL,
+            name: `Print ${PRINT_LABEL}`,
           }),
         ).toBeInTheDocument();
         expect(

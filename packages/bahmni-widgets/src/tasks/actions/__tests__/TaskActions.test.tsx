@@ -276,7 +276,7 @@ describe('TaskActions', () => {
       await waitFor(() => {
         expect(mockHasPrivilege).toHaveBeenCalledWith(
           mockUserPrivileges,
-          mockLaunchFormAction.requiredPrivileges,
+          mockLaunchFormAction.requiredPrivilege,
         );
       });
     });
@@ -415,7 +415,9 @@ describe('TaskActions', () => {
     });
   });
 
-  describe('Task action disabled State based on task status', () => {
+  describe('Task action disabled state', () => {
+    const readyTask = { ...mockTaskViewModelWithInput, status: 'ready' };
+
     it('should hide LAUNCH_FORM button when task status is "completed"', async () => {
       const taskCompleted = {
         ...mockTaskViewModelWithInput,
@@ -456,12 +458,7 @@ describe('TaskActions', () => {
     });
 
     it('should enable LAUNCH_FORM button when task status is "ready"', async () => {
-      const taskReady = {
-        ...mockTaskViewModelWithInput,
-        status: 'ready',
-      };
-
-      render(<TaskActions task={taskReady} taskConfig={mockTaskConfig} />, {
+      render(<TaskActions task={readyTask} taskConfig={mockTaskConfig} />, {
         wrapper: createWrapper(),
       });
 
@@ -473,6 +470,84 @@ describe('TaskActions', () => {
 
       const button = screen.getByRole('button', { name: 'Fill Form' });
       expect(button).not.toBeDisabled();
+    });
+
+    it('should disable the LAUNCH_FORM button even when the task is ready', async () => {
+      render(
+        <TaskActions
+          task={readyTask}
+          taskConfig={mockTaskConfig}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      const button = await screen.findByRole('button', { name: 'Fill Form' });
+      expect(button).toBeDisabled();
+    });
+
+    it('should disable the EDIT_FORM button even when the task is completed', async () => {
+      render(
+        <TaskActions
+          task={mockTaskViewModelCompleted}
+          taskConfig={mockTaskConfigWithEditForm}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      const button = await screen.findByRole('button', { name: 'Edit Form' });
+      expect(button).toBeDisabled();
+    });
+
+    it('should not start a consultation when a disabled action is clicked', async () => {
+      const user = userEvent.setup();
+      render(
+        <TaskActions
+          task={readyTask}
+          taskConfig={mockTaskConfig}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Fill Form' }),
+      );
+
+      expect(dispatchEventSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'startConsultation' }),
+      );
+    });
+
+    it('should disable every item of the overflow menu', async () => {
+      const user = userEvent.setup();
+      const configWithMultipleActions = [
+        {
+          taskCode: readyTask.code,
+          actions: [
+            mockLaunchFormAction,
+            { ...mockLaunchFormAction, label: 'Second Action' },
+          ],
+        },
+      ];
+      render(
+        <TaskActions
+          task={readyTask}
+          taskConfig={configWithMultipleActions}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      await user.click(
+        await screen.findByTestId(`task-actions-menu-${readyTask.id}`),
+      );
+
+      // Carbon positions the menu with visibility:hidden in jsdom, so look past accessibility filtering.
+      const items = await screen.findAllByRole('menuitem', { hidden: true });
+      expect(items).toHaveLength(2);
+      items.forEach((item) => expect(item).toBeDisabled());
     });
   });
 

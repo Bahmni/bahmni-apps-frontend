@@ -1,7 +1,5 @@
 import {
   createMockRadiologyInvestigation,
-  mockRadiologyInvestigationsForFiltering,
-  mockRadiologyChainReplacement,
   createMockServiceRequestBundle,
   createMockServiceRequest,
   createMockImagingStudy,
@@ -13,8 +11,6 @@ import {
   PRIORITY_ORDER,
   getRadiologyPriority,
   sortRadiologyInvestigationsByPriority,
-  filterRadiologyInvestionsReplacementEntries,
-  toCancellationDetails,
   createRadiologyInvestigationViewModels,
   getAvailableImagingStudies,
   groupInvestigationsByPrimaryOrder,
@@ -77,47 +73,6 @@ describe('radiologyInvestigation utilities', () => {
     });
   });
 
-  describe('filterRadiologyInvestionsReplacementEntries', () => {
-    it('should drop the cancellation record and keep the cancelled order', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries(
-        mockRadiologyInvestigationsForFiltering,
-      );
-
-      expect(filtered.map((investigation) => investigation.id)).toEqual([
-        '271f2b4f-a239-418b-ba9e-f23014093df3',
-        '9c847638-295b-4e3e-933d-47d5cad34faf',
-      ]);
-    });
-
-    it('should handle investigations without any replacements', () => {
-      const investigations = [
-        createMockRadiologyInvestigation('1', 'X-Ray', 'routine'),
-        createMockRadiologyInvestigation('2', 'CT Scan', 'stat'),
-      ];
-
-      const filtered =
-        filterRadiologyInvestionsReplacementEntries(investigations);
-
-      expect(filtered).toEqual(investigations);
-    });
-
-    it('should handle empty array', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries([]);
-      expect(filtered).toEqual([]);
-    });
-
-    it('should drop every entry that replaces another in a chain', () => {
-      const filtered = filterRadiologyInvestionsReplacementEntries(
-        mockRadiologyChainReplacement,
-      );
-
-      expect(filtered.map((investigation) => investigation.id)).toEqual([
-        'chain-1',
-        'standalone',
-      ]);
-    });
-  });
-
   describe('createRadiologyInvestigationViewModels', () => {
     it('should transform FHIR ServiceRequest to view model', () => {
       const serviceRequest = createMockServiceRequest();
@@ -133,7 +88,6 @@ describe('radiologyInvestigation utilities', () => {
           orderedBy: 'Dr. Smith',
           orderedDate: '2023-10-15T10:30:00.000Z',
           status: 'active',
-          serviceRequest,
         },
       ]);
     });
@@ -380,60 +334,58 @@ describe('radiologyInvestigation utilities', () => {
     });
   });
 
-  describe('toCancellationDetails', () => {
-    const record = (overrides: Record<string, unknown> = {}) =>
-      ({
-        resourceType: 'ServiceRequest',
+  describe('createRadiologyInvestigationViewModels cancellation details', () => {
+    const bundleOf = (
+      ...orders: ReturnType<typeof createMockServiceRequest>[]
+    ) => ({
+      resourceType: 'Bundle' as const,
+      type: 'searchset' as const,
+      entry: orders.map((resource) => ({ resource })),
+    });
+    const cancelledOrder = () =>
+      createMockServiceRequest({ id: 'order-1', status: 'revoked' });
+    const cancellationRecord = () =>
+      createMockServiceRequest({
         id: 'cancel-record',
         status: 'completed',
-        intent: 'order',
-        subject: { reference: 'Patient/1' },
-        ...overrides,
-      }) as never;
+        replaces: [{ reference: 'ServiceRequest/order-1' }],
+        reasonCode: [{ text: 'Order got cancelled' }],
+        requester: { display: 'Sarah Johnson' },
+        authoredOn: '2026-12-01T10:00:00+00:00',
+      });
 
-    it('reads the reason, note, who cancelled and when from the cancellation record', () => {
-      const details = toCancellationDetails(
-        record({
-          reasonCode: [{ text: 'Order no longer required' }],
-          note: [{ text: 'ordered twice' }],
-          requester: { display: 'Super Man' },
-          authoredOn: '2026-11-27T12:10:48+00:00',
-        }),
+    it('attaches the details of the cancellation record in the bundle to the cancelled order', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder(), cancellationRecord()),
       );
 
-      expect(details).toEqual({
-        reason: 'Order no longer required',
-        note: 'ordered twice',
-        cancelledBy: 'Super Man',
-        cancelledOn: '2026-11-27T12:10:48+00:00',
+      expect(
+        result.find((investigation) => investigation.id === 'order-1')
+          ?.cancellationDetails,
+      ).toEqual({
+        reason: 'Order got cancelled',
+        cancelledBy: 'Sarah Johnson',
+        cancelledOn: '2026-12-01T10:00:00+00:00',
       });
     });
 
-    it('falls back to the coding display when the reason has no text', () => {
-      const details = toCancellationDetails(
-        record({
-          reasonCode: [
-            { coding: [{ code: 'r-1', display: 'Duplicate order' }] },
-          ],
-        }),
+    it('does not attach details to the cancellation record itself', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder(), cancellationRecord()),
       );
 
-      expect(details?.reason).toBe('Duplicate order');
+      expect(
+        result.find((investigation) => investigation.id === 'cancel-record')
+          ?.cancellationDetails,
+      ).toBeUndefined();
     });
 
-    it('leaves out the fields the record does not carry', () => {
-      const details = toCancellationDetails(
-        record({ reasonCode: [{ text: 'Duplicate order' }] }),
+    it('leaves the details out when the cancellation record is not in the bundle', () => {
+      const result = createRadiologyInvestigationViewModels(
+        bundleOf(cancelledOrder()),
       );
 
-      expect(details).toEqual({ reason: 'Duplicate order' });
-    });
-
-    it.each([
-      ['no record', undefined],
-      ['a record with no details', record()],
-    ])('returns undefined for %s', (_label, input) => {
-      expect(toCancellationDetails(input)).toBeUndefined();
+      expect(result[0]).not.toHaveProperty('cancellationDetails');
     });
   });
 });

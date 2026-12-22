@@ -19,11 +19,14 @@ export type AuditEventType =
   | 'VIEWED_REGISTRATION_PATIENT_SEARCH'
   | 'VIEWED_RADIOLOGY_RESULTS'
   | 'STOP_MEDICATION'
+  | 'CANCEL_ORDER'
   | 'CANCEL_EOC'
   | 'REOPEN_EOC'
   | 'UPLOAD_PATIENT_DOCUMENT'
   | 'START_VISIT'
-  | 'RUN_REPORT';
+  | 'RUN_REPORT'
+  | 'USER_LOGIN_LOCATION_SUCCESS'
+  | 'USER_LOGIN_LOCATION_FAILED';
 
 // Query params accepted by the audit log list (GET) endpoint.
 // Mirrors the legacy `auditLogController`/`auditLogService` request shape.
