@@ -1,11 +1,10 @@
-import { getOpenVisitsByPatient, useTranslation } from '@bahmni/services';
+import { useTranslation } from '@bahmni/services';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ADT_MUTATION_KEY } from '../constants/admit';
 import { DISCH_TITLE_KEYS } from '../constants/transferDischarge';
-import { toActiveVisit } from '../domain/mappers/visitMapper';
 import type { VisitCheck } from '../domain/transferTypes';
 import { pickAdtVisit } from '../domain/visit';
-import { inpatientKeys } from './queryKeys';
+import { activeVisitsQueryOptions } from './activeVisitsQuery';
 import { useAdtNotify } from './useAdtNotify';
 import { useVisitLocation } from './useVisitLocation';
 
@@ -23,12 +22,9 @@ export const useDischargeVisitCheck = () => {
     mutationKey: ADT_MUTATION_KEY,
     mutationFn: async (patientUuid) => {
       try {
-        const visits = await queryClient.fetchQuery({
-          queryKey: inpatientKeys.visits(patientUuid),
-          queryFn: async () =>
-            (await getOpenVisitsByPatient(patientUuid)).map(toActiveVisit),
-          staleTime: 0,
-        });
+        const visits = await queryClient.fetchQuery(
+          activeVisitsQueryOptions(patientUuid),
+        );
         const visit = pickAdtVisit(visits, visitLocation?.uuid);
         return visit
           ? {

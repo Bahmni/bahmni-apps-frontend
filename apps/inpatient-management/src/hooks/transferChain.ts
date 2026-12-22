@@ -1,12 +1,7 @@
-import {
-  assignBed,
-  createAdtEncounter,
-  getOpenVisitsByPatient,
-} from '@bahmni/services';
+import { assignBed, createAdtEncounter } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
 import { InpatientDataError, mapInpatientError } from '../domain/errors';
 import { toAdmitResponse } from '../domain/mappers/adtEncounterMapper';
-import { toActiveVisit } from '../domain/mappers/visitMapper';
 import {
   buildTransferRequest,
   resolveTransferEncounterType,
@@ -19,9 +14,9 @@ import type {
 } from '../domain/transferTypes';
 import { pickAdtVisit } from '../domain/visit';
 import type { EncounterConfig } from '../types/encounterConfig';
+import { activeVisitsQueryOptions } from './activeVisitsQuery';
 import { checkTargetBedFree, hasSecondPatient } from './adtBedGuards';
 import { readLoginLocationUuid } from './loginLocation';
-import { inpatientKeys } from './queryKeys';
 
 export interface TransferChainDeps {
   queryClient: QueryClient;
@@ -36,12 +31,9 @@ const findOpenVisit = async (
   { queryClient, visitLocationUuid }: TransferChainDeps,
   patientUuid: string,
 ) => {
-  const visits = await queryClient.fetchQuery({
-    queryKey: inpatientKeys.visits(patientUuid),
-    queryFn: async () =>
-      (await getOpenVisitsByPatient(patientUuid)).map(toActiveVisit),
-    staleTime: 0,
-  });
+  const visits = await queryClient.fetchQuery(
+    activeVisitsQueryOptions(patientUuid),
+  );
   return pickAdtVisit(visits, visitLocationUuid);
 };
 

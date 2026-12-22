@@ -13,10 +13,8 @@ import { useInpatientConfig } from '../providers/inpatientConfig';
 import { INPATIENT_CONFIG_DEFAULTS } from '../providers/inpatientConfig/constants';
 import type { ActiveVisit } from '../types/visit';
 import { inpatientKeys } from './queryKeys';
-import {
-  activeVisitsQueryOptions,
-  useActiveVisitsAtLocation,
-} from './useActiveVisitsAtLocation';
+import { activeVisitsQueryOptions } from './activeVisitsQuery';
+import { useActiveVisitsAtLocation } from './useActiveVisitsAtLocation';
 import { useVisitLocation } from './useVisitLocation';
 
 /** The configured url, or the legacy default when the value is absent or empty (EL4). */
