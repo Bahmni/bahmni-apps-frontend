@@ -42,7 +42,7 @@ describe('apiList utils', () => {
     it('encodes placeholder values placed in the url path', () => {
       const result = resolveRequest(
         { ...baseConfig, url: '/openmrs/ws/fhir2/R4/Patient/{patientUuid}' },
-        { patientUuid: 'a b/c' },
+        { patientUuid: 'a b/c', locationUuid: 'loc-1', providerUuid: 'prov-1' },
       );
       expect(result?.url).toBe('/openmrs/ws/fhir2/R4/Patient/a%20b%2Fc');
     });
