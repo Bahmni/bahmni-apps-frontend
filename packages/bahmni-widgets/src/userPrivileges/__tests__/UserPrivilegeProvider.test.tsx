@@ -14,7 +14,7 @@ import { useUserPrivilege } from '../useUserPrivilege';
 jest.mock('@bahmni/services', () => ({
   getCurrentUserPrivileges: jest.fn(),
   getFormattedError: jest.fn(),
-  LOGIN_REDIRECT_PATH: '/bahmni/home/index.html#/login',
+  LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
   notificationService: {
     showError: jest.fn(),
   },
@@ -189,9 +189,7 @@ describe('UserPrivilegeProvider', () => {
         );
 
         await waitFor(() => {
-          expect(globalThis.location.href).toBe(
-            '/bahmni/home/index.html#/login',
-          );
+          expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
         });
       } finally {
         (globalThis as unknown as { location: Location }).location =
