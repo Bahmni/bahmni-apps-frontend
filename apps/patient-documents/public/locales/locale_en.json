@@ -132,5 +132,13 @@
   "OR": "OR",
   "PATIENT_SEARCH_ATTRIBUTE_SELECTOR": "Select search attribute",
   "USER_GLOBAL_ACTION_ERROR": "Something went wrong. Please try again.",
-  "USER_LOGOUT_GLOBAL_ACTION": "Logout"
+  "USER_LOGOUT_GLOBAL_ACTION": "Logout",
+  "API_LIST_REFRESH_ERROR_MESSAGE": "Unable to refresh the list. Showing the last loaded results.",
+  "COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE": "Items per page:",
+  "COMMON_SEARCH_PAGINATION_ITEM_RANGE": "{{min}}–{{max}} of {{total}} items",
+  "COMMON_SEARCH_PAGINATION_PAGE_RANGE_one": "of {{count}} page",
+  "COMMON_SEARCH_PAGINATION_PAGE_RANGE_other": "of {{count}} pages",
+  "COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE": "Previous page",
+  "COMMON_SEARCH_PAGINATION_NEXT_PAGE": "Next page",
+  "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Page number"
 }

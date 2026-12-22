@@ -132,5 +132,13 @@
   "OR": "O",
   "PATIENT_SEARCH_ATTRIBUTE_SELECTOR": "Seleccionar atributo de búsqueda",
   "USER_GLOBAL_ACTION_ERROR": "Algo salió mal. Por favor, inténtelo de nuevo.",
-  "USER_LOGOUT_GLOBAL_ACTION": "Cerrar sesión"
+  "USER_LOGOUT_GLOBAL_ACTION": "Cerrar sesión",
+  "API_LIST_REFRESH_ERROR_MESSAGE": "No se pudo actualizar la lista. Se muestran los últimos resultados cargados.",
+  "COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE": "Elementos por página:",
+  "COMMON_SEARCH_PAGINATION_ITEM_RANGE": "{{min}}–{{max}} de {{total}} elementos",
+  "COMMON_SEARCH_PAGINATION_PAGE_RANGE_one": "de {{count}} página",
+  "COMMON_SEARCH_PAGINATION_PAGE_RANGE_other": "de {{count}} páginas",
+  "COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE": "Página anterior",
+  "COMMON_SEARCH_PAGINATION_NEXT_PAGE": "Página siguiente",
+  "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Número de página"
 }
