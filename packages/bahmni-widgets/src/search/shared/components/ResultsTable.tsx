@@ -252,7 +252,10 @@ const ResultsTable = ({
       key={cursorPagination?.searchId}
       id={id}
       dataTestId={testId ?? id}
-      ariaLabel={ariaLabel ?? (title || t('COMMON_SEARCH_RESULTS_TABLE_TITLE'))}
+      ariaLabel={
+        ariaLabel ??
+        (title?.length ? title : t('COMMON_SEARCH_RESULTS_TABLE_TITLE'))
+      }
       title={
         title ??
         (totalCount === undefined
