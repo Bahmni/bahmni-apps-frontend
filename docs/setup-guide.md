@@ -196,6 +196,10 @@ yarn nx build distro
 
 The build artifacts will be stored in the `dist/` directory.
 
+### Publishing Packages
+
+The `@bahmni/design-system`, `@bahmni/services` and `@bahmni/widgets` packages are published by the `publish-packages.yml` workflow, which runs `nx build` before `npm publish`. Yarn 4 does not run the `prepublishOnly` lifecycle script, so the packages no longer define it. If you ever publish manually, run `yarn nx build <project-name>` first (for example `yarn nx build @bahmni/services`), otherwise a stale `dist/` would be published.
+
 ### Linting and Formatting
 
 ```bash
