@@ -25,9 +25,7 @@ export const QueueAllSearchResults = <Row extends QueueTileRow>({
 
   if (isSuccess && rows.length === 0) {
     return (
-      <p role="status" className={styles.noResults}>
-        {t('NO_RESULTS_FOUND')}
-      </p>
+      <output className={styles.noResults}>{t('NO_RESULTS_FOUND')}</output>
     );
   }
   if (rows.length === 0 || isOpeningSingleRow) {

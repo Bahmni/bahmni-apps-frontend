@@ -27,9 +27,9 @@ export const AdmitNotes = ({
   if (noteState === 'loading') return <SkeletonText width="100%" />;
   if (noteState === 'unavailable') {
     return (
-      <p role="status" className={styles.unavailable}>
+      <output className={styles.unavailable}>
         {t('INPATIENT_ADMIT_NOTES_UNAVAILABLE')}
-      </p>
+      </output>
     );
   }
   return (

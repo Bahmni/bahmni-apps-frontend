@@ -187,7 +187,8 @@ describe('AdtActions: what the row shows', () => {
     await userEvent.click(discharge);
 
     const checking = await screen.findByText('Checking visit');
-    expect(checking).toHaveAttribute('role', 'status');
+    // The line is an <output>, which exposes the live status role without an explicit role attribute.
+    expect(screen.getByRole('status')).toBe(checking);
     await waitFor(() => expect(discharge).toBeDisabled());
     // T-11/FR-DISCH-011: the shared pending key disables the rest of the row during the check.
     expect(screen.getByTestId('adt-admit-button-test-id')).toBeDisabled();

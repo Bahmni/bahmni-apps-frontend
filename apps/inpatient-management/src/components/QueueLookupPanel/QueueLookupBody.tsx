@@ -52,16 +52,14 @@ export const QueueLookupBody = ({
   }
   if (rows.length === 0) {
     return (
-      <p role="status" className={styles.message}>
-        {t('INPATIENT_QUEUE_EMPTY')}
-      </p>
+      <output className={styles.message}>{t('INPATIENT_QUEUE_EMPTY')}</output>
     );
   }
   if (filteredRows.length === 0) {
     return (
-      <p role="status" className={styles.message}>
+      <output className={styles.message}>
         {t('INPATIENT_QUEUE_FILTER_NO_MATCH')}
-      </p>
+      </output>
     );
   }
   return (

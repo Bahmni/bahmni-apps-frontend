@@ -46,9 +46,8 @@ export const ToggleButtonGroup: React.FC<ToggleButtonGroupProps> = ({
   className,
   itemClassName,
 }) => (
-  <div
+  <fieldset
     id={id}
-    role="group"
     aria-label={ariaLabel}
     className={classNames(
       styles.group,
@@ -73,7 +72,7 @@ export const ToggleButtonGroup: React.FC<ToggleButtonGroupProps> = ({
         </Button>
       );
     })}
-  </div>
+  </fieldset>
 );
 
 export default ToggleButtonGroup;

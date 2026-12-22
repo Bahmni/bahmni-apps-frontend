@@ -88,9 +88,7 @@ const AdtActionsRow = ({ patientUuid }: { patientUuid: string }) => {
         </p>
       )}
       {flow.isCheckingVisit && (
-        <span role="status" className={styles.srOnly}>
-          {t(flow.checkingVisitKey)}
-        </span>
+        <output className={styles.srOnly}>{t(flow.checkingVisitKey)}</output>
       )}
       <AdmitDialogs flow={admission} />
       <TransferDialog {...flow.transferDialog} />

@@ -137,11 +137,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({
           <p className={styles.groupLabel} id={availableId}>
             {labels.availableGroup}
           </p>
-          <div
-            role="group"
-            aria-labelledby={availableId}
-            className={styles.quick}
-          >
+          <fieldset aria-labelledby={availableId} className={styles.quick}>
             {quickItems.map((item, index) => (
               <Button
                 key={item.id}
@@ -155,14 +151,13 @@ export const TagPicker: React.FC<TagPickerProps> = ({
                 {item.label}
               </Button>
             ))}
-          </div>
+          </fieldset>
         </>
       )}
       <p className={styles.groupLabel} id={selectedId}>
         {labels.selectedGroup}
       </p>
-      <div
-        role="group"
+      <fieldset
         aria-labelledby={selectedId}
         aria-live="polite"
         className={styles.chips}
@@ -180,7 +175,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({
             onClose={() => onRemove(item.id)}
           />
         ))}
-      </div>
+      </fieldset>
       {!hideInput && (
         <>
           <TextInput
@@ -234,9 +229,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({
           {!disabled &&
             query.length >= minQueryLength &&
             suggestions.length === 0 && (
-              <p className={styles.noMatches} role="status">
-                {labels.noMatches}
-              </p>
+              <output className={styles.noMatches}>{labels.noMatches}</output>
             )}
         </>
       )}

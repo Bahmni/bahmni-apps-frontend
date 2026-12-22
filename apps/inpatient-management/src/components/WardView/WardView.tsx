@@ -25,13 +25,19 @@ const RoomMessage = ({
 }) => {
   const { t } = useTranslation();
   if (detail.rooms.length === 0) {
-    return <p role="status">{t('INPATIENT_WARD_NO_ROOMS')}</p>;
+    return (
+      <output className={styles.message}>{t('INPATIENT_WARD_NO_ROOMS')}</output>
+    );
   }
   if (roomName === null) {
-    return <p role="status">{t('INPATIENT_WARD_SELECT_ROOM_PROMPT')}</p>;
+    return (
+      <output className={styles.message}>
+        {t('INPATIENT_WARD_SELECT_ROOM_PROMPT')}
+      </output>
+    );
   }
   return findSelectedRoom(detail.rooms, roomName) === null ? (
-    <p role="status">{t('INPATIENT_ROOM_NOT_FOUND')}</p>
+    <output className={styles.message}>{t('INPATIENT_ROOM_NOT_FOUND')}</output>
   ) : null;
 };
 
@@ -97,15 +103,19 @@ const WardMessage = ({
 }: WardMessageProps) => {
   const { t } = useTranslation();
   if (wardCount === 0) {
-    return <p role="status">{t('INPATIENT_WARD_NO_WARDS')}</p>;
+    return (
+      <output className={styles.message}>{t('INPATIENT_WARD_NO_WARDS')}</output>
+    );
   }
   if (!hasWardSelection) {
     return isContextPending ? null : (
-      <p role="status">{t('INPATIENT_WARD_SELECT_PROMPT')}</p>
+      <output className={styles.message}>
+        {t('INPATIENT_WARD_SELECT_PROMPT')}
+      </output>
     );
   }
   return isKnownWard ? null : (
-    <p role="status">{t('INPATIENT_WARD_NOT_FOUND')}</p>
+    <output className={styles.message}>{t('INPATIENT_WARD_NOT_FOUND')}</output>
   );
 };
 

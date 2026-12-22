@@ -55,7 +55,7 @@ beforeAll(addBedTexts);
 describe('BedGrid', () => {
   it('five beds appear in order with their numbers; the occupied one shows its identifier, the others "Available"', () => {
     renderGrid();
-    const group = screen.getByRole('group', { name: 'Beds in Room-1' });
+    const group = screen.getByRole('toolbar', { name: 'Beds in Room-1' });
     const buttons = within(group).getAllByRole('button');
 
     expect(group).toHaveAttribute('id', 'bed-grid');
@@ -81,7 +81,7 @@ describe('BedGrid', () => {
         availableBed(3, { rowNumber: 2, columnNumber: 2 }),
       ],
     });
-    const group = screen.getByRole('group');
+    const group = screen.getByRole('toolbar');
 
     expect(group.children).toHaveLength(2);
     expect(group.children[0].children).toHaveLength(3);
@@ -189,7 +189,7 @@ describe('BedGrid', () => {
 
   it('an arrow key pressed while no bed has focus moves nothing', () => {
     renderGrid();
-    const group = screen.getByRole('group');
+    const group = screen.getByRole('toolbar');
 
     const notPrevented = fireEvent.keyDown(group, { key: 'ArrowRight' });
 

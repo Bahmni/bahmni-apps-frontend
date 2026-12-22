@@ -38,5 +38,7 @@
 .unavailable {
   @include type-style("helper-text-01");
 
+  display: block;
+  margin-block: 1em;
   color: $text-secondary;
 }

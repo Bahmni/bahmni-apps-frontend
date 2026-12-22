@@ -77,7 +77,8 @@ describe('BedManagementPage wiring: bed selection', () => {
       ).toHaveTextContent('Name P2'),
     );
     const announced = screen.getByText('Now showing patient Name P2');
-    expect(announced).toHaveAttribute('role', 'status');
+    // The announcement is an <output>, which exposes the live status role without an explicit role attribute.
+    expect(screen.getByRole('status')).toBe(announced);
     expect(announced).toHaveClass('cds--visually-hidden');
     const switched = await bed(/Bed G8/);
     expect(switched).toHaveAttribute('aria-pressed', 'true');
@@ -208,7 +209,7 @@ describe('BedManagementPage wiring: details panel', () => {
     renderPage(patientUrl('P1', `${SCOPE}&bed=7`));
 
     expect(
-      await screen.findByRole('group', { name: 'Camas en Room-1' }),
+      await screen.findByRole('toolbar', { name: 'Camas en Room-1' }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText('Detalles del paciente'),

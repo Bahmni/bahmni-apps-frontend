@@ -15,6 +15,7 @@
 .status {
   @include type-style("helper-text-01");
 
+  display: block;
   margin: $spacing-03 0 0;
   color: $text-secondary;
 }

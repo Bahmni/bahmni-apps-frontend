@@ -91,13 +91,12 @@ export const BedTagsDialog = ({
       {tags.isSuccess && (
         <>
           {tags.data.length === 0 && (
-            <p
+            <output
               className={styles.status}
-              role="status"
               data-testid={BED_TAG_TEST_IDS.empty}
             >
               {t('INPATIENT_TAG_NO_TAGS_CONFIGURED')}
-            </p>
+            </output>
           )}
           <BedTagsPicker
             tags={tags.data}
@@ -110,13 +109,12 @@ export const BedTagsDialog = ({
       )}
       {dialog.summary && <BedTagsFailures summary={dialog.summary} />}
       {isUpdating && (
-        <p
+        <output
           className={styles.status}
-          role="status"
           data-testid={BED_TAG_TEST_IDS.updating}
         >
           {t('INPATIENT_TAG_UPDATING')}
-        </p>
+        </output>
       )}
     </Modal>
   );

@@ -48,12 +48,8 @@ export const QueueConfigState = ({ kind, onRetry }: QueueConfigStateProps) => {
     );
   }
   return (
-    <p
-      role="status"
-      className={styles.none}
-      data-testid={QUEUE_NONE_AVAILABLE_TEST_ID}
-    >
+    <output className={styles.none} data-testid={QUEUE_NONE_AVAILABLE_TEST_ID}>
       {t('INPATIENT_QUEUE_NONE_AVAILABLE')}
-    </p>
+    </output>
   );
 };

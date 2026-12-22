@@ -72,7 +72,7 @@ export const BedGrid = ({ grid, roomName, ...rowProps }: BedGridProps) => {
       id={BED_GRID_ID}
       data-testid={BED_GRID_TEST_ID}
       className={styles.grid}
-      role="group"
+      role="toolbar"
       onKeyDown={onKeyDown}
       aria-label={t('INPATIENT_BED_GRID_ARIA', { room: roomName })}
     >

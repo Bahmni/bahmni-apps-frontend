@@ -18,6 +18,8 @@
 .message {
   @include type-style("body-compact-01");
 
+  display: block;
+  margin-block: 1em;
   color: $text-secondary;
   text-align: center;
 }

@@ -20,6 +20,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-03;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
 
 // At least a 44 px touch target: a large Carbon button is 48 px; the chip and its remove control are enlarged to the
@@ -66,6 +70,7 @@
 .noMatches {
   @include type-style("helper-text-01");
 
+  display: block;
   margin: 0;
   color: $text-secondary;
 }

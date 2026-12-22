@@ -5,6 +5,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-03;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
 
 // Below 1024 px the group scrolls inside its own container and never widens the page; from 1024 px it wraps.

@@ -27,9 +27,7 @@ export const BedTagsLoadState = ({
   if (isPending) {
     return (
       <div data-testid={BED_TAG_TEST_IDS.loading} aria-busy="true">
-        <p className={styles.status} role="status">
-          {t('INPATIENT_TAG_LOADING')}
-        </p>
+        <output className={styles.status}>{t('INPATIENT_TAG_LOADING')}</output>
         <SkeletonText width="70%" />
         <SkeletonText width="40%" />
       </div>

@@ -57,13 +57,12 @@ export const BedLayout = ({ printAction }: BedToolbarSlots) => {
           onSelect={onSelectBed}
         />
       )}
-      <div
-        role="status"
+      <output
         className="cds--visually-hidden"
         data-testid={BED_ANNOUNCEMENT_TEST_ID}
       >
         {announcement}
-      </div>
+      </output>
     </div>
   );
 };
