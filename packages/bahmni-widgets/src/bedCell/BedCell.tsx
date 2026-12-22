@@ -75,7 +75,8 @@ export const BedCell = ({
     view.hasTagFill &&
       (view.tone === 'dark' ? styles.toneDark : styles.toneLight),
     isSelected ? styles.selected : null,
-    isCurrent ? styles.current : null,
+    // The selected ring wins over the current-bed dashed outline (user decision 2026-12-22).
+    isCurrent && !isSelected ? styles.current : null,
   ]
     .filter(Boolean)
     .join(' ');

@@ -68,7 +68,7 @@
   background-color: var(--bed-tag-color);
 }
 
-// Selected: 3 px ring. Current: dashed outline. Both can be drawn on the same bed (DEF-BED-05).
+// Selected: 3 px ring. Current: dashed outline on the patient's bed. A selected bed draws the ring only (user decision 2026-12-22).
 .selected .button {
   outline: 3px solid $border-interactive;
   outline-offset: 3px;
@@ -77,11 +77,6 @@
 .current .button {
   border-style: dashed;
   border-color: $border-strong-01;
-}
-
-.selected.current .button {
-  outline: 3px solid $border-interactive;
-  outline-offset: 3px;
 }
 
 .content {

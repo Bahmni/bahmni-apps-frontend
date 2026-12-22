@@ -82,7 +82,7 @@ describe('BedCell', () => {
     );
   });
 
-  it('the selected bed is pressed, the current bed is marked, and a bed can be both', () => {
+  it('the selected bed is pressed and marked current for assistive technology, and a selected current bed draws the ring only', () => {
     const { unmount } = renderCell(availableBed(1));
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button')).not.toHaveAttribute('aria-current');
@@ -92,7 +92,8 @@ describe('BedCell', () => {
     const button = screen.getByRole('button');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(button).toHaveAttribute('aria-current', 'true');
-    expect(button.parentElement).toHaveClass('selected', 'current');
+    expect(button.parentElement).toHaveClass('selected');
+    expect(button.parentElement).not.toHaveClass('current');
   });
 
   it('a click reports the bed', async () => {
