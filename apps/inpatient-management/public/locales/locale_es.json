@@ -232,7 +232,7 @@
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Cargando encuentros…",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparando documento…",
   "RESERVED_FOR_CT_KEY": "Reservada para TC",
-  "ROOM_BED_KEY": "Habitación / Cama#",
+  "ROOM_BED_KEY": "Habitación / Cama#:",
   "SEARCH_KEY": "Buscar",
   "SEARCH_NAME_PLACEHOLDER_KEY": "Buscar nombre/{{ primaryIdentifier }}  ...",
   "SELECT_AVAILABLE_BED_DEFAULT_MESSAGE": "Seleccione una cama disponible. Esta cama ya está asignada a {{identifier}} ",

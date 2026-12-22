@@ -3,7 +3,13 @@
 
 .wrapper {
   display: inline-flex;
-  margin-inline-start: $spacing-03;
+  margin-inline-start: auto;
+}
+
+// The Edit control sits on the Tags line with the chips: no extra block size, no vertical padding.
+.compact {
+  min-block-size: auto;
+  padding-block: 0;
 }
 
 // Looks unavailable but stays focusable, so the reason in its tooltip can be read (aria-disabled, not `disabled`).

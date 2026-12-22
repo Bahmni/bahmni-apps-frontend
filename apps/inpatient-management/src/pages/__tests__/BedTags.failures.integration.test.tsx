@@ -59,7 +59,7 @@ describe('Bed tags when the server refuses or the data is stale (wiring)', () =>
 
     await user.click(await editButton());
     const dialog = await screen.findByRole('dialog', { name: 'Bed Tagging' });
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       within(dialog).getByRole('button', { name: 'Remove tag Lost' }),
     );
@@ -173,7 +173,7 @@ describe('Bed tags when the server refuses or the data is stale (wiring)', () =>
 
       await user.click(await editButton());
       const dialog = await screen.findByRole('dialog', { name: 'Bed Tagging' });
-      await within(dialog).findByRole('combobox');
+      await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
       await change(dialog, user);
       await user.click(within(dialog).getByRole('button', { name: 'Update' }));
       await within(dialog).findByTestId(BED_TAG_TEST_IDS.failures);

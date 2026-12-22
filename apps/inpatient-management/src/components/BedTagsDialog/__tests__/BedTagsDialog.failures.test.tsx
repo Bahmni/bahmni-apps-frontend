@@ -52,7 +52,7 @@ const swapLostForStrictAndUpdate = async (
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<HTMLElement> => {
   const dialog = await openDialog(user);
-  await within(dialog).findByRole('combobox');
+  await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
   await user.click(
     within(dialog).getByRole('button', { name: 'Remove tag Lost' }),
   );
@@ -115,7 +115,7 @@ describe('BedTagsDialog: when saving fails', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
     );
@@ -141,7 +141,7 @@ describe('BedTagsDialog: when saving fails', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
     );
@@ -180,7 +180,6 @@ describe('BedTagsDialog: when the tag list cannot be shown', () => {
     expect(
       await within(dialog).findByText('Loading tags...'),
     ).toBeInTheDocument();
-    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
     expect(
       within(dialog).getByRole('button', { name: 'Update' }),
     ).toBeDisabled();
@@ -206,10 +205,11 @@ describe('BedTagsDialog: when the tag list cannot be shown', () => {
       expect(
         within(dialog).getByRole('button', { name: 'Update' }),
       ).toBeDisabled();
-      expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
       await user.click(within(dialog).getByRole('button', { name: 'Retry' }));
 
-      expect(await within(dialog).findByRole('combobox')).toBeEnabled();
+      expect(
+        await within(dialog).findByTestId('bed-tags-tag-picker-test-id'),
+      ).toBeInTheDocument();
       expect(
         within(dialog).queryByText('Could not load bed tags.'),
       ).not.toBeInTheDocument();
@@ -230,7 +230,6 @@ describe('BedTagsDialog: when the tag list cannot be shown', () => {
     expect(
       await within(dialog).findByText('No bed tags have been configured.'),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole('combobox')).toBeDisabled();
     expect(
       within(dialog).getByRole('button', { name: 'Remove tag Lost' }),
     ).toBeEnabled();
@@ -261,9 +260,7 @@ describe('BedTagsDialog: Spanish', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Etiquetado de camas',
     });
-    await within(dialog).findByRole('combobox', {
-      name: 'Agregar una etiqueta',
-    });
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       within(
         within(dialog).getByRole('group', { name: 'Etiquetas disponibles' }),

@@ -44,7 +44,7 @@ beforeEach(() => {
 const addStrictAndUpdate = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await editButton());
   const dialog = await screen.findByRole('dialog', { name: 'Bed Tagging' });
-  await within(dialog).findByRole('combobox');
+  await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
   await user.click(
     within(
       within(dialog).getByRole('group', { name: 'Available tags' }),

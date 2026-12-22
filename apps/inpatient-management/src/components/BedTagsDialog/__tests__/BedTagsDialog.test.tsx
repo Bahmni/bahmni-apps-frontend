@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 describe('BedTagsDialog', () => {
-  it('BM-TAG-07: opening shows the context line, the input and the buttons, focus is in the input, and the only request is GET bedTag', async () => {
+  it('BM-TAG-07: opening shows the context line, the quick buttons and the action buttons, focus is on the first quick button, and the only request is GET bedTag', async () => {
     arrangeBedTags();
     const user = userEvent.setup();
     renderBedPage(bedUrl(1));
@@ -55,17 +55,21 @@ describe('BedTagsDialog', () => {
     expect(within(dialog).getByText('Bed# G1')).toBeInTheDocument();
     expect(within(dialog).getByText('Location: Room-1')).toBeInTheDocument();
     expect(within(dialog).getByText('Dept: General Ward')).toBeInTheDocument();
-    const input = await within(dialog).findByRole('combobox', {
-      name: 'Add a tag',
-    });
-    expect(input).toHaveAttribute('placeholder', 'Add a tag');
+    expect(
+      await within(dialog).findByTestId('bed-tags-tag-picker-test-id'),
+    ).toBeInTheDocument();
     expect(
       within(dialog).getByRole('button', { name: 'Update' }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole('button', { name: 'Cancel' }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(input).toHaveFocus());
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: 'Isolation' }),
+      ).toHaveFocus(),
+    );
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
     expect(mockGetBedTags).toHaveBeenCalledTimes(1);
     expect(mockAssignTag).not.toHaveBeenCalled();
     expect(mockUnassignTag).not.toHaveBeenCalled();
@@ -80,7 +84,7 @@ describe('BedTagsDialog', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
 
     expect(chipNames(dialog)).toEqual([
       'Remove tag Isolation',
@@ -109,7 +113,7 @@ describe('BedTagsDialog', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     expect(chipNames(dialog)).toEqual(['Remove tag Old tag']);
     await user.click(
       within(dialog).getByRole('button', { name: 'Remove tag Old tag' }),
@@ -130,7 +134,7 @@ describe('BedTagsDialog', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(within(dialog).getByRole('button', { name: 'Update' }));
 
     await waitFor(() =>
@@ -157,7 +161,7 @@ describe('BedTagsDialog', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
     );
@@ -168,7 +172,6 @@ describe('BedTagsDialog', () => {
       'Updating tags...',
     );
     expect(update).toBeDisabled();
-    expect(within(dialog).getByRole('combobox')).toBeDisabled();
     await user.click(update);
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
@@ -207,7 +210,7 @@ describe('BedTagsDialog', () => {
     });
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await settleQueries(client);
 
     const master =
@@ -232,7 +235,7 @@ describe('BedTagsDialog', () => {
     const { client } = renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
     );

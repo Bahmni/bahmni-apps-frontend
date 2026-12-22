@@ -4,7 +4,6 @@ import {
   GET_BED_TAGS_PRIVILEGE,
   GET_BEDS_PRIVILEGE,
 } from '../constants/app';
-import { MIN_TAG_QUERY_LENGTH } from '../constants/bedTags';
 import type { BedTag, BedTagMap, TagDelta } from '../types/bedTag';
 import { compareTagsByName } from './tagColor';
 
@@ -20,28 +19,6 @@ const uniqueByUuid = (tags: BedTag[]): BedTag[] => {
     seen.add(tag.uuid);
     return true;
   });
-};
-
-/**
- * Tags the type-ahead offers (FR-TAG-006): only from `MIN_TAG_QUERY_LENGTH` characters AS TYPED (not trimmed, ND-052),
- * whose name contains the query case-insensitively, not already in the draft (by uuid), unique by uuid, sorted by name.
- */
-export const filterTagSuggestions = (
-  allTags: BedTag[],
-  draft: BedTag[],
-  query: string,
-): BedTag[] => {
-  if (query.length < MIN_TAG_QUERY_LENGTH) return [];
-  const needle = query.toLowerCase();
-  const selected = new Set(draft.map((tag) => tag.uuid));
-  return sortTagsByName(
-    uniqueByUuid(
-      allTags.filter(
-        (tag) =>
-          !selected.has(tag.uuid) && tag.name.toLowerCase().includes(needle),
-      ),
-    ),
-  );
 };
 
 /**

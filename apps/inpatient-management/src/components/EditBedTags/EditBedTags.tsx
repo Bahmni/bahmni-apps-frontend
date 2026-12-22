@@ -28,7 +28,11 @@ const EditBedTagsButton = ({
     <Button
       kind="ghost"
       size="sm"
-      className={canUseEditor ? undefined : styles.unavailable}
+      className={
+        canUseEditor
+          ? styles.compact
+          : `${styles.compact} ${styles.unavailable}`
+      }
       id={BED_TAG_IDS.editButton}
       testId={BED_TAG_TEST_IDS.editButton}
       aria-label={t('INPATIENT_TAG_EDIT_ARIA_LABEL', {

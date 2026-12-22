@@ -13,6 +13,7 @@ import {
   useTranslation,
 } from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
+import classNames from 'classnames';
 import type { ReactNode } from 'react';
 import { EDIT_BED_TAGS_PRIVILEGE } from '../../constants/app';
 import {
@@ -203,10 +204,15 @@ const BedDetailsRows = ({
         <BedDetailRow label={t('STATUS_KEY')}>
           {selectedBed && t(status)}
         </BedDetailRow>
-        <BedDetailRow label={t('TAGS_KEY')}>
-          {selectedBed && <TagPills tagMaps={bed?.bedTagMaps ?? []} />}
-          {canEdit && editTagsAction}
-        </BedDetailRow>
+        <div className={styles.row}>
+          <dt className={styles.label}>{t('TAGS_KEY')}</dt>
+          <dd className={classNames(styles.value, styles.tagsValue)}>
+            <span className={styles.tagChips}>
+              {selectedBed && <TagPills tagMaps={bed?.bedTagMaps ?? []} />}
+            </span>
+            {canEdit && editTagsAction}
+          </dd>
+        </div>
       </dl>
       {bed && bed.occupantCount > 1 && (
         <p className={styles.conflict}>

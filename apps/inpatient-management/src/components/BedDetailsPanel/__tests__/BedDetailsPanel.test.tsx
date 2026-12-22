@@ -59,7 +59,7 @@ describe('BedDetailsPanel', () => {
     expect(await screen.findByText('G7')).toBeInTheDocument();
     expect(valueOf('Department:')).toHaveTextContent('General Ward');
     expect(valueOf('Location:')).toHaveTextContent('R');
-    expect(valueOf('Room / Bed#')).toHaveTextContent('G7');
+    expect(valueOf('Room / Bed#:')).toHaveTextContent('G7');
     expect(valueOf('Status:')).toHaveTextContent('Available');
     expect(valueOf('Status:')).not.toHaveTextContent('AVAILABLE');
     expect(
@@ -84,7 +84,7 @@ describe('BedDetailsPanel', () => {
 
     const withPatient = renderPanel(patientUrl());
     await screen.findByText('Jane Doe');
-    expect(valueOf('Room / Bed#')).toBeEmptyDOMElement();
+    expect(valueOf('Room / Bed#:')).toBeEmptyDOMElement();
     expect(
       screen.getByText('Select a bed to see its details.'),
     ).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('BedDetailsPanel', () => {
 
     renderPanel(bedUrl(7));
     expect(await screen.findByText('No patient selected.')).toBeInTheDocument();
-    await waitFor(() => expect(valueOf('Room / Bed#')).toHaveTextContent('G7'));
+    await waitFor(() => expect(valueOf('Room / Bed#:')).toHaveTextContent('G7'));
     expect(
       screen.queryByText('Select a bed to see its details.'),
     ).not.toBeInTheDocument();

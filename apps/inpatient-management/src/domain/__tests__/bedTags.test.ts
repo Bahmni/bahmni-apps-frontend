@@ -10,7 +10,6 @@ import { canShowEditTagsAction } from '../bedSelection';
 import {
   canEditBedTags,
   computeTagDelta,
-  filterTagSuggestions,
   hasBedTagPrivileges,
   sortTagsByName,
 } from '../bedTags';
@@ -31,38 +30,6 @@ const lostMap = map('map-lost', lost);
 const isolationMap = map('map-isolation', isolation);
 
 const privilege = (name: string): UserPrivilege => ({ uuid: name, name });
-
-describe('filterTagSuggestions', () => {
-  const all = [lost, isolation, strict, oxygen, icu];
-
-  it.each(['', 's'])(
-    'BM-TAG-12: %j has fewer than 2 characters, so nothing is suggested',
-    (query) => {
-      expect(filterTagSuggestions(all, [], query)).toEqual([]);
-    },
-  );
-
-  it('BM-TAG-12: "st" suggests Lost and Strict Isolation (both contain "st"), sorted by name', () => {
-    expect(filterTagSuggestions(all, [], 'st')).toEqual([lost, strict]);
-  });
-
-  it('BM-TAG-13: the match is a case-insensitive substring and the length is counted as typed, untrimmed (ND-052)', () => {
-    expect(filterTagSuggestions(all, [], 'ISO')).toEqual([isolation, strict]);
-    // "is " has a trailing space: 3 characters as typed, and no tag name contains it.
-    expect(filterTagSuggestions(all, [], 'is ')).toEqual([]);
-  });
-
-  it('BM-TAG-14: a tag already in the draft is not suggested (identified by uuid)', () => {
-    expect(filterTagSuggestions(all, [isolation], 'iso')).toEqual([strict]);
-    expect(
-      filterTagSuggestions(all, [{ ...isolation, name: 'Renamed' }], 'iso'),
-    ).toEqual([strict]);
-  });
-
-  it('FR-TAG-006: duplicates of one uuid in the master list are suggested once', () => {
-    expect(filterTagSuggestions([lost, { ...lost }], [], 'lo')).toEqual([lost]);
-  });
-});
 
 describe('computeTagDelta', () => {
   it('FR-TAG-009: an added tag is in toAdd, a dropped tag has its map in toRemove, both can happen together', () => {

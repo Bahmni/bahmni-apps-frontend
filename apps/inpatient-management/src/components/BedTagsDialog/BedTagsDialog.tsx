@@ -102,9 +102,7 @@ export const BedTagsDialog = ({
           <BedTagsPicker
             tags={tags.data}
             draft={dialog.draft}
-            suggestions={dialog.suggestions}
             disabled={isUpdating}
-            inputDisabled={tags.data.length === 0}
             onAdd={dialog.addTag}
             onRemove={dialog.removeTag}
           />

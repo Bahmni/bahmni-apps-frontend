@@ -232,7 +232,7 @@
   "PRINT_MODAL_LOADING_ENCOUNTERS": "Loading encounters…",
   "PRINT_MODAL_PREPARING_DOCUMENT": "Preparing document…",
   "RESERVED_FOR_CT_KEY": "Reserved for CT",
-  "ROOM_BED_KEY": "Room / Bed#",
+  "ROOM_BED_KEY": "Room / Bed#:",
   "SEARCH_KEY": "Search",
   "SEARCH_NAME_PLACEHOLDER_KEY": "Search Name/{{ primaryIdentifier }}  ...",
   "SELECT_AVAILABLE_BED_DEFAULT_MESSAGE": "Please select an available bed. This bed is already assigned to {{identifier}} ",

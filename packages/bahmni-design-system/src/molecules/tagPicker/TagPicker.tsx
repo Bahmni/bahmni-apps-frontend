@@ -16,10 +16,11 @@ export interface TagPickerItem {
 export interface TagPickerLabels {
   availableGroup: string;
   selectedGroup: string;
-  inputPlaceholder: string;
-  /** Accessible name of the type-ahead input. */
-  inputLabel: string;
-  noMatches: string;
+  /** Only needed when the type-ahead is shown. */
+  inputPlaceholder?: string;
+  /** Accessible name of the type-ahead input; only needed when it is shown. */
+  inputLabel?: string;
+  noMatches?: string;
   removeLabel: (label: string) => string;
 }
 
@@ -39,8 +40,10 @@ export interface TagPickerProps {
   inputDisabled?: boolean;
   /** Id of the input. */
   inputId?: string;
-  /** Moves focus to the input when the picker mounts (the initial focus of a dialog that shows it). */
+  /** Moves focus to the input (or, with `hideInput`, to the first quick button) when the picker mounts. */
   autoFocus?: boolean;
+  /** Hides the type-ahead input and its listbox: only the quick buttons and the chips remain (2026-12-22 decision). */
+  hideInput?: boolean;
   onQueryChange: (query: string) => void;
   /** A quick button, a suggestion click, or Enter on the highlighted suggestion. */
   onAdd: (id: string) => void;
@@ -65,6 +68,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({
   inputId,
   autoFocus = false,
   inputDisabled = false,
+  hideInput = false,
   onQueryChange,
   onAdd,
   onRemove,
@@ -79,10 +83,13 @@ export const TagPicker: React.FC<TagPickerProps> = ({
   const [highlight, setHighlight] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const firstQuickRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
+    if (!autoFocus) return;
+    if (hideInput) firstQuickRef.current?.focus();
+    else inputRef.current?.focus();
+  }, [autoFocus, hideInput]);
 
   const selectedIds = new Set(selected.map((item) => item.id));
   const isOpen =
@@ -135,9 +142,10 @@ export const TagPicker: React.FC<TagPickerProps> = ({
             aria-labelledby={availableId}
             className={styles.quick}
           >
-            {quickItems.map((item) => (
+            {quickItems.map((item, index) => (
               <Button
                 key={item.id}
+                ref={index === 0 ? firstQuickRef : undefined}
                 kind="tertiary"
                 size="lg"
                 className={styles.quickButton}
@@ -173,61 +181,65 @@ export const TagPicker: React.FC<TagPickerProps> = ({
           />
         ))}
       </div>
-      <TextInput
-        ref={inputRef}
-        id={inputId ?? `${uid}-input`}
-        labelText={labels.inputLabel}
-        hideLabel
-        placeholder={labels.inputPlaceholder}
-        autoComplete="off"
-        disabled={disabled || inputDisabled}
-        value={query}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={isOpen}
-        aria-controls={listboxId}
-        aria-activedescendant={activeOptionId}
-        onChange={(event) => changeQuery(event.target.value)}
-        onKeyDown={handleKeyDown}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => {
-          setIsFocused(false);
-          if (query !== '') changeQuery('');
-        }}
-      />
-      <ul
-        id={listboxId}
-        role="listbox"
-        aria-label={labels.inputLabel}
-        className={styles.listbox}
-        hidden={!isOpen}
-      >
-        {isOpen &&
-          suggestions.map((item, index) => (
-            <li
-              key={item.id}
-              id={`${uid}-option-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              tabIndex={-1}
-              className={styles.option}
-              // mousedown, not click: the input keeps focus, so its blur never clears the text before the choice.
-              onMouseDown={(event) => {
-                event.preventDefault();
-                commit(item);
-              }}
-            >
-              {item.label}
-            </li>
-          ))}
-      </ul>
-      {!disabled &&
-        query.length >= minQueryLength &&
-        suggestions.length === 0 && (
-          <p className={styles.noMatches} role="status">
-            {labels.noMatches}
-          </p>
-        )}
+      {!hideInput && (
+        <>
+          <TextInput
+            ref={inputRef}
+            id={inputId ?? `${uid}-input`}
+            labelText={labels.inputLabel}
+            hideLabel
+            placeholder={labels.inputPlaceholder}
+            autoComplete="off"
+            disabled={disabled || inputDisabled}
+            value={query}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            onChange={(event) => changeQuery(event.target.value)}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => {
+              setIsFocused(false);
+              if (query !== '') changeQuery('');
+            }}
+          />
+          <ul
+            id={listboxId}
+            role="listbox"
+            aria-label={labels.inputLabel}
+            className={styles.listbox}
+            hidden={!isOpen}
+          >
+            {isOpen &&
+              suggestions.map((item, index) => (
+                <li
+                  key={item.id}
+                  id={`${uid}-option-${index}`}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  tabIndex={-1}
+                  className={styles.option}
+                  // mousedown, not click: the input keeps focus, so its blur never clears the text before the choice.
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    commit(item);
+                  }}
+                >
+                  {item.label}
+                </li>
+              ))}
+          </ul>
+          {!disabled &&
+            query.length >= minQueryLength &&
+            suggestions.length === 0 && (
+              <p className={styles.noMatches} role="status">
+                {labels.noMatches}
+              </p>
+            )}
+        </>
+      )}
     </div>
   );
 };

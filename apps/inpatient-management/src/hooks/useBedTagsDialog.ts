@@ -3,7 +3,6 @@ import { useNotification } from '@bahmni/widgets';
 import { useEffect, useRef, useState } from 'react';
 import { NOTIFICATION_TIMEOUT_MS } from '../constants/admit';
 import { summarizeTagUpdate } from '../domain/bedTagOutcome';
-import { filterTagSuggestions } from '../domain/bedTags';
 import type {
   BedTag,
   TagUpdateResult,
@@ -57,9 +56,6 @@ export const useBedTagsDialog = ({
   const removeTag = (tag: BedTag) =>
     setDraft((current) => current.filter((item) => item.uuid !== tag.uuid));
 
-  const suggestions = (query: string): BedTag[] =>
-    filterTagSuggestions(tags.data ?? [], draft, query);
-
   const submit = async () => {
     setSummary(null);
     let result: TagUpdateResult | null = null;
@@ -104,7 +100,6 @@ export const useBedTagsDialog = ({
     draft,
     addTag,
     removeTag,
-    suggestions,
     isUpdating: update.isPending,
     summary,
     submit,

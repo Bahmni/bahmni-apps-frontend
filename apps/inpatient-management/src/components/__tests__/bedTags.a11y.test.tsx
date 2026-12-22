@@ -54,7 +54,7 @@ interface DialogState {
 }
 
 const withTag = async (user: User, dialog: HTMLElement) => {
-  await within(dialog).findByRole('combobox');
+  await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
   await user.click(
     quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
   );
@@ -74,13 +74,14 @@ const dialogStates: DialogState[] = [
     },
   },
   {
-    title: 'ready, with the suggestion list open',
+    title: 'ready, with a tag selected',
     prepare: async (user) => {
       arrangeBedTags({ maps: [mapOf(LOST)] });
       renderBedPage(bedUrl(1));
       const dialog = await openDialog(user);
-      await user.type(await within(dialog).findByRole('combobox'), 'iso');
-      await within(dialog).findByRole('option', { name: 'Isolation' });
+      await user.click(
+        quick(dialog).getByRole('button', { name: 'Isolation' }),
+      );
       return dialog;
     },
   },

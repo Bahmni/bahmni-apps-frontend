@@ -20,8 +20,5 @@ export const BED_TAG_TEST_IDS = {
   updating: 'bed-tags-updating-test-id',
 } as const;
 
-/** The type-ahead suggests tags only from this many typed characters (legacy `min-length="2"`, FR-TAG-006). */
-export const MIN_TAG_QUERY_LENGTH = 2;
-
 /** HTTP status that is shown as the permission message (FR-TAG-012, FR-TAG-019). */
 export const HTTP_FORBIDDEN = 403;

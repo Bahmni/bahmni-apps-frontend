@@ -196,7 +196,7 @@ describe('BedManagementPage wiring: details panel', () => {
       (button) => expect(button).toHaveAttribute('aria-pressed', 'false'),
     );
     expect(
-      screen.getByText('Room / Bed#', { selector: 'dt' }).nextElementSibling,
+      screen.getByText('Room / Bed#:', { selector: 'dt' }).nextElementSibling,
     ).toBeEmptyDOMElement();
     expect(
       screen.queryByText('Select a bed to see its details.'),

@@ -45,7 +45,7 @@ describe('BedTagsDialog: leaving without saving', () => {
       renderBedPage(bedUrl(1));
 
       const dialog = await openDialog(user);
-      await within(dialog).findByRole('combobox');
+      await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
       if (how === 'Escape') await user.keyboard('{Escape}');
       else await user.click(within(dialog).getByRole('button', { name: how }));
 
@@ -64,7 +64,7 @@ describe('BedTagsDialog: leaving without saving', () => {
     renderBedPage(bedUrl(1));
 
     const dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(dialog.parentElement as HTMLElement);
 
     expect(
@@ -88,7 +88,7 @@ describe('BedTagsDialog: leaving without saving', () => {
     });
 
     let dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
     await user.click(
       quick(dialog).getByRole('button', { name: 'Strict Isolation' }),
     );
@@ -102,7 +102,7 @@ describe('BedTagsDialog: leaving without saving', () => {
     );
 
     dialog = await openDialog(user);
-    await within(dialog).findByRole('combobox');
+    await within(dialog).findByTestId('bed-tags-tag-picker-test-id');
 
     expect(chipNames(dialog)).toEqual(['Remove tag Lost']);
     expect(mockGetBedTags).toHaveBeenCalledTimes(1);
