@@ -141,5 +141,12 @@
   "COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE": "Previous page",
   "COMMON_SEARCH_PAGINATION_NEXT_PAGE": "Next page",
   "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Page number",
-  "PATIENT_DOCUMENTS_QUEUE_TABS_LABEL": "Patient lists"
+  "PATIENT_DOCUMENTS_QUEUE_TABS_LABEL": "Patient lists",
+  "USER_CHANGE_PASSWORD_GLOBAL_ACTION": "Change Password",
+  "LOGIN_LOCATION_LABEL": "Login location: {{name}}",
+  "COMMON_SEARCH_CONFIG_VALIDATION_UNKNOWN_ACTION": "Invalid config - unknown action key in context",
+  "COMMON_SEARCH_CONFIG_VALIDATION_DUPLICATE_ACTION": "Invalid config - duplicate action key in context",
+  "COMMON_SEARCH_CONFIG_VALIDATION_DUPLICATE_CRITERION_ID": "Invalid config - duplicate criterion id in context",
+  "COMMON_SEARCH_CONFIG_VALIDATION_UNKNOWN_ADDITIONAL_CRITERION": "Invalid config - unknown additional criterion in context",
+  "COMMON_SEARCH_ADDITIONAL_CRITERIA_REQUIRED": "Also add: {{criteriaList}}"
 }

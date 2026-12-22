@@ -141,5 +141,12 @@
   "COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE": "Página anterior",
   "COMMON_SEARCH_PAGINATION_NEXT_PAGE": "Página siguiente",
   "COMMON_SEARCH_PAGINATION_PAGE_NUMBER": "Número de página",
-  "PATIENT_DOCUMENTS_QUEUE_TABS_LABEL": "Listas de pacientes"
+  "PATIENT_DOCUMENTS_QUEUE_TABS_LABEL": "Listas de pacientes",
+  "USER_CHANGE_PASSWORD_GLOBAL_ACTION": "Cambiar contraseña",
+  "LOGIN_LOCATION_LABEL": "Ubicación de inicio de sesión: {{name}}",
+  "COMMON_SEARCH_CONFIG_VALIDATION_UNKNOWN_ACTION": "Configuración inválida - clave de acción desconocida en contexto",
+  "COMMON_SEARCH_CONFIG_VALIDATION_DUPLICATE_ACTION": "Configuración inválida - clave de acción duplicada en contexto",
+  "COMMON_SEARCH_CONFIG_VALIDATION_DUPLICATE_CRITERION_ID": "Configuración inválida - id de criterio duplicado en contexto",
+  "COMMON_SEARCH_CONFIG_VALIDATION_UNKNOWN_ADDITIONAL_CRITERION": "Configuración inválida - criterio adicional desconocido en contexto",
+  "COMMON_SEARCH_ADDITIONAL_CRITERIA_REQUIRED": "Agregue también: {{criteriaList}}"
 }
