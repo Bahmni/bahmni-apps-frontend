@@ -22,8 +22,7 @@
     "directory": "bahmni-apps-frontend/packages/bahmni-design-system"
   },
   "scripts": {
-    "build": "vite build",
-    "prepublishOnly": "yarn run build"
+    "build": "yarn run -T vite build"
   },
   "dependencies": {
     "@bahmni/services": "^0.0.1-0",

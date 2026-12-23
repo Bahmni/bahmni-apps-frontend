@@ -10,15 +10,18 @@ Bahmni Apps Frontend is a React TypeScript monorepo application for Bahmni's mod
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** (v22.x or later recommended)
+- **Node.js** (v22.22 or later recommended)
 
   - [Download Node.js](https://nodejs.org/en/download/)
   - Verify installation: `node --version`
 
-- **Yarn** (v1.22.x or later recommended)
+- **Yarn 4**, managed through [Corepack](https://yarnpkg.com/corepack)
 
-  - [Installation instructions](https://yarnpkg.com/getting-started/install)
-  - Verify installation: `yarn --version`
+  - Corepack ships with Node.js 22 and 24. On Node.js 25 or later it is no longer bundled: install it first with `npm install -g corepack`.
+  - Enable it once on your machine: `corepack enable`
+  - The exact Yarn version is pinned in the `packageManager` field of `package.json`. Corepack downloads it the first time you run `yarn` inside the repository, so do not install Yarn separately (for example with Homebrew or `npm install -g yarn`).
+  - Verify installation from the repository root: `yarn --version` should print `4.x`
+  - `.yarnrc.yml` sets `npmMinimalAgeGate: 7d` as a supply-chain safeguard: Yarn will not install a package version published less than 7 days ago. If `yarn install` fails on a freshly released dependency version, this is the expected cause (not a flaky CI run); wait until the version is 7 days old or pin the previous one.
 
 - **Docker** and **Docker Compose**
 
@@ -49,10 +52,10 @@ You'll need a GitHub Personal Access Token to access the GitHub Container Regist
 
 ```bash
 # Clone the Bahmni Docker repository
-git clone git@github.com:bahnew/bahmni-docker.git
+git clone git@github.com:Bahmni/bahmni-docker.git
 # If you want to clone using the web URL
-# Clone Bahmni-docker from Bahnew repository(https://github.com/bahnew/bahmni-docker)
-# git clone https://github.com/bahnew/bahmni-docker.git
+# Clone Bahmni-docker from the Bahmni repository (https://github.com/Bahmni/bahmni-docker)
+# git clone https://github.com/Bahmni/bahmni-docker.git
 cd bahmni-docker
 
 # Clone the Bahmni Apps Frontend repository (in a separate terminal)
@@ -101,11 +104,11 @@ This method allows you to build the application locally and mount it into the Do
 
    - In the .env.dev, the `BAHMNI_APPS_FRONTEND_PATH` must point to the **root directory** of your bahmni-apps-frontend repository (not to the distro subdirectory). The volume mount in docker-compose.yml will automatically append `/distro/dist/` to this path.
    - If you're using a custom Bahmni configuration, update `CONFIG_VOLUME` to point to your config directory (e.g., `../bahmni-config/standard-config`).
-   - The volume mount for bahmni-apps-frontend is **already active** in `docker-compose.yml` and does not need to be uncommented:
+   - The volume mount for bahmni-apps-frontend is **commented out by default** in the `bahmni-standard/docker-compose.yml` of bahmni-docker. Uncomment it (target path `bahmni-v2`):
      ```yaml
      bahmni-apps-frontend:
        volumes:
-         - "${BAHMNI_APPS_FRONTEND_PATH:?}/distro/dist/:/usr/local/apache2/htdocs/bahmni-new"
+         - "${BAHMNI_APPS_FRONTEND_PATH:?}/distro/dist/:/usr/local/apache2/htdocs/bahmni-v2"
      ```
 
 2. **Build the Application**:
@@ -159,7 +162,7 @@ This method provides a faster development experience with hot reloading:
    yarn nx serve distro
    ```
 
-   This will start the development server and automatically open your browser at [http://localhost:3000](http://localhost:3000).
+   This will start the development server and automatically open your browser at [http://localhost:3000/bahmni-v2/](http://localhost:3000/bahmni-v2/).
 
 2. **Set Up Authentication**:
 
@@ -193,6 +196,10 @@ yarn nx build distro
 
 The build artifacts will be stored in the `dist/` directory.
 
+### Publishing Packages
+
+The `@bahmni/design-system`, `@bahmni/services` and `@bahmni/widgets` packages are published by the `publish-packages.yml` workflow, which runs `nx build` before `npm publish`. Yarn 4 does not run the `prepublishOnly` lifecycle script, so the packages no longer define it. If you ever publish manually, run `yarn nx build <project-name>` first (for example `yarn nx build @bahmni/services`), otherwise a stale `dist/` would be published.
+
 ### Linting and Formatting
 
 ```bash
@@ -213,7 +220,9 @@ Husky is used to set up Git hooks that run automatically at specific points in t
 
 #### Setup
 
-Husky is automatically installed and configured when you run `yarn install` through the `prepare` script in package.json.
+Husky is automatically installed and configured when you run `yarn install`.
+
+Yarn 4 does not run the `prepare` script on install, and it does not run `pre`/`post` hooks around custom scripts. The root `package.json` therefore wires this up explicitly: its `postinstall` script runs `yarn prepare`, which runs `husky`. If the Git hooks are missing, run `yarn prepare` manually.
 
 The pre-commit hook is configured to run lint-staged, which runs linters and formatters on staged files.
 
@@ -253,10 +262,11 @@ This configuration ensures consistent code formatting across the project, with r
 # Run tests all tests
 yarn nx run-many -t test 
 
-# Run specific module test
-yarn nx test <module/packagename>
+# Run specific module test (use the full nx project name, see `yarn nx show projects`)
+yarn nx test <project-name>
 
-yarn nx test clinical
+# Example: nx project names carry the @bahmni/ prefix
+yarn nx test @bahmni/clinical-app
 
 # Run tests in watch mode
 yarn test:watch
