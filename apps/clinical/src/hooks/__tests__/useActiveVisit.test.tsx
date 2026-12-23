@@ -183,4 +183,79 @@ describe('usePatientVisit', () => {
 
     expect(mockedGetVisits).toHaveBeenCalledTimes(2);
   });
+
+  it('should refetch on window focus', async () => {
+    const promise1 = Promise.resolve(allVisits);
+    mockedGetVisits.mockReturnValueOnce(promise1 as any);
+
+    renderHook(() => usePatientVisit(patientUUID));
+
+    await act(async () => {
+      await promise1;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(1);
+
+    const promise2 = Promise.resolve(allVisits);
+    mockedGetVisits.mockReturnValueOnce(promise2 as any);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      await promise2;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(2);
+  });
+
+  it('should refetch when the document becomes visible again', async () => {
+    const promise1 = Promise.resolve(allVisits);
+    mockedGetVisits.mockReturnValueOnce(promise1 as any);
+
+    renderHook(() => usePatientVisit(patientUUID));
+
+    await act(async () => {
+      await promise1;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(1);
+
+    const promise2 = Promise.resolve(allVisits);
+    mockedGetVisits.mockReturnValueOnce(promise2 as any);
+
+    jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await promise2;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not refetch when the document becomes hidden', async () => {
+    const promise1 = Promise.resolve(allVisits);
+    mockedGetVisits.mockReturnValueOnce(promise1 as any);
+
+    renderHook(() => usePatientVisit(patientUUID));
+
+    await act(async () => {
+      await promise1;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(1);
+
+    jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockedGetVisits).toHaveBeenCalledTimes(1);
+  });
 });
