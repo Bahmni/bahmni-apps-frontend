@@ -1861,6 +1861,26 @@ describe('PatientRegister', () => {
       expect(lastPrintProps().printOptions).toEqual([PRINT_OPTION]);
     });
 
+    it('should hide only the standard registration card when the user lacks its privilege', async () => {
+      const standard = {
+        ...PRINT_OPTION,
+        privileges: ['app:registration:printstandardcard'],
+      };
+      const local = {
+        translationKey: 'REGISTRATION_PRINT_REGISTRATION_CARD_LOCAL',
+        templateId: 'REG_CARD_LOCAL_V1',
+        privileges: ['app:registration'],
+      };
+      mockConfig([standard, local]);
+      mockPrivileges([{ name: 'app:registration' }]);
+      mockSavedPatient();
+
+      renderComponent();
+      await screen.findByTestId('print-registration-card');
+
+      expect(lastPrintProps().printOptions).toEqual([local]);
+    });
+
     it('should not offer the local registration card when it is not configured', async () => {
       mockConfig([PRINT_OPTION]);
       mockPrivileges([]);
@@ -1869,11 +1889,7 @@ describe('PatientRegister', () => {
       renderComponent();
       await screen.findByTestId('print-registration-card');
 
-      expect(
-        lastPrintProps().printOptions.map(
-          (o: { templateId: string }) => o.templateId,
-        ),
-      ).not.toContain('REG_CARD_LOCAL_V1');
+      expect(lastPrintProps().printOptions).toEqual([PRINT_OPTION]);
     });
 
     it('should keep an unrestricted option for a user with no privileges', async () => {
