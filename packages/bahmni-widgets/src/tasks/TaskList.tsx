@@ -9,7 +9,7 @@ import {
 } from '@bahmni/services';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Task } from 'fhir/r4';
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useEffect } from 'react';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { WidgetProps } from '../registry';
 import TaskActions from './actions/TaskActions';
@@ -20,6 +20,8 @@ import TaskViewResults from './views/TaskViewResults';
 interface TaskListProps extends WidgetProps {
   orderReference?: string;
   showEmptyStateMessage?: boolean;
+  disableTaskActions?: boolean;
+  onTasksLoaded?: (hasTasks: boolean) => void;
 }
 
 const mapTaskToViewModel = (
@@ -107,6 +109,8 @@ const TaskList: React.FC<TaskListProps> = ({
   encounterUuids,
   orderReference,
   showEmptyStateMessage = true,
+  disableTaskActions = false,
+  onTasksLoaded,
 }) => {
   const { t } = useTranslation();
   const patientUuid = usePatientUUID();
@@ -173,6 +177,11 @@ const TaskList: React.FC<TaskListProps> = ({
     return tasks;
   }, [data, taskTypes, showOnlyLeafTasks]);
 
+  useEffect(() => {
+    if (!data) return;
+    onTasksLoaded?.(filteredTasks.length > 0);
+  }, [data, filteredTasks.length, onTasksLoaded]);
+
   const columns = useMemo(() => {
     const baseColumns = [
       { key: 'name', header: t('TASK_NAME') },
@@ -234,6 +243,7 @@ const TaskList: React.FC<TaskListProps> = ({
                 task={task}
                 taskConfig={taskListConfig.taskConfig}
                 encounterUuids={orderReference ? undefined : encounterUuids}
+                disableTaskActions={disableTaskActions}
               />
             )
           );
@@ -241,7 +251,13 @@ const TaskList: React.FC<TaskListProps> = ({
           return null;
       }
     },
-    [t, taskListConfig?.taskConfig, orderReference, encounterUuids],
+    [
+      t,
+      taskListConfig?.taskConfig,
+      orderReference,
+      encounterUuids,
+      disableTaskActions,
+    ],
   );
 
   if (emptyEncounterFilter) {

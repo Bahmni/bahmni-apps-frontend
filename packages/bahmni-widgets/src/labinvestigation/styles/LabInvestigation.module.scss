@@ -13,18 +13,34 @@
   max-inline-size: 100% !important;
 }
 
-.labTest {
-  background-color: $layer-02;
-  border-bottom: 1px solid $border-subtle;
+.inProgressStatus {
+  color: $yellow-70;
 }
 
-.labTestHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  row-gap: $spacing-05;
-  flex-wrap: nowrap;
-  padding: $spacing-04;
+.completedStatus {
+  color: $green-50;
+}
+
+.revokedStatus {
+  color: $red-50;
+}
+
+.unknownStatus {
+  color: $cool-gray-20;
+}
+
+.labInvestigationTable {
+  td:not(:first-child) {
+    border-block-end: 0 !important;
+  }
+}
+
+.expandableContentSpacer {
+  border: none !important;
+}
+
+.expandedContent {
+  padding: 0 !important;
 }
 
 .labTestInfo {

@@ -8,6 +8,7 @@ export type ConsultationEncounter = Partial<Encounter> &
 
 export interface ConsultationEventContext {
   encounterType?: string;
+  stoppedOrderReasonConceptSet?: string;
   encounter?: ConsultationEncounter;
   basedOn?: Resource;
   formName?: string | null;

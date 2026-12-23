@@ -1,6 +1,7 @@
 import { getTasks, shouldEnableEncounterFilter } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import TaskActions from '../actions/TaskActions';
 import { TaskActionType, TaskViewType } from '../constants';
 import TaskList from '../TaskList';
 import { mockTaskConfigWithViews } from './__mocks__/configMocks';
@@ -9,6 +10,7 @@ import {
   emptyTasksBundle,
   mockTasksControlConfigNoFitlers,
   mockTasksControlConfigWithActions,
+  mockTaskConfig,
   mockError,
 } from './__mocks__/taskListMocks';
 
@@ -38,7 +40,13 @@ jest.mock('../../notification', () => ({
   useNotification: jest.fn(() => ({ addNotification: jest.fn() })),
 }));
 
+jest.mock('../actions/TaskActions', () => {
+  const actual = jest.requireActual('../actions/TaskActions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
 const mockGetTasks = getTasks as jest.MockedFunction<typeof getTasks>;
+const mockTaskActions = TaskActions as unknown as jest.Mock;
 const mockShouldEnableEncounterFilter =
   shouldEnableEncounterFilter as jest.MockedFunction<
     typeof shouldEnableEncounterFilter
@@ -170,6 +178,34 @@ describe('TaskList', () => {
         );
 
         expect(mockGetTasks).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('onTasksLoaded', () => {
+    it.each([
+      ['there are tasks', mockTasksBundle, true],
+      ['there are no tasks', { resourceType: 'Bundle', entry: [] }, false],
+    ])(
+      'reports once the tasks are fetched when %s',
+      async (_l, bundle, expected) => {
+        mockGetTasks.mockResolvedValue(bundle as any);
+        const onTasksLoaded = jest.fn();
+
+        render(
+          <TaskList
+            config={mockTasksControlConfigNoFitlers}
+            orderReference="order-1"
+            showEmptyStateMessage={false}
+            onTasksLoaded={onTasksLoaded}
+          />,
+          { wrapper: createWrapper() },
+        );
+
+        await waitFor(() =>
+          expect(onTasksLoaded).toHaveBeenCalledWith(expected),
+        );
+        expect(onTasksLoaded).toHaveBeenCalledTimes(1);
       },
     );
   });
@@ -576,6 +612,58 @@ describe('TaskList', () => {
     });
   });
 
+  describe('disableTaskActions', () => {
+    beforeEach(() => {
+      mockGetTasks.mockResolvedValue(mockTasksBundle);
+    });
+
+    const renderedActionProps = () =>
+      mockTaskActions.mock.calls.map(([props]) => props);
+
+    it('should pass disableTaskActions to the actions of every task', async () => {
+      render(
+        <TaskList
+          config={mockTasksControlConfigWithActions}
+          encounterUuids={['enc-1']}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      await waitFor(() => {
+        expect(mockTaskActions).toHaveBeenCalled();
+      });
+
+      renderedActionProps().forEach((props) => {
+        expect(props.disableTaskActions).toBe(true);
+      });
+    });
+
+    it('should keep showing the tasks and the results column when disableTaskActions', async () => {
+      render(
+        <TaskList
+          config={{
+            showOnlyLeafTasks: false,
+            taskConfig: [
+              {
+                taskCode: 'some-code',
+                actions: mockTaskConfig[0].actions,
+                views: mockTaskConfigWithViews[0].views,
+              },
+            ],
+          }}
+          encounterUuids={['enc-1']}
+          disableTaskActions
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(await screen.findByText('TASK_RESULTS')).toBeInTheDocument();
+      expect(screen.getByText('TASK_ACTIONS')).toBeInTheDocument();
+      expect(screen.getAllByTestId(/^task-status-/).length).toBeGreaterThan(0);
+    });
+  });
+
   describe('Results Column', () => {
     beforeEach(() => {
       mockGetTasks.mockResolvedValue(mockTasksBundle);
@@ -683,7 +771,7 @@ describe('TaskList', () => {
                 label: 'Test Action',
                 type: TaskActionType.LAUNCH_FORM,
                 icon: 'edit',
-                requiredPrivileges: [],
+                requiredPrivilege: [],
                 handlerConfig: {},
               },
             ],
@@ -691,7 +779,7 @@ describe('TaskList', () => {
               {
                 label: 'Test View',
                 type: TaskViewType.VIEW_FORM,
-                requiredPrivileges: [],
+                requiredPrivilege: [],
                 handlerConfig: { formInputCode: 'test' },
               },
             ],

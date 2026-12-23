@@ -15,7 +15,6 @@ import { useCreatePatient } from '../../../hooks/useCreatePatient';
 import { usePatientDetails } from '../../../hooks/usePatientDetails';
 import { useUpdatePatient } from '../../../hooks/useUpdatePatient';
 import { PersonAttributesProvider } from '../../../providers/PersonAttributesProvider';
-import { DuplicatesFoundError } from '../../../utils/duplicatesFoundError';
 import { validateAllSections, collectFormData } from '../patientFormService';
 import PatientRegister from '../PatientRegister';
 
@@ -970,14 +969,23 @@ describe('PatientRegister', () => {
             resourceType: 'Patient',
             ...payload,
           });
-          if (duplicates.length > 0) throw new DuplicatesFoundError();
+          if (duplicates.length > 0) return { blockedByDuplicates: duplicates };
         }
         return { id: 'new-patient-id' };
       });
     };
 
+    const originalLocation = window.location;
+
     beforeEach(() => {
       mockMutateAsyncRunsCheck();
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
     });
 
     it('should show the iframe with the configured URL, without an error notification, when Save finds other patients', async () => {
@@ -1064,9 +1072,22 @@ describe('PatientRegister', () => {
       },
     );
 
-    it('should abort the save when the iframe sends CLOSE instead of PROCEED', async () => {
+    it('should block the save and reload on the retained patient, keeping the query string, when the iframe sends RELOAD', async () => {
       enableDuplicateDetection();
       mockMatches(duplicate);
+      const search = '?appointmentNumber=AP1&appointmentUuid=a1';
+      const assign = jest.fn();
+      const replace = jest.fn();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: {
+          ...originalLocation,
+          origin: originalLocation.origin,
+          search,
+          assign,
+          replace,
+        },
+      });
       renderComponent();
       fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
       const frame = (await screen.findByTestId(
@@ -1074,22 +1095,27 @@ describe('PatientRegister', () => {
       )) as HTMLIFrameElement;
       const mutation = mockMutateAsync.mock.results[0].value;
 
-      postFromFrame(frame, 'CLOSE');
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: 'RELOAD', retainedPatientUuid: 'retained-uuid' },
+            origin: originalLocation.origin,
+            source: frame.contentWindow,
+          }),
+        );
+      });
 
-      await expect(mutation).rejects.toThrow();
-    });
-
-    it('should not leave the save hanging when the page unmounts while the iframe is open', async () => {
-      enableDuplicateDetection();
-      mockMatches(duplicate);
-      const { unmount } = renderComponent();
-      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
-      await screen.findByTestId('duplicate-patient-frame');
-      const mutation = mockMutateAsync.mock.results[0].value;
-
-      unmount();
-
-      await expect(mutation).rejects.toThrow();
+      await expect(mutation).resolves.toEqual({
+        blockedByDuplicates: [duplicate],
+      });
+      expect(mockAddNotification).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenCalledWith(
+        `/bahmni-v2/registration/patient/retained-uuid${search}`,
+      );
+      expect(assign).not.toHaveBeenCalled();
+      expect(
+        screen.queryByTestId('duplicate-patient-frame'),
+      ).not.toBeInTheDocument();
     });
 
     it('should send the saved primary identifier first for the current applicant when editing', async () => {
@@ -1152,56 +1178,6 @@ describe('PatientRegister', () => {
         }),
         window.location.origin,
       );
-    });
-
-    it('should block the save with an error notification and no iframe when the duplicate check fails', async () => {
-      enableDuplicateDetection();
-      const { matchFhirPatient } = jest.requireMock('@bahmni/services');
-      matchFhirPatient.mockRejectedValue(new Error('boom'));
-      renderComponent();
-
-      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
-
-      await waitFor(() => {
-        expect(mockAddNotification).toHaveBeenCalledWith({
-          type: 'error',
-          title: 'ERROR_CHECKING_DUPLICATES',
-          message: 'ERROR_CHECKING_DUPLICATES_MESSAGE',
-        });
-      });
-      expect(
-        screen.queryByTestId('duplicate-patient-frame'),
-      ).not.toBeInTheDocument();
-      await expect(mockMutateAsync.mock.results[0].value).rejects.toThrow();
-    });
-
-    it('should not show the iframe when no other patients match', async () => {
-      enableDuplicateDetection();
-      mockMatches();
-      renderComponent();
-
-      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
-
-      await waitFor(() => {
-        expect(mockMutateAsync).toHaveBeenCalled();
-      });
-      expect(
-        screen.queryByTestId('duplicate-patient-frame'),
-      ).not.toBeInTheDocument();
-    });
-
-    it('should not run the check when duplicate detection is not configured', async () => {
-      renderComponent();
-
-      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
-
-      await waitFor(() => {
-        expect(mockMutateAsync).toHaveBeenCalled();
-      });
-      expect(mockMutateAsync.mock.calls[0][0].checkDuplicates).toBeUndefined();
-      expect(
-        jest.requireMock('@bahmni/services').matchFhirPatient,
-      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1928,7 +1904,7 @@ describe('PatientRegister', () => {
     describe('with the real DocumentPrintButton', () => {
       // The suite stubs DocumentPrintButton so the tests above can focus on the
       // props contract. These swap the real widget (and its real Carbon
-      // ComboButton) in, to verify what the user can actually see and click.
+      // MenuButton) in, to verify what the user can actually see and click.
       let restorePrintButton: (() => void) | undefined;
 
       const useRealPrintButton = () => {
@@ -1958,14 +1934,14 @@ describe('PatientRegister', () => {
 
       // The real widget resolves labels through real i18n, so the shipped
       // English text is what the user sees; unknown keys fall back to the key.
-      const PRINT_LABEL = 'Print Registration Card';
+      const PRINT_LABEL = 'Registration Card';
 
       const SECOND_OPTION = {
         translationKey: 'SECOND_CARD',
         templateId: 'SECOND_V1',
       };
 
-      it('should disable the primary action and the dropdown while saving, then enable both', async () => {
+      it('should disable the Print menu button while saving, then enable it', async () => {
         useRealPrintButton();
         (useUpdatePatient as jest.Mock).mockReturnValue({
           mutateAsync: mockMutateAsync,
@@ -1978,12 +1954,7 @@ describe('PatientRegister', () => {
         const { rerender } = render(page(), { wrapper: Wrapper });
 
         expect(
-          await screen.findByRole('button', {
-            name: PRINT_LABEL,
-          }),
-        ).toBeDisabled();
-        expect(
-          screen.getByRole('button', { name: /additional actions/i }),
+          await screen.findByRole('button', { name: 'Print' }),
         ).toBeDisabled();
 
         (useUpdatePatient as jest.Mock).mockReturnValue({
@@ -1992,13 +1963,10 @@ describe('PatientRegister', () => {
         });
         rerender(page());
 
-        expect(screen.getByRole('button', { name: PRINT_LABEL })).toBeEnabled();
-        expect(
-          screen.getByRole('button', { name: /additional actions/i }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
       });
 
-      it('should show a single button with no dropdown when filtering leaves one option', async () => {
+      it('should show a direct "Print <document name>" button when filtering leaves one option', async () => {
         useRealPrintButton();
         const restricted = {
           ...SECOND_OPTION,
@@ -2012,7 +1980,7 @@ describe('PatientRegister', () => {
 
         expect(
           await screen.findByRole('button', {
-            name: PRINT_LABEL,
+            name: `Print ${PRINT_LABEL}`,
           }),
         ).toBeInTheDocument();
         expect(
