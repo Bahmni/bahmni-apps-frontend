@@ -5,6 +5,7 @@ import {
   DUPLICATE_PATIENTS_MESSAGE,
   PROCEED_MESSAGE,
   READY_MESSAGE,
+  RELOAD_MESSAGE,
 } from '../../../constants/app';
 import { DuplicatePatientFrame } from '../DuplicatePatientFrame';
 
@@ -24,6 +25,7 @@ const renderFrame = (
 ) => {
   const onClose = jest.fn();
   const onProceed = jest.fn();
+  const onReload = jest.fn();
   render(
     <DuplicatePatientFrame
       featureURL={featureURL}
@@ -32,6 +34,7 @@ const renderFrame = (
       isTrustedOrigin={isTrustedOrigin}
       onClose={onClose}
       onProceed={onProceed}
+      onReload={onReload}
     />,
   );
   const iframe = screen.getByTestId(
@@ -43,7 +46,7 @@ const renderFrame = (
     value: contentWindow,
     configurable: true,
   });
-  return { iframe, onClose, onProceed, postMessage, contentWindow };
+  return { iframe, onClose, onProceed, onReload, postMessage, contentWindow };
 };
 
 const dispatchMessage = (init: MessageEventInit) =>
@@ -137,6 +140,48 @@ describe('DuplicatePatientFrame', () => {
 
     expect(onProceed).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('calls onReload with the retained patient uuid, and not onProceed, when the iframe sends RELOAD', () => {
+    const { onProceed, onReload, contentWindow } = renderFrame();
+
+    dispatchMessage({
+      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'retained-uuid' },
+      origin: HOST_ORIGIN,
+      source: contentWindow,
+    });
+
+    expect(onReload).toHaveBeenCalledWith('retained-uuid');
+    expect(onProceed).not.toHaveBeenCalled();
+  });
+
+  it('ignores RELOAD without a retainedPatientUuid', () => {
+    const { onReload, contentWindow } = renderFrame();
+
+    dispatchMessage({
+      data: { type: RELOAD_MESSAGE },
+      origin: HOST_ORIGIN,
+      source: contentWindow,
+    });
+
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
+  it('ignores RELOAD from another window or an untrusted origin', () => {
+    const { onReload, contentWindow } = renderFrame(EXTERNAL_URL, () => false);
+
+    dispatchMessage({
+      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'u' },
+      origin: FRAME_ORIGIN,
+      source: contentWindow,
+    });
+    dispatchMessage({
+      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'u' },
+      origin: HOST_ORIGIN,
+      source: window,
+    });
+
+    expect(onReload).not.toHaveBeenCalled();
   });
 
   it('ignores PROCEED from a different origin or another window', () => {
