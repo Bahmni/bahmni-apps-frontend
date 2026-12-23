@@ -14,7 +14,6 @@ import {
   type PrintOption,
 } from '@bahmni/widgets';
 import { usePatientPhoto } from '@bahmni/widgets';
-import type { Patient } from 'fhir/r4';
 import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { RegistrationUserMenu } from '../../components/common/RegistrationUserMenu';
@@ -26,18 +25,24 @@ import { ContactInfoRef } from '../../components/forms/contactInfo/ContactInfo';
 import { PatientRelationshipsRef } from '../../components/forms/patientRelationships/PatientRelationships';
 import Profile, { ProfileRef } from '../../components/forms/profile/Profile';
 import { RegistrationActions } from '../../components/registrationActions/RegistrationActions';
-import { BAHMNI_REGISTRATION_SEARCH, getPatientUrl } from '../../constants/app';
+import {
+  BAHMNI_REGISTRATION_SEARCH,
+  BLOCKED_BY_DUPLICATES,
+  getPatientUrl,
+  getPatientUrlExternal,
+} from '../../constants/app';
 
 import { useAdditionalIdentifiers } from '../../hooks/useAdditionalIdentifiers';
 import { useCreatePatient } from '../../hooks/useCreatePatient';
-import { useDuplicateCheck } from '../../hooks/useDuplicateCheck';
+import {
+  DuplicateReviewOutcome,
+  useDuplicateReview,
+} from '../../hooks/useDuplicateReview';
 import { usePatientDetails } from '../../hooks/usePatientDetails';
 import { useRelationshipValidation } from '../../hooks/useRelationshipValidation';
 import { useUpdatePatient } from '../../hooks/useUpdatePatient';
 import { useRegistrationConfig } from '../../providers/registrationConfig';
 import { RegistrationFormSection } from '../../providers/registrationConfig/models';
-import { withSavedIdentifiers } from '../../utils/duplicatePatientView';
-import { DuplicateCheckFailedError } from '../../utils/duplicatesFoundError';
 import { FormControlRefs, FormControlData, FormControlGuards } from './models';
 import { validateAllSections, collectFormData } from './patientFormService';
 import PatientRegisterSection from './PatientRegisterSection';
@@ -139,24 +144,22 @@ const PatientRegister = () => {
     createPatientMutation.isPending || updatePatientMutation.isPending;
 
   const {
-    isEnabled: isDuplicateCheckEnabled,
-    featureURL: duplicateFeatureURL,
-    isTrustedOrigin: isTrustedDuplicateOrigin,
-    findDuplicates,
-  } = useDuplicateCheck();
-  const [duplicateMatch, setDuplicateMatch] = useState<{
-    patients: Patient[];
-    currentPatient: Patient;
-  } | null>(null);
-  const resolveDuplicateDecision = useRef<((proceed: boolean) => void) | null>(
-    null,
+    checkDuplicates,
+    duplicateReviewData,
+    finishDuplicateReview,
+    duplicateFeatureURL,
+    isTrustedDuplicateOrigin,
+  } = useDuplicateReview({ savedIdentifiers: patientDetails?.identifier });
+
+  const handleMergeReload = useCallback(
+    (retainedPatientUuid: string) => {
+      finishDuplicateReview(DuplicateReviewOutcome.HOLD);
+      window.location.replace(
+        `${getPatientUrlExternal(retainedPatientUuid)}${window.location.search}`,
+      );
+    },
+    [finishDuplicateReview],
   );
-  const decideDuplicates = useCallback((proceed: boolean) => {
-    setDuplicateMatch(null);
-    resolveDuplicateDecision.current?.(proceed);
-    resolveDuplicateDecision.current = null;
-  }, []);
-  useEffect(() => () => resolveDuplicateDecision.current?.(false), []);
 
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
@@ -264,36 +267,6 @@ const PatientRegister = () => {
       return null;
     }
 
-    const checkDuplicates = isDuplicateCheckEnabled
-      ? async (payload: Patient) => {
-          let duplicates: Patient[];
-          try {
-            duplicates = await findDuplicates(payload);
-          } catch {
-            addNotification({
-              type: 'error',
-              title: t('ERROR_CHECKING_DUPLICATES'),
-              message: t('ERROR_CHECKING_DUPLICATES_MESSAGE'),
-            });
-            throw new DuplicateCheckFailedError();
-          }
-          if (duplicates.length > 0) {
-            setDuplicateMatch({
-              patients: duplicates,
-              currentPatient: withSavedIdentifiers(
-                payload,
-                patientDetails?.identifier,
-              ),
-            });
-            const proceed = await new Promise<boolean>((resolve) => {
-              resolveDuplicateDecision.current = resolve;
-            });
-            return proceed ? [] : duplicates;
-          }
-          return duplicates;
-        }
-      : undefined;
-
     try {
       if (patientUuid) {
         const response = await updatePatientMutation.mutateAsync({
@@ -302,6 +275,7 @@ const PatientRegister = () => {
           additionalIdentifiersInitialData,
           checkDuplicates,
         });
+        if (response && BLOCKED_BY_DUPLICATES in response) return null;
         if (response?.id) {
           const displayName =
             [response.name?.[0]?.given?.join(' '), response.name?.[0]?.family]
@@ -318,6 +292,7 @@ const PatientRegister = () => {
           ...formData,
           checkDuplicates,
         });
+        if (response && BLOCKED_BY_DUPLICATES in response) return null;
         if (response?.id) {
           setSavedPatientUuid(response.id);
           navigate(getPatientUrl(response.id));
@@ -485,14 +460,17 @@ const PatientRegister = () => {
               </div>
             </div>
           )}
-          {duplicateMatch && duplicateFeatureURL && (
+          {duplicateReviewData && duplicateFeatureURL && (
             <DuplicatePatientFrame
               featureURL={duplicateFeatureURL}
-              patients={duplicateMatch.patients}
-              currentPatient={duplicateMatch.currentPatient}
+              patients={duplicateReviewData.duplicatePatients}
+              currentPatient={duplicateReviewData.currentPatient}
               isTrustedOrigin={isTrustedDuplicateOrigin}
-              onClose={() => decideDuplicates(false)}
-              onProceed={() => decideDuplicates(true)}
+              onClose={() => finishDuplicateReview(DuplicateReviewOutcome.HOLD)}
+              onProceed={() =>
+                finishDuplicateReview(DuplicateReviewOutcome.PROCEED)
+              }
+              onReload={handleMergeReload}
             />
           )}
         </div>
