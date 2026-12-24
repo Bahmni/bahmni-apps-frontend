@@ -1,3 +1,6 @@
+// Lives here, not in a component folder, on purpose: it runs axe on the bed-tags flow across the details panel's
+// Edit control and the Bed Tagging dialog (`EditBedTags` + `BedTagsDialog`) rendered through the whole bed page.
+// No single component folder owns it; see `README.md` in this folder. Do not copy it into the component folders.
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';

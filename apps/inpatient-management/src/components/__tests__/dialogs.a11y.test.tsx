@@ -1,3 +1,6 @@
+// Lives here, not in a component folder, on purpose: it runs axe on the Admit flow across several folders (the ADT
+// row of `AdtActions`, `AdmitSummaryDialog`, `VisitChangeDialog` and the shared button and banner widgets).
+// No single component folder owns it; see `README.md` in this folder. Do not copy it into the component folders.
 import { AdtActionButtons, PendingAssignmentBanner } from '@bahmni/widgets';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

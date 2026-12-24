@@ -1,3 +1,6 @@
+// Lives here, not in a component folder, on purpose: it runs axe on the Transfer and Discharge flow across two
+// folders (`TransferDialog` and `DischargeDialog`) and the shared ADT button and banner widgets.
+// No single component folder owns it; see `README.md` in this folder. Do not copy it into the component folders.
 import { AdtActionButtons, PendingAssignmentBanner } from '@bahmni/widgets';
 import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
