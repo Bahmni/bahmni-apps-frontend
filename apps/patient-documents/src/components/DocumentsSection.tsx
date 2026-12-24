@@ -2,10 +2,13 @@ import {
   Accordion,
   AccordionItem,
   Button,
+  Close,
+  IconButton,
   SkeletonPlaceholder,
   Tag,
 } from '@bahmni/design-system';
 import {
+  deleteDocumentReference,
   DocumentSaveTarget,
   DocumentViewModel,
   formatDateTime,
@@ -19,6 +22,7 @@ import {
   getDefaultDocumentType,
   revokeDocumentPreview,
   useActivePractitioner,
+  useHasPrivilege,
   useNotification,
 } from '@bahmni/widgets';
 import type { DocumentEntry } from '@bahmni/widgets';
@@ -28,7 +32,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { Encounter } from 'fhir/r4';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
+import {
+  BAHMNI_PATIENT_DOCUMENTS_NAMESPACE,
+  DELETE_DOCUMENT_REFERENCE_PRIVILEGE,
+} from '../constants/app';
 import {
   useVisitDocuments,
   VisitDocumentGroup,
@@ -168,6 +175,35 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [isLeaveConfirmationOpen, setIsLeaveConfirmationOpen] = useState(false);
   const isLeavingIntentionally = useRef(false);
+  const canDeleteDocument = useHasPrivilege(
+    DELETE_DOCUMENT_REFERENCE_PRIVILEGE,
+  );
+  const [documentToDelete, setDocumentToDelete] =
+    useState<DocumentViewModel | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Carbon keeps the onRequestClose it had when the modal opened for its Esc listener, so the
+  // in-flight check has to read a ref; state would still be false there.
+  const isDeletingRef = useRef(false);
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const deleteSucceededRef = useRef(false);
+
+  useEffect(() => {
+    const trigger = deleteTriggerRef.current;
+    // No trigger means no delete dialog has been opened yet (e.g. initial mount): don't move focus.
+    if (documentToDelete || !trigger) {
+      return;
+    }
+    // A deleted row's button is on its way out (the refetch can resolve before it is removed),
+    // so fall back to the heading rather than leaving focus on <body>.
+    const target =
+      !deleteSucceededRef.current && trigger.isConnected
+        ? trigger
+        : headingRef.current;
+    deleteTriggerRef.current = null;
+    deleteSucceededRef.current = false;
+    target?.focus();
+  }, [documentToDelete]);
 
   const visitKeys = visitGroups.map(
     (group, index) => group.visit.id ?? `visit-${index}`,
@@ -301,6 +337,32 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     });
   };
 
+  const handleConfirmDelete = async () => {
+    if (!documentToDelete) {
+      return;
+    }
+    isDeletingRef.current = true;
+    setIsDeleting(true);
+    try {
+      await deleteDocumentReference(documentToDelete.id);
+      deleteSucceededRef.current = true;
+      addNotification({
+        title: t('DOCUMENT_DELETE_SUCCESS_TITLE'),
+        message: t('DOCUMENT_DELETE_SUCCESS_MESSAGE'),
+        type: 'success',
+        timeout: 5000,
+      });
+      await refetch();
+    } catch (deleteError) {
+      const { title, message } = getFormattedError(deleteError);
+      addNotification({ title, message, type: 'error' });
+    } finally {
+      isDeletingRef.current = false;
+      setIsDeleting(false);
+      setDocumentToDelete(null);
+    }
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -404,7 +466,9 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
 
   return (
     <section className={styles.documents} aria-label={t('DOCUMENTS_TITLE')}>
-      <h2 className={styles.heading}>{t('DOCUMENTS_TITLE')}</h2>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+        {t('DOCUMENTS_TITLE')}
+      </h2>
       <Accordion align="start">
         {visitGroups.map((group, index) => {
           const period = group.visit.period;
@@ -466,7 +530,23 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                         <div className={styles.typeCell}>
                           {document.documentType}
                         </div>
-                        <div className={styles.actionsCell} />
+                        <div className={styles.actionsCell}>
+                          {canDeleteDocument && (
+                            <IconButton
+                              kind="ghost"
+                              size="md"
+                              label={t('DOCUMENT_DELETE_ACTION')}
+                              disabled={isDeleting}
+                              testId={`delete-document-${document.id}`}
+                              onClick={(event) => {
+                                deleteTriggerRef.current = event.currentTarget;
+                                setDocumentToDelete(document);
+                              }}
+                            >
+                              <Close />
+                            </IconButton>
+                          )}
+                        </div>
                       </div>
                       {document.description && (
                         <TextArea
@@ -520,6 +600,26 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
           </Button>
         )}
       </div>
+      <ConfirmationModal
+        open={!!documentToDelete}
+        danger
+        testId="delete-document-modal"
+        heading={t('DOCUMENT_DELETE_CONFIRM_TITLE')}
+        body={t('DOCUMENT_DELETE_CONFIRM_BODY')}
+        confirmLabel={
+          isDeleting
+            ? t('DOCUMENT_DELETE_DELETING')
+            : t('DOCUMENT_DELETE_CONFIRM')
+        }
+        cancelLabel={t('DOCUMENT_DELETE_CANCEL')}
+        isSubmitting={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!isDeletingRef.current) {
+            setDocumentToDelete(null);
+          }
+        }}
+      />
       <ConfirmationModal
         open={isLeaveConfirmationOpen}
         danger
