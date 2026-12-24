@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { MemoryRouter } from 'react-router';
 import { IndexPage } from '../Index';
@@ -9,6 +9,12 @@ jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
   PatientDetails: () => <div data-testid="patient-details-mock" />,
   usePatientUUID: jest.fn(() => 'patient-uuid'),
+  useNotification: () => ({ addNotification: jest.fn() }),
+  useActivePractitioner: () => ({ practitioner: undefined }),
+  getDefaultDocumentType: () => null,
+  revokeDocumentPreview: jest.fn(),
+  DocumentUpload: () => <div data-testid="document-upload-mock" />,
+  ConfirmationModal: () => null,
 }));
 
 jest.mock('@bahmni/design-system', () => ({
@@ -17,6 +23,22 @@ jest.mock('@bahmni/design-system', () => ({
     mockHeaderProps(props);
     return <div data-testid="header-mock" />;
   },
+  Modal: ({ open, modalHeading, children }: any) =>
+    open ? (
+      <div data-testid="add-visit-modal">
+        <h2>{modalHeading}</h2>
+        {children}
+      </div>
+    ) : null,
+  Dropdown: () => <div data-testid="visit-type-dropdown" />,
+  DatePicker: ({ children }: any) => <div>{children}</div>,
+  DatePickerInput: (props: any) => (
+    <input data-testid={props['data-testid']} readOnly />
+  ),
+}));
+
+jest.mock('../../components/DocumentsSection', () => ({
+  DocumentsSection: () => <div data-testid="documents-section-mock" />,
 }));
 
 jest.mock('@bahmni/services', () => ({
@@ -24,14 +46,11 @@ jest.mock('@bahmni/services', () => ({
   getFormattedPatientById: jest
     .fn()
     .mockResolvedValue({ fullName: 'Naman Shukla' }),
-}));
-
-jest.mock('../../providers/patientDocumentsConfig', () => ({
-  usePatientDocumentsConfig: () => ({
-    patientDocumentsConfig: undefined,
-    isLoading: false,
-    error: null,
-  }),
+  getEncounterTypeByName: jest
+    .fn()
+    .mockResolvedValue({ uuid: 'enc-type', name: 'Patient Document' }),
+  getVisitTypes: jest.fn().mockResolvedValue({ visitTypes: {} }),
+  getVisits: jest.fn().mockResolvedValue([]),
 }));
 
 const renderPage = (initialEntry = '/patient-uuid') => {
@@ -59,6 +78,18 @@ describe('IndexPage', () => {
     const { container } = renderPage();
     const results = await axe(container);
     expect(results).toHaveNoViolations();
+  });
+
+  it('opens the Add Visit panel from the banner', async () => {
+    renderPage('/patient-uuid?encounterType=Patient%20Document');
+
+    const addVisit = await screen.findByTestId('add-visit');
+    fireEvent.click(addVisit);
+
+    expect(await screen.findByTestId('add-visit-modal')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Add Visit' }),
+    ).toBeInTheDocument();
   });
 
   it('builds breadcrumb search URL with encoded encounter and concept params', async () => {

@@ -8,6 +8,7 @@ import {
   saveDocuments,
   uploadDocument,
 } from '@bahmni/services';
+import type { Bundle } from 'fhir/r4';
 
 export interface DocumentSaveFailure {
   fileName: string;
@@ -80,7 +81,7 @@ export async function saveVisitDocuments({
   }
 
   try {
-    await saveDocuments({
+    const response = (await saveDocuments({
       patientUuid,
       target,
       documents: uploaded.map((document) => {
@@ -97,6 +98,20 @@ export async function saveVisitDocuments({
           authorPractitionerUuid,
         } satisfies DocumentPayload;
       }),
+    })) as Bundle | undefined;
+
+    // Legacy logged EDIT_ENCOUNTER after every document save. The transaction response mirrors
+    // the request entries, so the created encounter is the first entry's resource.
+    const encounterUuid =
+      'encounterUuid' in target
+        ? target.encounterUuid
+        : response?.entry?.[0]?.resource?.id;
+    dispatchAuditEvent({
+      eventType: AUDIT_LOG_EVENT_DETAILS.EDIT_ENCOUNTER
+        .eventType as AuditEventType,
+      patientUuid,
+      messageParams: { encounterUuid, encounterType: encounterTypeName },
+      module: encounterTypeName,
     });
   } catch (error) {
     uploaded.forEach((document) =>

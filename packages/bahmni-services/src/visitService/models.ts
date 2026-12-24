@@ -11,6 +11,8 @@ export interface VisitData {
   patient: string;
   visitType: string;
   location: string;
+  startDatetime?: string;
+  stopDatetime?: string;
 }
 
 export interface VisitLocationResponse {

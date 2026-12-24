@@ -76,11 +76,13 @@ export const checkIfActiveVisitExists = async (
  * Dispatches an audit event after successful visit creation
  * @param patientUuid - The UUID of the patient
  * @param visitType - The visit type object containing name and uuid
+ * @param schedule - Optional start/stop datetimes; omitted means an active visit starting now
  * @returns Promise<CreatedVisit> - The created visit object
  */
 export const createVisitForPatient = async (
   patientUuid: string,
   visitType: VisitType,
+  schedule?: { startDatetime?: string; stopDatetime?: string },
 ): Promise<CreatedVisit> => {
   const visitLocationUUID = await getVisitLocationUUID(
     getUserLoginLocation().uuid,
@@ -90,6 +92,7 @@ export const createVisitForPatient = async (
     patient: patientUuid,
     visitType: visitType.uuid,
     location: visitLocationUUID.uuid,
+    ...schedule,
   };
 
   const result = await createVisit(visitDetails);

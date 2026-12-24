@@ -1,4 +1,4 @@
-import { Header, Icon, ICON_SIZE } from '@bahmni/design-system';
+import { Button, Header, Icon, ICON_SIZE } from '@bahmni/design-system';
 import {
   BAHMNI_HOME_PATH,
   getEncounterTypeByName,
@@ -6,8 +6,9 @@ import {
 } from '@bahmni/services';
 import { PatientDetails, usePatientUUID } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AddVisitPanel } from '../components/AddVisitPanel';
 import { DocumentsSection } from '../components/DocumentsSection';
 import {
   BAHMNI_PATIENT_DOCUMENTS_NAMESPACE,
@@ -21,6 +22,7 @@ export const IndexPage: React.FC = () => {
   const patientUUID = usePatientUUID();
   const { encounterType, topLevelConcept, defaultOption } =
     useDocumentUploadParams();
+  const [isAddVisitOpen, setIsAddVisitOpen] = useState(false);
 
   const { data: patient } = useQuery({
     queryKey: ['patient', patientUUID],
@@ -86,6 +88,15 @@ export const IndexPage: React.FC = () => {
           className={styles.patientBanner}
         >
           <PatientDetails />
+          {patientUUID && encounter.data && (
+            <Button
+              kind="primary"
+              testId="add-visit"
+              onClick={() => setIsAddVisitOpen(true)}
+            >
+              {t('ADD_VISIT_BUTTON')}
+            </Button>
+          )}
         </section>
         {patientUUID && encounter.data && (
           <DocumentsSection
@@ -94,6 +105,17 @@ export const IndexPage: React.FC = () => {
             topLevelConcept={topLevelConcept}
             defaultOption={defaultOption}
             searchHref={searchHref}
+          />
+        )}
+        {patientUUID && encounter.data && (
+          <AddVisitPanel
+            open={isAddVisitOpen}
+            patientUuid={patientUUID}
+            documentEncounterType={encounter.data}
+            topLevelConcept={topLevelConcept}
+            defaultOption={defaultOption}
+            onClose={() => setIsAddVisitOpen(false)}
+            onSaved={() => setIsAddVisitOpen(false)}
           />
         )}
       </main>

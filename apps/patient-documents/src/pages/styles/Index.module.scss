@@ -13,6 +13,11 @@
 }
 
 .patientBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-05;
+
   background: $layer-02;
   box-shadow: 0 2px 6px $shadow;
   padding: $spacing-05;

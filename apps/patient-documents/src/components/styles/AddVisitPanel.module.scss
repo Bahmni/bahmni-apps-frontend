@@ -1,0 +1,155 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+
+// Side panel look: Carbon's modal container normally sits centred; dock it to the right edge.
+// Header, scrolling body and the split full-width footer buttons come from Carbon as-is.
+.panel {
+  :global(.cds--modal-container) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 56%;
+    max-inline-size: 100vw;
+    block-size: 100%;
+    max-block-size: 100vh;
+    margin: 0;
+    // g10 resolves the modal surface (--cds-layer) to #f4f4f4, the same grey as
+    // the fields, so they disappear into the panel. Pin the surface white.
+    --cds-layer: #fff;
+  }
+
+  // Carbon renders the modal title at heading-03's 400 weight; the mockup sets
+  // "Add Visit" bold.
+  :global(.cds--modal-header__heading) {
+    font-weight: 600;
+  }
+
+  // With the panel white, paint the visit/document dropdowns, date inputs and
+  // note textarea with g10's grey field colour so they read as controls.
+  :global(.cds--list-box),
+  :global(.cds--date-picker__input),
+  :global(.cds--text-area) {
+    background-color: var(--cds-field-02, #f4f4f4);
+  }
+}
+
+// DocumentUpload's Carbon grid/column gutters drift its content out of line with
+// the visit fields; collapse them so both blocks start at the card padding edge
+// ($spacing-05, matched by .fields below). The document-type dropdown is pinned
+// to Carbon's own 20rem type column so it matches the visit-type field width.
+.upload {
+  // The widget's Grid renders either Carbon's flex grid (.cds--grid/.cds--col)
+  // or, when the css-grid feature flag is on, .cds--css-grid/.cds--css-grid-column.
+  :global(.cds--grid),
+  :global(.cds--css-grid) {
+    padding-inline: 0;
+  }
+
+  :global(.cds--row) {
+    margin-inline: 0;
+  }
+
+  :global(.cds--col),
+  :global(.cds--css-grid-column) {
+    max-inline-size: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  // With more than one document the widget wraps each card in SelectedItem,
+  // whose styles force `padding-inline: 0 !important` and indent the inner
+  // column. Inset the box by the same 1rem the lone card gets from
+  // singleEntry and indent the inner column so the card content shares the
+  // visit-field edge.
+  :global([class*='selectedItem']) {
+    margin-inline: $spacing-05;
+  }
+
+  // design-system's SelectedItem compiles its children column to
+  // `_children_<hash>_<line>`; indent it to match the visit-field edge.
+  :global([class*='_children_']) {
+    padding-left: $spacing-05;
+  }
+
+  :global(.cds--dropdown__wrapper) {
+    max-inline-size: 20rem;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1fr);
+  gap: $spacing-05;
+  margin-block-end: $spacing-05;
+  padding-inline-start: $spacing-07;
+  align-items: start;
+
+  // Carbon fixes a single date input at 18rem and its form-item refuses to
+  // stretch, so the date fields overflow their equal 1fr columns and squeeze
+  // the gaps unevenly. Let the date picker fill its column so all three fields
+  // are evenly sized and equally spaced.
+  :global(.cds--form-item) {
+    align-items: stretch;
+    inline-size: 100%;
+  }
+
+  :global(.cds--date-picker),
+  :global(.cds--date-picker-container),
+  :global(.cds--date-picker-input__wrapper) {
+    inline-size: 100%;
+  }
+
+  // The input sits in an unclassed <span> inside the flex wrapper; it shrinks to
+  // the input's intrinsic width, so the 100% input never fills the column.
+  :global(.cds--date-picker-input__wrapper) > span {
+    inline-size: 100%;
+  }
+
+  // Needs to outrank Carbon's `.cds--date-picker.cds--date-picker--single
+  // .cds--date-picker__input { inline-size: 18rem }` (three classes).
+  :global(.cds--date-picker.cds--date-picker--single .cds--date-picker__input) {
+    inline-size: 100%;
+  }
+
+  // The drop-down label is an inline-block inside a block wrapper, so it picks
+  // up the wrapper's line-box leading and drops ~2.5px below the date labels,
+  // which are flex children with no leading. Make every field label a block so
+  // all three controls share one top line.
+  :global(.cds--label) {
+    display: block;
+    line-height: 1rem;
+    margin-block-end: $spacing-03;
+  }
+
+  :global(.cds--date-picker-container) {
+    justify-content: flex-start;
+  }
+}
+
+// The upload block adds its own top offsets (12px card padding on singleEntry +
+// 12px margin on the first column), which pushed the document-type field ~48px
+// below the visit fields. Drop both so it sits one 16px step under the row.
+.upload {
+  :global([class*='singleEntry']) {
+    padding-block-start: 0;
+    padding-inline-start: $spacing-07;
+  }
+
+  :global(.cds--grid) > :global(.cds--row) > :global(.cds--col):first-child,
+  :global(.cds--grid) > :global(.cds--col):first-child,
+  :global(.cds--css-grid) > :global(.cds--css-grid-column):first-child {
+    margin-block-start: 0;
+  }
+}
+
+.required {
+  color: $text-error;
+}
+
+// Sits directly under the visit fields row (which owns the 16px gap above), aligned to
+// the field column edge; the bottom margin keeps the upload block off the message.
+.overlapError {
+  color: $text-error;
+  margin-block: 0 $spacing-05;
+  margin-inline-start: $spacing-07;
+}
