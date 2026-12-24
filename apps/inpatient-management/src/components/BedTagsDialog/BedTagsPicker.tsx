@@ -42,9 +42,12 @@ export const BedTagsPicker = ({
         removeLabel: (name) => t('INPATIENT_TAG_REMOVE_TAG_LABEL', { name }),
       }}
       onQueryChange={() => undefined}
-      onAdd={(id) => tags.filter((item) => item.uuid === id).forEach(onAdd)}
+      // `forEach(onAdd)` would also pass the index and the array to the handler: call it with the tag only.
+      onAdd={(id) =>
+        tags.filter((item) => item.uuid === id).forEach((tag) => onAdd(tag))
+      }
       onRemove={(id) =>
-        draft.filter((item) => item.uuid === id).forEach(onRemove)
+        draft.filter((item) => item.uuid === id).forEach((tag) => onRemove(tag))
       }
     />
   );
