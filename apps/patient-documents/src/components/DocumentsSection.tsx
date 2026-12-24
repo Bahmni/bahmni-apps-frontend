@@ -185,11 +185,24 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   // in-flight check has to read a ref; state would still be false there.
   const isDeletingRef = useRef(false);
   const deleteTriggerRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const deleteSucceededRef = useRef(false);
 
   useEffect(() => {
-    if (!documentToDelete && deleteTriggerRef.current?.isConnected) {
-      deleteTriggerRef.current.focus();
+    const trigger = deleteTriggerRef.current;
+    // No trigger means no delete dialog has been opened yet (e.g. initial mount): don't move focus.
+    if (documentToDelete || !trigger) {
+      return;
     }
+    // A deleted row's button is on its way out (the refetch can resolve before it is removed),
+    // so fall back to the heading rather than leaving focus on <body>.
+    const target =
+      !deleteSucceededRef.current && trigger.isConnected
+        ? trigger
+        : headingRef.current;
+    deleteTriggerRef.current = null;
+    deleteSucceededRef.current = false;
+    target?.focus();
   }, [documentToDelete]);
 
   const visitKeys = visitGroups.map(
@@ -332,6 +345,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     setIsDeleting(true);
     try {
       await deleteDocumentReference(documentToDelete.id);
+      deleteSucceededRef.current = true;
       addNotification({
         title: t('DOCUMENT_DELETE_SUCCESS_TITLE'),
         message: t('DOCUMENT_DELETE_SUCCESS_MESSAGE'),
@@ -452,7 +466,9 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
 
   return (
     <section className={styles.documents} aria-label={t('DOCUMENTS_TITLE')}>
-      <h2 className={styles.heading}>{t('DOCUMENTS_TITLE')}</h2>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+        {t('DOCUMENTS_TITLE')}
+      </h2>
       <Accordion align="start">
         {visitGroups.map((group, index) => {
           const period = group.visit.period;

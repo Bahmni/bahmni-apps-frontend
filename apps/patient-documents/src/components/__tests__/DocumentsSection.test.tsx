@@ -1770,6 +1770,52 @@ describe('DocumentsSection', () => {
           await waitFor(() => expect(firstDelete).toHaveFocus());
         },
       );
+
+      it('does not move focus to the heading on initial render', () => {
+        renderSection();
+
+        expect(
+          screen.getByRole('heading', { level: 2, name: 'Documents' }),
+        ).not.toHaveFocus();
+      });
+
+      it('moves focus to the section heading after a successful delete removes the row', async () => {
+        renderSection();
+        const [firstDelete] = deleteButtons();
+        await user.click(firstDelete);
+        mockRefetch.mockImplementationOnce(async () => {
+          mockUseVisitDocuments.mockReturnValue({
+            visitGroups: visitGroups.map((group) => ({
+              ...group,
+              documents: group.documents.slice(1),
+            })),
+            isLoading: false,
+            refetch: mockRefetch,
+          });
+        });
+
+        await user.click(confirmButton());
+
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { level: 2, name: 'Documents' }),
+          ).toHaveFocus(),
+        );
+        expect(firstDelete).not.toBeInTheDocument();
+      });
+
+      it('moves focus to the section heading after a successful delete even if the row is still shown', async () => {
+        renderSection();
+        await openDeleteDialog();
+
+        await user.click(confirmButton());
+
+        await waitFor(() =>
+          expect(
+            screen.getByRole('heading', { level: 2, name: 'Documents' }),
+          ).toHaveFocus(),
+        );
+      });
     });
   });
 });
