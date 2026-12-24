@@ -277,6 +277,11 @@
                 "translationKey": { "type": "string" },
                 "templateId": { "type": "string" },
                 "category": { "type": "string" },
+                "shortcutKey": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9]$",
+                  "description": "Keyboard shortcut key for this print option"
+                },
                 "privileges": {
                   "type": "array",
                   "items": { "type": "string" }

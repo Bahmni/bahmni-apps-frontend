@@ -40,6 +40,7 @@ import { getMedicationRequestStore, useMedicationRequestStore } from './store';
 import styles from './styles/MedicationRequestForm.module.scss';
 import {
   findAttr,
+  getConfiguredActions,
   getMedicationRequestComboBoxItems,
   getVaccinationComboBoxItems,
 } from './utils';
@@ -59,6 +60,11 @@ const MedicationRequestForm: React.FC<{
 
   const medicationReasonConceptSetUuid =
     metadata?.medicationReasonConceptSetUuid as string | undefined;
+
+  const configuredActions = useMemo(
+    () => getConfiguredActions(metadata?.fulfilmentActions),
+    [metadata?.fulfilmentActions],
+  );
 
   const isMedicationRequest =
     inputControlType === MEDICATIONS_INPUT_CONTROL_KEY;
@@ -276,10 +282,7 @@ const MedicationRequestForm: React.FC<{
                     <CDSCardAlert card={card} className={styles.cdsCard} />
                   </div>
                 ))}
-                <SelectedItem
-                  onClose={() => removeItem(item.id)}
-                  className={styles.selectedItem}
-                >
+                <SelectedItem onClose={() => removeItem(item.id)}>
                   <SelectedMedicationRequestItem
                     entry={item}
                     medicationConfig={medicationConfig}
@@ -289,6 +292,7 @@ const MedicationRequestForm: React.FC<{
                     attributes={attributes}
                     cdssRules={cdssRules}
                     medicationReasons={medicationReasons}
+                    actions={configuredActions}
                   />
                 </SelectedItem>
               </div>

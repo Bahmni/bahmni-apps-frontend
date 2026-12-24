@@ -9,7 +9,10 @@ const isWidgetPrintKey = (key: string) => key.startsWith('PRINT_');
 const isPrintOptionLabelKey = (key: string) =>
   key.startsWith('REGISTRATION_PRINT_');
 
-const PRINT_OPTION_LABEL_KEYS = ['REGISTRATION_PRINT_REGISTRATION_CARD'];
+const PRINT_OPTION_LABEL_KEYS = [
+  'REGISTRATION_PRINT_REGISTRATION_CARD',
+  'REGISTRATION_PRINT_REGISTRATION_CARD_LOCAL',
+];
 
 const localeEn = en as Record<string, string>;
 const localeEs = es as Record<string, string>;

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isTypingInField } from '../utils/keyboardUtils';
 import { type TriggerConfig } from './models';
 import { DEFAULT_DOUBLE_INTERVAL, matchesKeys } from './utils';
 
@@ -23,12 +24,7 @@ export function useCommandPaletteKeyboard(
           toggle();
         }
       } else if (trigger.type === 'double') {
-        const active = document.activeElement;
-        const isTyping =
-          active instanceof HTMLInputElement ||
-          active instanceof HTMLTextAreaElement ||
-          active instanceof HTMLSelectElement ||
-          (active as HTMLElement)?.isContentEditable;
+        const isTyping = isTypingInField(document.activeElement);
 
         if (matchesKeys(e, trigger.keys) && !isTyping) {
           const now = Date.now();

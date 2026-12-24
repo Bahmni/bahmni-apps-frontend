@@ -1,6 +1,6 @@
 import { AllergyIntolerance, ValueSet } from 'fhir/r4';
 import { get, post } from '../../api';
-import { APP_PROPERTY_URL } from '../../applicationConfigService/constants';
+import { APP_SETTINGS_URL } from '../../applicationConfigService/constants';
 import { searchFHIRConcepts } from '../../conceptService';
 import {
   mockAllergyIntolerance,
@@ -782,7 +782,7 @@ describe('allergyService', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('throws instead of falling back to a hardcoded uuid when a global property is missing, and does not cache the failure', async () => {
-      (get as jest.Mock).mockResolvedValue(null);
+      (get as jest.Mock).mockResolvedValue([]);
 
       await expect(fetchAllergySeverityConceptUUIDs()).rejects.toThrow(
         'ALLERGY_SEVERITY_CONCEPT_MISSING',
@@ -790,18 +790,24 @@ describe('allergyService', () => {
     });
 
     it('reads each severity concept uuid from its own global property', async () => {
-      (get as jest.Mock).mockImplementation((url: string) => {
-        if (url === APP_PROPERTY_URL('allergy.concept.severity.mild'))
-          return Promise.resolve('1498AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-        if (url === APP_PROPERTY_URL('allergy.concept.severity.moderate'))
-          return Promise.resolve('1499AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-        if (url === APP_PROPERTY_URL('allergy.concept.severity.severe'))
-          return Promise.resolve('1500AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-        return Promise.reject(new Error(`Unexpected url: ${url}`));
-      });
+      (get as jest.Mock).mockResolvedValue([
+        {
+          property: 'allergy.concept.severity.mild',
+          value: '1498AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        },
+        {
+          property: 'allergy.concept.severity.moderate',
+          value: '1499AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        },
+        {
+          property: 'allergy.concept.severity.severe',
+          value: '1500AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        },
+      ]);
 
       const result = await fetchAllergySeverityConceptUUIDs();
 
+      expect(get).toHaveBeenCalledWith(APP_SETTINGS_URL('core'));
       expect(result).toEqual({
         mild: '1498AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
         moderate: '1499AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
@@ -810,7 +816,7 @@ describe('allergyService', () => {
     });
 
     it('caches the result so a repeated call does not refetch the global properties', async () => {
-      (get as jest.Mock).mockResolvedValue('should-not-be-used');
+      (get as jest.Mock).mockResolvedValue([]);
 
       const result = await fetchAllergySeverityConceptUUIDs();
 
@@ -832,7 +838,7 @@ describe('allergyService', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('throws instead of falling back to the hardcoded CIEL uuid when the global property is missing', async () => {
-      (get as jest.Mock).mockResolvedValue(null);
+      (get as jest.Mock).mockResolvedValue([]);
 
       await expect(fetchOtherNonCodedAllergenUUID()).rejects.toThrow(
         'OTHER_NON_CODED_ALLERGEN_CONCEPT_MISSING',
@@ -840,15 +846,16 @@ describe('allergyService', () => {
     });
 
     it('resolves the concept uuid from the allergy.concept.otherNonCoded global property and updates isNonCodedAllergen', async () => {
-      (get as jest.Mock).mockImplementation((url: string) => {
-        if (url === APP_PROPERTY_URL('allergy.concept.otherNonCoded')) {
-          return Promise.resolve('custom-install-other-non-coded-uuid');
-        }
-        return Promise.reject(new Error(`Unexpected url: ${url}`));
-      });
+      (get as jest.Mock).mockResolvedValue([
+        {
+          property: 'allergy.concept.otherNonCoded',
+          value: 'custom-install-other-non-coded-uuid',
+        },
+      ]);
 
       const result = await fetchOtherNonCodedAllergenUUID();
 
+      expect(get).toHaveBeenCalledWith(APP_SETTINGS_URL('core'));
       expect(result).toBe('custom-install-other-non-coded-uuid');
       // The whole point of this fetch: isNonCodedAllergen must now consult
       // the resolved value, not the hardcoded CIEL default.
@@ -859,7 +866,7 @@ describe('allergyService', () => {
     });
 
     it('caches the result so a repeated call does not refetch the global property', async () => {
-      (get as jest.Mock).mockResolvedValue('should-not-be-used');
+      (get as jest.Mock).mockResolvedValue([]);
 
       const result = await fetchOtherNonCodedAllergenUUID();
 

@@ -1,1 +1,1 @@
-export { default as LabInvestigation } from './LabInvestigation';
+export { default as LabInvestigationTable } from './LabInvestigationTable';

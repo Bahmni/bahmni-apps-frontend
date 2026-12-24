@@ -1,5 +1,5 @@
 import { del, delWithFullResponse, get } from '../api';
-import { LEGACY_LOGIN_REDIRECT_PATH } from '../api/constants';
+import { LOGIN_REDIRECT_PATH } from '../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   LOGOUT_COOKIES,
@@ -19,7 +19,11 @@ import {
   LOGIN_INVALID_CREDENTIALS_ERROR_KEY,
   SESSION_REQUEST_TIMEOUT_MS,
 } from './constants';
-import { LoginCredentials, LoginSessionResponse } from './models';
+import {
+  LoginCredentials,
+  LoginSessionResponse,
+  SessionLocationState,
+} from './models';
 
 /**
  * Logs the user in against the OpenMRS session endpoint with HTTP Basic
@@ -89,23 +93,51 @@ export const login = async ({
   return session;
 };
 
+// Shared by isSessionAuthenticated and getSessionLocationState, which both
+// otherwise issued the same GET /session back-to-back on the login→location
+// transition. Never throws: any failure, or no session at all, is reported as
+// `authenticated: false` so both callers can treat it as "not logged in".
+const fetchSession = async (): Promise<LoginSessionResponse | null> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+    });
+    return session?.authenticated === true ? session : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Whether the browser already holds an authenticated OpenMRS session, so the
  * login page can skip itself. Never throws: any failure counts as "not logged
  * in", and the request opts out of the 401 redirect because it runs on the
  * login page itself.
  */
-export const isSessionAuthenticated = async (): Promise<boolean> => {
-  try {
-    const session = await get<LoginSessionResponse>(SESSION_URL, {
-      skipAuthRedirect: true,
-      timeout: SESSION_REQUEST_TIMEOUT_MS,
-    });
-    return session?.authenticated === true;
-  } catch {
-    return false;
-  }
-};
+export const isSessionAuthenticated = async (): Promise<boolean> =>
+  (await fetchSession()) !== null;
+
+/**
+ * Whether the browser already holds an authenticated session, and whether that
+ * session already has a login location attached. Used by the location page to
+ * decide whether to send the user straight to Home (AC 15) instead of
+ * re-asking for a location — decided from the server's `sessionLocation`,
+ * never from the `bahmni.user.location` cookie, which can outlive a session.
+ * Never throws: any failure, or no session at all, counts as "not
+ * authenticated", matching `isSessionAuthenticated`.
+ */
+export const getSessionLocationState =
+  async (): Promise<SessionLocationState> => {
+    const session = await fetchSession();
+    if (!session) {
+      return { authenticated: false, hasLocation: false };
+    }
+    return {
+      authenticated: true,
+      hasLocation: Boolean(session.sessionLocation?.uuid),
+    };
+  };
 
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
@@ -133,7 +165,7 @@ export const logout = async (): Promise<void> => {
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
   globalThis.location.href = redirectUrl?.length
     ? redirectUrl
-    : LEGACY_LOGIN_REDIRECT_PATH;
+    : LOGIN_REDIRECT_PATH;
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while

@@ -1,5 +1,5 @@
 import { del, delWithFullResponse, get } from '../../api';
-import { LEGACY_LOGIN_REDIRECT_PATH } from '../../api/constants';
+import { LOGIN_REDIRECT_PATH } from '../../api/constants';
 import {
   BAHMNI_USER_COOKIE_NAME,
   BAHMNI_USER_LOCATION_COOKIE,
@@ -7,6 +7,7 @@ import {
 } from '../../constants/app';
 import { deleteCookie, getCookieByName, setCookie } from '../../utils';
 import {
+  getSessionLocationState,
   isSessionAuthenticated,
   login,
   logout,
@@ -235,6 +236,58 @@ describe('authService', () => {
     });
   });
 
+  describe('getSessionLocationState', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('should report authenticated with a location when sessionLocation is present', async () => {
+      (get as jest.Mock).mockResolvedValue({
+        authenticated: true,
+        sessionLocation: { uuid: 'loc-uuid' },
+      });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: true,
+        hasLocation: true,
+      });
+      expect(get).toHaveBeenCalledWith(SESSION_URL, {
+        skipAuthRedirect: true,
+        timeout: SESSION_REQUEST_TIMEOUT_MS,
+      });
+    });
+
+    it('should report authenticated with no location when sessionLocation is absent', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: true,
+        hasLocation: false,
+      });
+    });
+
+    it('should report not authenticated for an unauthenticated session, regardless of sessionLocation', async () => {
+      (get as jest.Mock).mockResolvedValue({
+        authenticated: false,
+        sessionLocation: { uuid: 'loc-uuid' },
+      });
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: false,
+        hasLocation: false,
+      });
+    });
+
+    it('should report not authenticated when the request fails', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+
+      await expect(getSessionLocationState()).resolves.toEqual({
+        authenticated: false,
+        hasLocation: false,
+      });
+    });
+  });
+
   describe('logout', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -264,7 +317,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await logout();
-        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
     });
 
@@ -398,7 +451,7 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await validateSessionUser();
-        expect(globalThis.location.href).toBe(LEGACY_LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
       });
     });
 
