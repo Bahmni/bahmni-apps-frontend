@@ -1,6 +1,5 @@
 import { Patient } from 'fhir/r4';
 import { del, get, post } from '../../api';
-import { APP_PROPERTY_URL } from '../../applicationConfigService/constants';
 import { PATIENT_NOT_FOUND_ERROR_KEY } from '../../errorHandling';
 import { getUserLoginLocation } from '../../userService';
 import { blobToDataUrl } from '../../utils';
@@ -1431,16 +1430,18 @@ describe('Patient Service', () => {
         F: 'Female',
         O: 'Other',
       };
-      mockedGet.mockResolvedValueOnce(mockGenders);
+      mockedGet.mockResolvedValueOnce([
+        { property: 'mrs.genders', value: JSON.stringify(mockGenders) },
+      ]);
 
       const result = await getGenders();
 
-      expect(mockedGet).toHaveBeenCalledWith(APP_PROPERTY_URL('mrs.genders'));
+      expect(mockedGet).toHaveBeenCalledWith(APP_SETTINGS_URL('commons'));
       expect(result).toEqual({ M: 'Male', F: 'Female', O: 'Other' });
     });
 
     it('should return empty object when no genders configured', async () => {
-      mockedGet.mockResolvedValueOnce({});
+      mockedGet.mockResolvedValueOnce([]);
 
       const result = await getGenders();
 
@@ -1488,13 +1489,16 @@ describe('Patient Service', () => {
 
   describe('getTelecomAttributeTypeMap', () => {
     it('should fetch and parse the global property', async () => {
-      mockedGet.mockResolvedValueOnce('uuid-1:PHONE:MOBILE:1;uuid-2:EMAIL');
+      mockedGet.mockResolvedValueOnce([
+        {
+          property: TELECOM_ATTRIBUTE_TYPE_MAP_PROPERTY,
+          value: 'uuid-1:PHONE:MOBILE:1;uuid-2:EMAIL',
+        },
+      ]);
 
       const result = await getTelecomAttributeTypeMap();
 
-      expect(mockedGet).toHaveBeenCalledWith(
-        APP_PROPERTY_URL(TELECOM_ATTRIBUTE_TYPE_MAP_PROPERTY),
-      );
+      expect(mockedGet).toHaveBeenCalledWith(APP_SETTINGS_URL('core'));
       expect(result).toEqual([
         {
           attributeTypeUuid: 'uuid-1',
@@ -1512,7 +1516,7 @@ describe('Patient Service', () => {
     });
 
     it('should return an empty array when the property is unset', async () => {
-      mockedGet.mockResolvedValueOnce(null);
+      mockedGet.mockResolvedValueOnce([]);
 
       const result = await getTelecomAttributeTypeMap();
 
