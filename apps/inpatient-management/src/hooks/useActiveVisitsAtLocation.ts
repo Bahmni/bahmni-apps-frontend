@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { pickVisitAtLocation } from '../domain/visit';
+import { activeVisitsQueryOptions } from '../services/activeVisitsQuery';
 import type { ActiveVisit } from '../types/visit';
-import { activeVisitsQueryOptions } from './activeVisitsQuery';
 import { useVisitLocation } from './useVisitLocation';
 
 /** The visit the dashboard link opens: `''` when the patient has no open visit at the login visit location. */

@@ -1,8 +1,8 @@
 import { getOpenVisitsByPatient, getVisitSummary } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
+import { inpatientKeys } from '../constants/queryKeys';
 import { toActiveVisit, toVisitSummary } from '../domain/mappers/visitMapper';
 import { pickAdtVisit } from '../domain/visit';
-import { inpatientKeys } from './queryKeys';
 import { useVisitLocation } from './useVisitLocation';
 
 /**

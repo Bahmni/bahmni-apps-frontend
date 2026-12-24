@@ -1,8 +1,8 @@
 import { assignBed } from '@bahmni/services';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getAdtInvalidationKeys } from '../constants/queryKeys';
 import { toBedDetails } from '../domain/mappers/bedMapper';
 import type { AssignBedRequest } from '../types/bed';
-import { getAdtInvalidationKeys } from './queryKeys';
 import { useMutationErrorNotification } from './useMutationErrorNotification';
 
 /**

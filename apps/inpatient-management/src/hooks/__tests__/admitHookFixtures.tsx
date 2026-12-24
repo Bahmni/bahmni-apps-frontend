@@ -19,8 +19,12 @@ import {
 import { toDetailResponse } from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
 import { useInpatientConfig } from '../../providers/inpatientConfig';
-import type { AdmitChainInput, AdmitInput, AdmitOutcome } from '../admitChain';
-import { readLoginLocationUuid } from '../loginLocation';
+import type {
+  AdmitChainInput,
+  AdmitInput,
+  AdmitOutcome,
+} from '../../services/admitChain';
+import { readLoginLocationUuid } from '../../services/loginLocation';
 import { useAdmitPatient } from '../useAdmitPatient';
 import { useSelectedTargetBed } from '../useSelectedTargetBed';
 

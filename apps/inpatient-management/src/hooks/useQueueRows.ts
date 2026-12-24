@@ -3,15 +3,15 @@ import { useActivePractitioner } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_QUERY_OPTIONS } from '../config/tanstackQuery';
 import { MAX_QUERY_RETRIES } from '../constants/data';
+import { inpatientKeys } from '../constants/queryKeys';
 import { InpatientDataError } from '../domain/errors';
 import {
   type QueueRowResponse,
   toQueueRows,
   toQueueSqlParams,
 } from '../domain/mappers/queueMapper';
+import { readLoginLocationUuid } from '../services/loginLocation';
 import type { QueueDefinition } from '../types/queue';
-import { readLoginLocationUuid } from './loginLocation';
-import { inpatientKeys } from './queryKeys';
 
 /**
  * The rows of one queue tab. The login location is read inside `queryFn` (a missing cookie surfaces as

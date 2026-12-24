@@ -3,12 +3,15 @@ import { useActivePractitioner } from '@bahmni/widgets';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { ADT_MUTATION_KEY } from '../constants/admit';
+import { getAdtInvalidationKeys } from '../constants/queryKeys';
 import { DISCH_TITLE_KEYS } from '../constants/transferDischarge';
 import { describeDischargeOutcome } from '../domain/dischargeOutcome';
 import type { DischargeInput, DischargeOutcome } from '../domain/transferTypes';
-import { runDischargeChain, type DischargeChainDeps } from './dischargeChain';
-import { loadEncounterConfig } from './loadEncounterConfig';
-import { getAdtInvalidationKeys } from './queryKeys';
+import {
+  runDischargeChain,
+  type DischargeChainDeps,
+} from '../services/dischargeChain';
+import { loadEncounterConfig } from '../services/loadEncounterConfig';
 import { useAdtNotify } from './useAdtNotify';
 import { useSelectedTargetBed } from './useSelectedTargetBed';
 

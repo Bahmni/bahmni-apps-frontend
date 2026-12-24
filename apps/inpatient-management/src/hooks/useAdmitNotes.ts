@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useInpatientConfig } from '../providers/inpatientConfig';
+import type { NoteState } from '../types/adtNotes';
 import { useAdtNotesConcept } from './useAdtNotesConcept';
 
-export type NoteState = 'absent' | 'loading' | 'unavailable' | 'ready';
+export type { NoteState } from '../types/adtNotes';
 
 /** The ADT notes of the Admit Summary: the configured concept, its loading state and the typed draft (FR-ADMIT-011, 031). */
 export const useAdmitNotes = (summaryOpen: boolean) => {

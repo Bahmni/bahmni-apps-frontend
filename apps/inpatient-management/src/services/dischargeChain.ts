@@ -1,5 +1,6 @@
 import { createDischargeEncounter, getBedsByPatient } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
+import { inpatientKeys } from '../constants/queryKeys';
 import {
   buildDischargeRequest,
   resolveDischargeEncounterType,
@@ -14,7 +15,6 @@ import type {
 } from '../domain/transferTypes';
 import type { EncounterConfig } from '../types/encounterConfig';
 import { readLoginLocationUuid } from './loginLocation';
-import { inpatientKeys } from './queryKeys';
 
 export interface DischargeChainDeps {
   queryClient: QueryClient;

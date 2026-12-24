@@ -1,7 +1,7 @@
+import { getAdtInvalidationKeys } from '../../constants/queryKeys';
 import { admitBedResponse } from '../../domain/__tests__/admitFixtures';
 import { toDetailResponse } from '../../domain/__tests__/apiFixtures';
 import { layoutItem } from '../../domain/__tests__/factories';
-import { getAdtInvalidationKeys } from '../queryKeys';
 import {
   BED,
   admit,
@@ -35,7 +35,9 @@ jest.mock('@bahmni/services', () => ({
   endVisitAndCreateAdtEncounter: jest.fn(),
   getVisitTypes: jest.fn(),
 }));
-jest.mock('../loginLocation', () => ({ readLoginLocationUuid: jest.fn() }));
+jest.mock('../../services/loginLocation', () => ({
+  readLoginLocationUuid: jest.fn(),
+}));
 jest.mock('../useSelectedTargetBed');
 jest.mock('../../providers/inpatientConfig', () => ({
   useInpatientConfig: jest.fn(),

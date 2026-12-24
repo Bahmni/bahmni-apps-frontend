@@ -3,9 +3,9 @@ import {
   type VisitLocationResponse,
 } from '@bahmni/services';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
+import { inpatientKeys } from '../constants/queryKeys';
 import { InpatientDataError } from '../domain/errors';
-import { readLoginLocationUuid } from './loginLocation';
-import { inpatientKeys } from './queryKeys';
+import { readLoginLocationUuid } from '../services/loginLocation';
 
 /**
  * The visit location of the login location. The cookie is read in the hook body (a key cannot be built inside

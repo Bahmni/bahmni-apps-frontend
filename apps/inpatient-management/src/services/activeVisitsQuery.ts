@@ -1,7 +1,7 @@
 import { getOpenVisitsByPatient } from '@bahmni/services';
+import { inpatientKeys } from '../constants/queryKeys';
 import { toActiveVisit } from '../domain/mappers/visitMapper';
 import type { ActiveVisit } from '../types/visit';
-import { inpatientKeys } from './queryKeys';
 
 /** The open visits of a patient, normalised like the ADT chains do, in server order. */
 export const fetchActiveVisits = async (

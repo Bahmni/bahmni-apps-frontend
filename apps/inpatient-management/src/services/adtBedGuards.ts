@@ -1,11 +1,11 @@
 import { getAdmissionLocationDetail, getBedById } from '@bahmni/services';
 import type { QueryClient } from '@tanstack/react-query';
+import { inpatientKeys } from '../constants/queryKeys';
 import { findBedLayoutStatus } from '../domain/layoutStatus';
 import { toBedDetails } from '../domain/mappers/bedMapper';
 import { toAdmissionLocationLayout } from '../domain/mappers/wardMapper';
 import { isBedOccupiedForAssignment } from '../domain/occupant';
 import type { BedDetails } from '../types/bed';
-import { inpatientKeys } from './queryKeys';
 
 /** The fresh read of a bed through the cache, under the registry key with `staleTime: 0`. */
 export const readBedFresh = (queryClient: QueryClient, bedId: number) =>

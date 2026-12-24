@@ -3,6 +3,7 @@ import { useActivePractitioner } from '@bahmni/widgets';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { ADT_MUTATION_KEY } from '../constants/admit';
+import { getAdtInvalidationKeys } from '../constants/queryKeys';
 import { XFER_TITLE_KEYS } from '../constants/transferDischarge';
 import { describeTransferOutcome } from '../domain/transferOutcome';
 import type {
@@ -10,13 +11,12 @@ import type {
   TransferMutationInput,
   TransferOutcome,
 } from '../domain/transferTypes';
-import { loadEncounterConfig } from './loadEncounterConfig';
-import { getAdtInvalidationKeys } from './queryKeys';
+import { loadEncounterConfig } from '../services/loadEncounterConfig';
 import {
   runTransferChain,
   runTransferRetryChain,
   type TransferChainDeps,
-} from './transferChain';
+} from '../services/transferChain';
 import { useAdtNotify } from './useAdtNotify';
 import { useSelectedTargetBed } from './useSelectedTargetBed';
 import { useVisitLocation } from './useVisitLocation';

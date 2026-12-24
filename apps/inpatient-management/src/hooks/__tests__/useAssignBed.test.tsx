@@ -2,7 +2,7 @@ import { assignBed } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { getAdtInvalidationKeys } from '../queryKeys';
+import { getAdtInvalidationKeys } from '../../constants/queryKeys';
 import { useAssignBed } from '../useAssignBed';
 
 const mockAddNotification = jest.fn();

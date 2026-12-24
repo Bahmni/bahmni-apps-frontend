@@ -4,7 +4,7 @@ import { ADT_MUTATION_KEY } from '../constants/admit';
 import { DISCH_TITLE_KEYS } from '../constants/transferDischarge';
 import type { VisitCheck } from '../domain/transferTypes';
 import { pickAdtVisit } from '../domain/visit';
-import { activeVisitsQueryOptions } from './activeVisitsQuery';
+import { activeVisitsQueryOptions } from '../services/activeVisitsQuery';
 import { useAdtNotify } from './useAdtNotify';
 import { useVisitLocation } from './useVisitLocation';
 

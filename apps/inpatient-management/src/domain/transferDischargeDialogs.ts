@@ -1,7 +1,7 @@
-import type { DischargeFlowState } from '../domain/dischargeFlow';
-import type { TransferFlowState } from '../domain/transferFlow';
-import type { CurrentBed, MoveTarget } from '../domain/transferTypes';
-import type { NoteState } from './useAdmitNotes';
+import type { NoteState } from '../types/adtNotes';
+import type { DischargeFlowState } from './dischargeFlow';
+import type { TransferFlowState } from './transferFlow';
+import type { CurrentBed, MoveTarget } from './transferTypes';
 
 export interface TransferDialogState {
   open: boolean;

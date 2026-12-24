@@ -9,8 +9,8 @@ import {
   type AdmitChainDeps,
   type AdmitChainInput,
   type AdmitOutcome,
-} from './admitChain';
-import { loadEncounterConfig } from './loadEncounterConfig';
+} from '../services/admitChain';
+import { loadEncounterConfig } from '../services/loadEncounterConfig';
 import { useAdmitNotify } from './useAdmitNotify';
 import { useAdmitOutcome } from './useAdmitOutcome';
 

@@ -9,8 +9,8 @@ import {
   type AdmitFlowState,
 } from '../domain/admitFlow';
 import { useInpatientConfig } from '../providers/inpatientConfig';
+import { loadEncounterConfig } from '../services/loadEncounterConfig';
 import type { VisitSummary } from '../types/visit';
-import { loadEncounterConfig } from './loadEncounterConfig';
 import { useAdmitNotify } from './useAdmitNotify';
 import { useAdtPending } from './useAdtPending';
 import { useSelectedTargetBed } from './useSelectedTargetBed';

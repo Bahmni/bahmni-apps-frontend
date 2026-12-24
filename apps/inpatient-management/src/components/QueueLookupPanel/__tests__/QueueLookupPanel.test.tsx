@@ -6,10 +6,10 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { settleQueries } from '../../../__tests__/settle';
+import { inpatientKeys } from '../../../constants/queryKeys';
 import { INPATIENT_ROUTES } from '../../../constants/routes';
 import { InpatientDataError } from '../../../domain/errors';
 import { toAppPath } from '../../../domain/navigation';
-import { inpatientKeys } from '../../../hooks/queryKeys';
 import {
   ConfigProvider,
   inpatientConfig,

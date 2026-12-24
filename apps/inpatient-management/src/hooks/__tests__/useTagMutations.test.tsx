@@ -2,7 +2,7 @@ import { assignBedTag, unassignBedTag } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { getTagEditInvalidationKeys } from '../queryKeys';
+import { getTagEditInvalidationKeys } from '../../constants/queryKeys';
 import { useAssignBedTag } from '../useAssignBedTag';
 import { useUnassignBedTag } from '../useUnassignBedTag';
 

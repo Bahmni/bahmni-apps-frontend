@@ -7,13 +7,13 @@ import {
   DASHBOARD_LINK_REASON_KEYS,
   DASHBOARD_LINK_TITLE_KEY,
 } from '../constants/dashboardLink';
+import { inpatientKeys } from '../constants/queryKeys';
 import { buildPatientDashboardLink } from '../domain/patientDashboardLink';
 import { pickVisitAtLocation } from '../domain/visit';
 import { useInpatientConfig } from '../providers/inpatientConfig';
 import { INPATIENT_CONFIG_DEFAULTS } from '../providers/inpatientConfig/constants';
+import { activeVisitsQueryOptions } from '../services/activeVisitsQuery';
 import type { ActiveVisit } from '../types/visit';
-import { activeVisitsQueryOptions } from './activeVisitsQuery';
-import { inpatientKeys } from './queryKeys';
 import { useActiveVisitsAtLocation } from './useActiveVisitsAtLocation';
 import { useVisitLocation } from './useVisitLocation';
 

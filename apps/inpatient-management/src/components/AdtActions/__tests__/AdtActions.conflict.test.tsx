@@ -39,7 +39,7 @@ jest.mock('../../../hooks/usePatientBed');
 jest.mock('../../../hooks/usePatientDemographics');
 jest.mock('../../../hooks/useSelectedTargetBed');
 jest.mock('../../../hooks/useVisitLocation');
-jest.mock('../../../hooks/loginLocation', () => ({
+jest.mock('../../../services/loginLocation', () => ({
   readLoginLocationUuid: () => 'loc-1',
 }));
 jest.mock('../../../providers/inpatientConfig', () => ({

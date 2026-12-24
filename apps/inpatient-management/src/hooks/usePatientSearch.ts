@@ -8,7 +8,7 @@ import { useCallback, useRef, useState } from 'react';
 import { InpatientDataError } from '../domain/errors';
 import { mapQueueRow, type QueueRowView } from '../domain/mapQueueRow';
 import { useInpatientConfig } from '../providers/inpatientConfig';
-import { readLoginLocationUuid } from './loginLocation';
+import { readLoginLocationUuid } from '../services/loginLocation';
 
 /**
  * The lucene search of the "All" queue (FR-QUEUE-021..023). A search is a user action, not a query: the term never

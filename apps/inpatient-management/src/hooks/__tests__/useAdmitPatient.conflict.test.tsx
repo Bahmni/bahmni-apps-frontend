@@ -1,9 +1,9 @@
 import { act } from '@testing-library/react';
+import { getAdtInvalidationKeys } from '../../constants/queryKeys';
 import {
   admitBedResponse,
   visitSummaryFixture,
 } from '../../domain/__tests__/admitFixtures';
-import { getAdtInvalidationKeys } from '../queryKeys';
 import {
   admission,
   admit,
@@ -38,7 +38,9 @@ jest.mock('@bahmni/services', () => ({
   endVisitAndCreateAdtEncounter: jest.fn(),
   getVisitTypes: jest.fn(),
 }));
-jest.mock('../loginLocation', () => ({ readLoginLocationUuid: jest.fn() }));
+jest.mock('../../services/loginLocation', () => ({
+  readLoginLocationUuid: jest.fn(),
+}));
 jest.mock('../useSelectedTargetBed');
 jest.mock('../../providers/inpatientConfig', () => ({
   useInpatientConfig: jest.fn(),

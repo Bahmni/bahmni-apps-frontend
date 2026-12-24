@@ -1,11 +1,11 @@
 import { getBedById } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
+import { inpatientKeys } from '../constants/queryKeys';
 import { parseBedId } from '../domain/bedId';
 import { InpatientDataError } from '../domain/errors';
 import { toBedDetails } from '../domain/mappers/bedMapper';
 import type { BedDetails } from '../types/bed';
-import { inpatientKeys } from './queryKeys';
 
 /**
  * One bed by the raw id of a route. No id yet: the query stays idle. An id the server cannot parse never reaches

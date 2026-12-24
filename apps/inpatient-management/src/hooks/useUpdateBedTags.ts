@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getTagEditInvalidationKeys } from '../constants/queryKeys';
+import { runTagOperations } from '../services/bedTagOperations';
 import type { TagUpdateResult, UpdateBedTagsInput } from '../types/bedTag';
-import { runTagOperations } from './bedTagOperations';
-import { getTagEditInvalidationKeys } from './queryKeys';
 
 /**
  * The ONE mutation of a bed tag Update (FR-TAG-010/013): sends the delta and returns the per-tag outcome. Whatever the

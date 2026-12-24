@@ -1,9 +1,9 @@
 import { fetchAppExtensions } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
+import { inpatientKeys } from '../constants/queryKeys';
 import { QUEUE_CONFIG_APP_NAME } from '../constants/queue';
 import { parseQueueEntries } from '../domain/queueDefinitions';
 import { validateQueueExtensions } from '../domain/queueExtensionValidation';
-import { inpatientKeys } from './queryKeys';
 
 /**
  * The queue definitions of `ipd/extension.json`. Fetched once per page mount (`refetchOnMount: 'always'`, the page is

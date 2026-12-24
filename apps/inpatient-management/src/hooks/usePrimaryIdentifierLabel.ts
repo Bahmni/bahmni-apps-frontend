@@ -1,6 +1,6 @@
 import { getIdentifierTypes } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { inpatientKeys } from './queryKeys';
+import { inpatientKeys } from '../constants/queryKeys';
 
 /**
  * The name of the primary identifier type (for the "All" search placeholder), or `undefined` while loading, when the

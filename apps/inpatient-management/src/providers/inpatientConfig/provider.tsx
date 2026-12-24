@@ -1,6 +1,6 @@
 import { getConfig } from '@bahmni/services';
 import { createConfigProvider } from '@bahmni/widgets';
-import { inpatientKeys } from '../../hooks/queryKeys';
+import { inpatientKeys } from '../../constants/queryKeys';
 import { INPATIENT_CONFIG_DEFAULTS, INPATIENT_CONFIG_URL } from './constants';
 import { InpatientConfigContext } from './context';
 import {

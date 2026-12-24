@@ -12,18 +12,18 @@ import {
   getTransferDischargeControlState,
   type SiblingDisabledReason,
 } from '../domain/transferControls';
+import {
+  buildDischargeDialog,
+  buildTransferDialog,
+  type DischargeDialogState,
+  type TransferDialogState,
+} from '../domain/transferDischargeDialogs';
 import { transferFlowReducer } from '../domain/transferFlow';
 import {
   toCurrentBed,
   type PendingMove,
   VisitCheck,
 } from '../domain/transferTypes';
-import {
-  buildDischargeDialog,
-  buildTransferDialog,
-  type DischargeDialogState,
-  type TransferDialogState,
-} from './transferDischargeDialogs';
 import { useAdmitNotes } from './useAdmitNotes';
 import { useAdtActionState } from './useAdtActionState';
 import { useAdtNotify } from './useAdtNotify';

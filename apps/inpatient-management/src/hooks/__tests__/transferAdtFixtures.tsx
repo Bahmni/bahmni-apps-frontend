@@ -26,7 +26,7 @@ import type {
   TransferMutationInput,
   TransferOutcome,
 } from '../../domain/transferTypes';
-import { readLoginLocationUuid } from '../loginLocation';
+import { readLoginLocationUuid } from '../../services/loginLocation';
 import { useDischargePatient } from '../useDischargePatient';
 import { useSelectedTargetBed } from '../useSelectedTargetBed';
 import { useTransferPatient } from '../useTransferPatient';

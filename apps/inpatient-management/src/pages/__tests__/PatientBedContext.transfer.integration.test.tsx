@@ -29,7 +29,7 @@ jest.mock('@bahmni/widgets', () => ({
   useNotification: () => ({ addNotification: jest.fn() }),
   useActivePractitioner: () => ({ practitioner: { uuid: 'pr-1' } }),
 }));
-jest.mock('../../hooks/loginLocation', () => ({
+jest.mock('../../services/loginLocation', () => ({
   readLoginLocationUuid: () => 'login-1',
 }));
 

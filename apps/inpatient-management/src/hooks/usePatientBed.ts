@@ -1,8 +1,8 @@
 import { getBedsByPatient } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
 import { OCCUPANCY_POLLING_OPTIONS } from '../constants/data';
+import { inpatientKeys } from '../constants/queryKeys';
 import { toFirstBedDetails } from '../domain/mappers/bedMapper';
-import { inpatientKeys } from './queryKeys';
 
 /** The bed of a patient (of one visit when given), or `null`; disabled until the patient is known. */
 export const usePatientBed = (
