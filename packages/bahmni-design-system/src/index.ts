@@ -73,6 +73,7 @@ export {
   type DataTableFilterOption,
   type DataTableInstance,
   type DataTablePaginationConfig,
+  type DataTablePaginationLabels,
   type DataTableSetDirection,
   type DataTableProps,
   type DataTableRowSelectMode,

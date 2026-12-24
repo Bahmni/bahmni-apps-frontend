@@ -116,6 +116,7 @@ export {
   type SearchWidget,
   type SearchWidgetProps,
   CommonSearchWidget,
+  ApiListWidget,
   SearchForm,
   ResultsTable,
   buildPayload,

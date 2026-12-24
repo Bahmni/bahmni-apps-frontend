@@ -1,0 +1,9 @@
+@use "@carbon/react/scss/spacing" as *;
+
+.fullWidth {
+  max-inline-size: 100% !important;
+}
+
+.results {
+  margin-block-start: $spacing-08;
+}

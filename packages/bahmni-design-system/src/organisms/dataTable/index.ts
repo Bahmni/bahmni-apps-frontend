@@ -7,6 +7,7 @@ export type {
   DataTableFilterOption,
   DataTableInstance,
   DataTablePaginationConfig,
+  DataTablePaginationLabels,
   DataTableSetDirection,
   DataTableProps,
   DataTableRowSelectMode,

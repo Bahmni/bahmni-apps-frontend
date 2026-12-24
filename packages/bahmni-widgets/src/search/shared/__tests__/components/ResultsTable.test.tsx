@@ -1,5 +1,11 @@
 import { generateUUID, useTranslation } from '@bahmni/services';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import jsonata from 'jsonata';
@@ -9,7 +15,7 @@ import {
   ResultFieldConfig,
   SortOrder,
   ActionConfig,
-  SearchContextConfig,
+  ResultsTableConfig,
 } from '../../models';
 import {
   mockActions,
@@ -60,18 +66,19 @@ const renderTable = async (
     rowSelectMode?: 'single' | 'multi';
     onRowSelect?: (rows: unknown[]) => void;
     withoutProvider?: boolean;
+    id?: string;
+    testId?: string;
+    ariaLabel?: string;
+    title?: string;
+    emptyStateMessage?: string;
+    defaultPageSize?: number;
   }> = {},
 ) => {
   const { withoutProvider, resultFields, actions, rowSelectMode, ...props } =
     overrides;
-  const config: SearchContextConfig = {
-    context: 'patient',
-    translationKey: 'TEST_CONTEXT',
-    requiredPrivileges: [],
-    url: '/test',
+  const config: ResultsTableConfig = {
     pageSize: 2,
     batchSize: 6,
-    criteria: [],
     resultFields: resultFields ?? mockResultFields,
     actions,
     rowSelectMode,
@@ -144,25 +151,203 @@ describe('ResultsTable', () => {
     });
   });
 
-  describe('Row id resolution', () => {
-    it('uses item.id as row id when id is present', async () => {
+  describe('Accessible name and test id', () => {
+    it('uses the given aria label and test id', async () => {
+      await renderTable({
+        id: 'list-1',
+        testId: 'my-table',
+        ariaLabel: 'Active Patients',
+      });
+      const table = screen.getByTestId('my-table');
+      expect(table).toBeInTheDocument();
+      expect(
+        table.querySelector('[aria-label="Active Patients"]'),
+      ).not.toBeNull();
+    });
+
+    it.each([
+      { title: 'My results', expected: 'My results' },
+      { title: '', expected: 'COMMON_SEARCH_RESULTS_TABLE_TITLE' },
+      { title: undefined, expected: 'COMMON_SEARCH_RESULTS_TABLE_TITLE' },
+    ])(
+      'names the table "$expected" when there is no aria label and the title is "$title"',
+      async ({ title, expected }) => {
+        const { container } = await renderTable({ title });
+        expect(
+          container.querySelector(`[aria-label="${expected}"]`),
+        ).not.toBeNull();
+      },
+    );
+  });
+
+  describe('Row ids', () => {
+    const rowTestIds = () =>
+      screen
+        .getAllByTestId(/^table-row-/)
+        .map((row) => row.getAttribute('data-testid'));
+
+    it('uses item.id as the row id', async () => {
       await renderTable();
       await waitFor(() => {
-        expect(
-          screen.getByTestId('common-search-results-table'),
-        ).toBeInTheDocument();
+        expect(rowTestIds()).toEqual(['table-row-1', 'table-row-2']);
+      });
+    });
+
+    it('uses item.uuid when the item has no id', async () => {
+      await renderTable({ results: [{ uuid: 'u-1' }, { uuid: 'u-2' }] });
+      await waitFor(() => {
+        expect(rowTestIds()).toEqual(['table-row-u-1', 'table-row-u-2']);
+      });
+    });
+
+    it('falls back to the row position when the item has neither', async () => {
+      await renderTable({
+        results: [mockResultWithoutId, mockResultWithoutId],
+      });
+      await waitFor(() => {
+        expect(rowTestIds()).toEqual(['table-row-row-0', 'table-row-row-1']);
       });
       expect(mockGenerateUUID).toHaveBeenCalledTimes(2);
     });
 
-    it('generates a UUID as row id when item has no id', async () => {
-      await renderTable({ results: [mockResultWithoutId] });
+    it('keeps rows apart when an id repeats', async () => {
+      await renderTable({ results: [{ id: 'a' }, { id: 'a' }] });
       await waitFor(() => {
-        expect(
-          screen.getByTestId('common-search-results-table'),
-        ).toBeInTheDocument();
+        expect(rowTestIds()).toEqual(['table-row-a', 'table-row-a-1']);
       });
-      expect(mockGenerateUUID).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('Refreshing the results', () => {
+    const fields: ResultFieldConfig[] = [
+      { translationKey: 'NAME', expression: 'name' },
+    ];
+    const table = (results: unknown[], pageResetKey?: string) => (
+      <UserPrivilegeProvider>
+        <ResultsTable
+          config={{ resultFields: fields }}
+          results={results}
+          defaultPageSize={5}
+          pageResetKey={pageResetKey}
+        />
+      </UserPrivilegeProvider>
+    );
+    const readsName = () =>
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => item[expression],
+      }));
+
+    it('keeps the same row element when the list refreshes with the same rows', async () => {
+      readsName();
+      const { rerender } = render(
+        table([
+          { uuid: 'u-1', name: 'One' },
+          { uuid: 'u-2', name: 'Two' },
+        ]),
+      );
+      await act(async () => {});
+      const before = screen.getByTestId('table-row-u-1');
+
+      rerender(
+        table([
+          { uuid: 'u-1', name: 'One' },
+          { uuid: 'u-2', name: 'Two' },
+        ]),
+      );
+      await act(async () => {});
+
+      expect(screen.getByTestId('table-row-u-1')).toBe(before);
+    });
+
+    it('does not show the empty state before the first rows are ready', async () => {
+      render(table(mockResults));
+      expect(
+        screen.queryByText('COMMON_SEARCH_NO_RESULTS'),
+      ).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getAllByTestId(/^table-row-/)).toHaveLength(2);
+      });
+    });
+
+    it('ignores an earlier evaluation that finishes after a newer one', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => {
+          if (item.slow) await gate;
+          return item[expression];
+        },
+      }));
+      const { rerender } = render(
+        table([{ id: 'old', name: 'Old row', slow: true }]),
+      );
+      rerender(table([{ id: 'new', name: 'New row' }]));
+      await screen.findByText('New row');
+
+      await act(async () => {
+        release();
+        await gate;
+      });
+
+      expect(screen.getByText('New row')).toBeInTheDocument();
+      expect(screen.queryByText('Old row')).not.toBeInTheDocument();
+    });
+
+    describe('on a paged list', () => {
+      const people = Array.from({ length: 12 }, (_, i) => ({
+        id: `${i + 1}`,
+        name: `Person ${i + 1}`,
+      }));
+      const copy = () => people.map((person) => ({ ...person }));
+      const goToNextPage = async () => {
+        await userEvent.click(
+          screen.getByRole('button', {
+            name: 'COMMON_SEARCH_PAGINATION_NEXT_PAGE',
+          }),
+        );
+      };
+
+      it('keeps the page the user is on while the reset key stays the same', async () => {
+        readsName();
+        const { rerender } = render(table(people, 'same'));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy(), 'same'));
+        await act(async () => {});
+
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+        expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+      });
+
+      it('goes back to the first page when the reset key changes', async () => {
+        readsName();
+        const { rerender } = render(table(people, 'first'));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy(), 'second'));
+
+        expect(await screen.findByText('Person 1')).toBeInTheDocument();
+        expect(screen.queryByText('Person 6')).not.toBeInTheDocument();
+      });
+
+      it('goes back to the first page on every change when no reset key is given', async () => {
+        readsName();
+        const { rerender } = render(table(people));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy()));
+
+        expect(await screen.findByText('Person 1')).toBeInTheDocument();
+        expect(screen.queryByText('Person 6')).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -366,6 +551,70 @@ describe('ResultsTable', () => {
       expect(rows[1]).toHaveTextContent('20');
       expect(rows[2]).toHaveTextContent('Bob');
       expect(rows[2]).toHaveTextContent('40');
+    });
+
+    it('translates every pagination label when the rows are paged in the browser', async () => {
+      mockUseTranslation.mockReturnValue({
+        t: (key: string, options?: Record<string, unknown>) =>
+          options ? `${key}:${JSON.stringify(options)}` : key,
+      });
+      await renderTable({ defaultPageSize: 1 });
+
+      expect(
+        await screen.findByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'COMMON_SEARCH_PAGINATION_ITEM_RANGE:{"min":1,"max":1,"total":2}',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('COMMON_SEARCH_PAGINATION_PAGE_RANGE:{"count":2}'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'COMMON_SEARCH_PAGINATION_PREVIOUS_PAGE',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'COMMON_SEARCH_PAGINATION_NEXT_PAGE',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps rows with a blank value last when sorting in either direction', async () => {
+      const user = userEvent.setup();
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => item[expression],
+      }));
+
+      await renderTable({
+        resultFields: [
+          {
+            translationKey: 'PATIENT_NAME',
+            expression: 'name',
+            enableSort: true,
+          },
+        ],
+        results: [
+          { id: '1', name: 'Zed' },
+          { id: '2', name: '' },
+          { id: '3', name: 'Abdi' },
+          { id: '4', name: 'Amina' },
+        ],
+      });
+      await waitFor(() => {
+        expect(screen.getAllByTestId(/^table-row-/)).toHaveLength(4);
+      });
+      const rowTexts = () =>
+        screen.getAllByTestId(/^table-row-/).map((row) => row.textContent);
+
+      await user.click(screen.getByText('PATIENT_NAME'));
+      expect(rowTexts()).toEqual(['Abdi', 'Amina', 'Zed', '-']);
+
+      await user.click(screen.getByText('PATIENT_NAME'));
+      expect(rowTexts()).toEqual(['Zed', 'Amina', 'Abdi', '-']);
     });
 
     it('shows the empty state message when a column filter matches nothing', async () => {
@@ -606,6 +855,141 @@ describe('ResultsTable', () => {
           screen.getByTestId('common-search-results-table'),
         ).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('Overrides used by list widgets', () => {
+    const manyResults = Array.from({ length: 5 }, (_, index) => ({
+      id: String(index),
+    }));
+
+    it('shows the default title and empty message when no overrides are given', async () => {
+      await renderTable({ results: [] });
+      expect(
+        screen.getByText('COMMON_SEARCH_RESULTS_TABLE_TITLE'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('COMMON_SEARCH_NO_RESULTS')).toBeInTheDocument();
+    });
+
+    it('uses the given empty state message instead of the common search one', async () => {
+      await renderTable({ results: [], emptyStateMessage: 'NO_PATIENTS' });
+      expect(screen.getByText('NO_PATIENTS')).toBeInTheDocument();
+      expect(
+        screen.queryByText('COMMON_SEARCH_NO_RESULTS'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides the title when an empty title is given', async () => {
+      await renderTable({ title: '' });
+      expect(
+        screen.queryByText('COMMON_SEARCH_RESULTS_TABLE_TITLE'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('uses the given id for the table and its test id', async () => {
+      await renderTable({ id: 'api-list-results-table' });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('api-list-results-table'),
+        ).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByTestId('common-search-results-table'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('paginates the rows when a page size is given', async () => {
+      await renderTable({ results: manyResults, defaultPageSize: 2 });
+      await waitFor(() => {
+        expect(
+          screen.getByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+        ).toBeInTheDocument();
+      });
+    });
+
+    it('shows no pagination when neither a page size nor cursor pagination is given', async () => {
+      await renderTable({ results: manyResults });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('common-search-results-table'),
+        ).toBeInTheDocument();
+      });
+      expect(
+        screen.queryByText('COMMON_SEARCH_PAGINATION_ITEMS_PER_PAGE'),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Photo field', () => {
+    const photoFields: ResultFieldConfig[] = [
+      {
+        translationKey: 'PATIENT_QUEUE_COLUMN_IMAGE',
+        expression: 'photo',
+        type: 'image',
+      },
+    ];
+    const photoUrl = '/openmrs/ws/rest/v1/patientImage?patientUuid=abc';
+
+    const renderPhoto = async (value: unknown) => {
+      mockJsonata.mockReturnValue({
+        evaluate: jest.fn().mockResolvedValue(value),
+      });
+      await renderTable({
+        resultFields: photoFields,
+        results: [{ id: '1', photo: value }],
+      });
+    };
+
+    it('shows the value as an image', async () => {
+      await renderPhoto(photoUrl);
+      const image = await screen.findByTestId('photo-image');
+      expect(image).toHaveAttribute('src', photoUrl);
+      expect(image).toHaveAttribute('alt', '');
+      expect(image).toHaveAttribute('loading', 'lazy');
+    });
+
+    it('shows a placeholder when there is no value', async () => {
+      await renderPhoto('');
+      expect(
+        await screen.findByTestId('photo-placeholder'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('photo-image')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the placeholder when the image cannot be loaded', async () => {
+      await renderPhoto(photoUrl);
+      fireEvent.error(await screen.findByTestId('photo-image'));
+      expect(
+        await screen.findByTestId('photo-placeholder'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('photo-image')).not.toBeInTheDocument();
+    });
+
+    it('asks the photo column for the least width it needs', async () => {
+      await renderPhoto(photoUrl);
+      await screen.findByTestId('photo-image');
+      const headers = screen.getAllByRole('columnheader');
+      expect(headers).toHaveLength(1);
+      expect(headers[0]).toHaveStyle({ width: '1%' });
+    });
+
+    it('does not wrap the photo in a link', async () => {
+      mockJsonata.mockReturnValue({
+        evaluate: jest.fn().mockResolvedValue(photoUrl),
+      });
+      await renderTable({
+        resultFields: [{ ...photoFields[0], action: 'openPatient' }],
+        actions: [
+          {
+            key: 'openPatient',
+            type: 'navigate',
+            navigationURL: '/clinical/{id}',
+          },
+        ],
+        results: [{ id: '1', photo: photoUrl }],
+      });
+      expect(await screen.findByTestId('photo-image')).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
   });
 });

@@ -1,9 +1,9 @@
 import { UserLocation, UserPrivilege } from '@bahmni/services';
+import type { ResultFieldConfig } from '../../../shared/models';
 import {
   CommonSearchWidgetConfig,
   CriterionConfig,
   CriterionRow,
-  ResultFieldConfig,
 } from '../../models';
 
 const mockResultFields: ResultFieldConfig[] = [
