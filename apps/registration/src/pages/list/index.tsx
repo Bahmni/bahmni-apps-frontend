@@ -1,18 +1,7 @@
-import {
-  BaseLayout,
-  CodeSnippetSkeleton,
-  Header,
-  Button,
-} from '@bahmni/design-system';
-import {
-  BAHMNI_HOME_PATH,
-  useTranslation,
-  filterExtensionsByPrivileges,
-  groupExtensionsByPoint,
-  type SearchExtension,
-} from '@bahmni/services';
-import { useUserPrivilege } from '@bahmni/widgets';
-import { Suspense, useMemo } from 'react';
+import { Button, Header } from '@bahmni/design-system';
+import { BAHMNI_HOME_PATH, useTranslation } from '@bahmni/services';
+import { SearchExtensionPage } from '@bahmni/widgets';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { RegistrationUserMenu } from '../../components/common/RegistrationUserMenu';
 import { useRegistrationConfig } from '../../providers/registrationConfig';
@@ -23,7 +12,6 @@ const RegistrationList = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { registrationConfig } = useRegistrationConfig();
-  const { userPrivileges } = useUserPrivilege();
 
   const breadcrumbItems = useMemo(
     () => [
@@ -41,31 +29,14 @@ const RegistrationList = () => {
     navigate('/registration/patient/new');
   };
 
-  const extensionsByPoint = useMemo(
-    () => groupExtensionsByPoint(registrationConfig?.extensions ?? []),
-    [registrationConfig],
-  );
-
-  const visibleHandlers = useMemo(
-    () =>
-      Array.from(extensionsByPoint.entries())
-        .map(([pointId, extensions]) => ({
-          pointId,
-          Handler: EXTENSION_HANDLERS[pointId],
-          filtered: filterExtensionsByPrivileges(
-            extensions,
-            userPrivileges,
-          ).filter(
-            (e): e is SearchExtension =>
-              !!e.extensionParams && 'searchHandler' in e.extensionParams,
-          ),
-        }))
-        .filter(({ Handler, filtered }) => !!Handler && filtered.length > 0),
-    [extensionsByPoint, userPrivileges],
-  );
-
   return (
-    <BaseLayout
+    <SearchExtensionPage
+      id="registration-list-page"
+      ariaLabel="Registration List Page"
+      extensions={registrationConfig?.extensions ?? []}
+      handlers={EXTENSION_HANDLERS}
+      breadcrumbItems={breadcrumbItems}
+      tabListLabel="Search Extensions"
       header={
         <div
           id="registration-list-page-header"
@@ -87,44 +58,6 @@ const RegistrationList = () => {
             ]}
             userMenu={<RegistrationUserMenu />}
           />
-        </div>
-      }
-      main={
-        <div
-          id="registration-list-page"
-          data-testid="registration-list-page-test-id"
-          aria-label="Registration List Page"
-          className={styles.page}
-        >
-          {visibleHandlers.length > 0 ? (
-            visibleHandlers.map(({ pointId, Handler, filtered }) => (
-              <div
-                key={pointId}
-                id={pointId}
-                data-testid={`${pointId}-test-id`}
-              >
-                <Suspense
-                  fallback={
-                    <CodeSnippetSkeleton
-                      type="multi"
-                      className={styles.loading}
-                    />
-                  }
-                >
-                  <Handler extensions={filtered} />
-                </Suspense>
-              </div>
-            ))
-          ) : (
-            <p
-              id="no-extensions-configured"
-              data-testid="no-extensions-configured-test-id"
-              aria-label="No extensions configured"
-              className={styles.message}
-            >
-              {t('NO_EXTENSIONS_CONFIGURED')}
-            </p>
-          )}
         </div>
       }
     />

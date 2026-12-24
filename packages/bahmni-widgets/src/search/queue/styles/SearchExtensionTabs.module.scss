@@ -7,7 +7,7 @@
 }
 
 .message {
-  @include type-style('body-compact-01');
+  @include type-style("body-compact-01");
   color: $support-error;
   font-style: italic;
   text-align: center;

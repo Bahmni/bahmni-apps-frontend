@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "Patient Documents Config Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "extensions": {
+      "type": "array",
+      "description": "List of app-specific extension configurations",
+      "items": {
+        "type": "object",
+        "required": ["id", "extensionPointId", "translationKey"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "extensionPointId": {
+            "type": "string"
+          },
+          "translationKey": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number"
+          },
+          "requiredPrivileges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extensionParams": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "searchHandler": {
+                "type": "string"
+              },
+              "configUrl": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

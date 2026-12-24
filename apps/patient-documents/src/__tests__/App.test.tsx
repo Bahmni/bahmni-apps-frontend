@@ -26,6 +26,7 @@ jest.mock('@bahmni/widgets', () => ({
   NotificationServiceComponent: () => null,
   UserPrivilegeProvider: ({ children }: { children: React.ReactNode }) =>
     children,
+  UserActionProvider: ({ children }: { children: React.ReactNode }) => children,
   ActivePractitionerProvider: ({ children }: { children: React.ReactNode }) =>
     children,
 }));
@@ -36,6 +37,11 @@ jest.mock('../providers/patientDocumentsConfig', () => ({
   }: {
     children: React.ReactNode;
   }) => children,
+}));
+
+jest.mock('../pages/list', () => ({
+  __esModule: true,
+  default: () => <div data-testid="queue-page" />,
 }));
 
 jest.mock('@tanstack/react-query-devtools', () => ({
@@ -54,6 +60,15 @@ describe('App', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('loading')).toBeInTheDocument();
+  });
+
+  it('opens the patient documents queue at the app root', async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('queue-page')).toBeInTheDocument();
   });
 
   it('renders the app after initialization', async () => {

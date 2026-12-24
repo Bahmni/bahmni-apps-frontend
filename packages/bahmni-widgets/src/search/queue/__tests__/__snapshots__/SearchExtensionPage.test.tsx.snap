@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`ClinicalList Snapshot matches snapshot 1`] = `
+exports[`SearchExtensionPage Snapshot matches snapshot with no extensions 1`] = `
 <div
   aria-label="base-layout-aria-label"
   class="_layout_1avlc_85"
@@ -38,7 +38,7 @@ exports[`ClinicalList Snapshot matches snapshot 1`] = `
             class="cds--link"
             dir="auto"
           >
-            CLINICAL_LABEL
+            CURRENT_LABEL
           </span>
         </li>
       </ol>
@@ -59,13 +59,12 @@ exports[`ClinicalList Snapshot matches snapshot 1`] = `
     id="main-display-area"
   >
     <div
-      aria-label="Clinical List Page"
+      aria-label="Example Page"
       class="page"
-      data-testid="clinical-list-page-test-id"
-      id="clinical-list-page"
+      data-testid="example-page-test-id"
+      id="example-page"
     >
       <p
-        aria-label="No extensions configured"
         class="message"
         data-testid="no-extensions-configured-test-id"
         id="no-extensions-configured"
