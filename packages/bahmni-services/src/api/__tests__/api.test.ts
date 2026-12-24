@@ -4,7 +4,7 @@ import client from '../client';
 
 // Mock dependencies
 jest.mock('../constants', () => ({
-  LEGACY_LOGIN_REDIRECT_PATH: '/login',
+  LOGIN_REDIRECT_PATH: '/login',
   BINARY_RESPONSE_TYPES: [],
 }));
 
