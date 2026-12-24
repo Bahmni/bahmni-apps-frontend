@@ -1,6 +1,6 @@
 import { Bundle, Patient } from 'fhir/r4';
 import { del, get, post, put } from '../api';
-import { APP_PROPERTY_URL } from '../applicationConfigService/constants';
+import { getAppPropertyValue } from '../applicationConfigService';
 import { BIRTH_TIME_EXT_URL } from '../constants/fhir';
 import { PATIENT_NOT_FOUND_ERROR_KEY } from '../errorHandling';
 import { getUserLoginLocation } from '../userService';
@@ -445,7 +445,13 @@ export const updateFhirPatient = <TReq>(
  * @returns Promise<Record<string, string>> - Object mapping gender codes to display names (e.g., {"M": "Male"})
  */
 export const getGenders = async (): Promise<Record<string, string>> => {
-  return get<Record<string, string>>(APP_PROPERTY_URL('mrs.genders'));
+  const value = await getAppPropertyValue('mrs.genders', 'commons');
+  if (!value) return {};
+  try {
+    return JSON.parse(value) as Record<string, string>;
+  } catch {
+    return {};
+  }
 };
 
 /**
@@ -574,10 +580,11 @@ export const parseTelecomAttributeTypeMap = (
 export const getTelecomAttributeTypeMap = async (): Promise<
   TelecomAttributeTypeMapping[]
 > => {
-  const response = await get<string | null>(
-    APP_PROPERTY_URL(TELECOM_ATTRIBUTE_TYPE_MAP_PROPERTY),
+  const value = await getAppPropertyValue(
+    TELECOM_ATTRIBUTE_TYPE_MAP_PROPERTY,
+    'core',
   );
-  return parseTelecomAttributeTypeMap(response ? String(response) : null);
+  return parseTelecomAttributeTypeMap(value);
 };
 export const getRelatedPersonsByPatient = async (
   patientUuid: string,

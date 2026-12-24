@@ -9,8 +9,7 @@ export const SAVE_USER_LOCATION_URL = (userUuid: string) =>
   OPENMRS_REST_V1 + `/user/${userUuid}?v=full`;
 export const USER_PROPERTIES_URL = (userUuid: string) =>
   OPENMRS_REST_V1 + `/user/${userUuid}?v=custom:(userProperties)`;
-export const APP_SETTINGS_URL = (module: string) =>
-  OPENMRS_REST_V1 + `/bahmni/app/setting?module=${module}`;
+export { APP_SETTINGS_URL } from '../constants/app';
 export const DEFAULT_DATE_FORMAT_PROPERTY = 'default_dateFormat';
 export const ALLOWED_DOMAINS_PROPERTY =
   'bahmni.duplicateCheckExtensions.allowedDomains';

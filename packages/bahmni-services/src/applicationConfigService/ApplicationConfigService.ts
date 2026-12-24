@@ -1,15 +1,32 @@
 import { get } from '../api';
-import { APP_PROPERTY_URL, AUDIT_LOG_APP_PROPERTY } from './constants';
+import type { AppSettingsResponse } from '../patientService/models';
+import { APP_SETTINGS_URL, AUDIT_LOG_APP_PROPERTY } from './constants';
 
-// The API returns the raw value directly, not wrapped in an object
-type AppPropertyResponse = string | boolean | number;
-
-// Cache for app properties
+// Cache for app properties, keyed by module + property
 const appPropertyCache = new Map<string, string | null>();
+
+/**
+ * Read a global property from the module-scoped Bahmni app settings endpoint.
+ * Returns the raw value as a string, or null when the property is not set.
+ * @param property - The global property name
+ * @param module - The Bahmni module that owns the property (e.g. 'core', 'commons')
+ * @returns Promise<string | null>
+ */
+export const getAppPropertyValue = async (
+  property: string,
+  module: string,
+): Promise<string | null> => {
+  const settings = await get<AppSettingsResponse>(APP_SETTINGS_URL(module));
+  const value = settings?.find(
+    (setting) => setting.property === property,
+  )?.value;
+  return value ? String(value) : null;
+};
 
 /**
  * Get app property value from OpenMRS
  * @param property - The app property name
+ * @param module - The Bahmni module that owns the property
  * @returns Promise<string | null>
  */
 /**
@@ -19,35 +36,22 @@ const appPropertyCache = new Map<string, string | null>();
  */
 export const getAppProperty = async (
   property: string,
+  module: string,
 ): Promise<string | null> => {
-  // try {
-  if (appPropertyCache.has(property)) {
-    return appPropertyCache.get(property) ?? null;
+  const cacheKey = `${module}:${property}`;
+  if (appPropertyCache.has(cacheKey)) {
+    return appPropertyCache.get(cacheKey) ?? null;
   }
-  const response = await get<AppPropertyResponse>(APP_PROPERTY_URL(property));
-
-  // The API returns the raw value directly, not wrapped in an object
-  const value = response ? String(response) : null;
-  appPropertyCache.set(property, value);
+  const value = await getAppPropertyValue(property, module);
+  appPropertyCache.set(cacheKey, value);
   return value;
-  //  TODO: handle specific error cases when fetching app property fails
-  // } catch (error) {
-  //   // eslint-disable-next-line no-console
-  //   console.error(
-  //     i18next.t('APP_PROPERTY_FETCH_FAILED', {
-  //       property,
-  //     }),
-  //     error,
-  //   );
-  //   return null;
-  // }
 };
+
 /**
  * Check if audit logging is enabled
  * @returns Promise<boolean>
  */
 export const isAuditLogEnabled = async (): Promise<boolean> => {
-  // try {
-  const value = await getAppProperty(AUDIT_LOG_APP_PROPERTY);
+  const value = await getAppProperty(AUDIT_LOG_APP_PROPERTY, 'commons');
   return value === 'true';
 };
