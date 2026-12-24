@@ -1805,6 +1805,69 @@ describe('PatientRegister', () => {
       expect(lastPrintProps().printOptions).toEqual([allowed]);
     });
 
+    it('should offer the standard and local registration cards independently', async () => {
+      const standard = PRINT_OPTION;
+      const local = {
+        translationKey: 'REGISTRATION_PRINT_REGISTRATION_CARD_LOCAL',
+        templateId: 'REG_CARD_LOCAL_V1',
+      };
+      mockConfig([standard, local]);
+      mockPrivileges([]);
+      mockSavedPatient();
+
+      renderComponent();
+      await screen.findByTestId('print-registration-card');
+
+      expect(lastPrintProps().printOptions).toEqual([standard, local]);
+    });
+
+    it('should hide only the local registration card when the user lacks its privilege', async () => {
+      const local = {
+        translationKey: 'REGISTRATION_PRINT_REGISTRATION_CARD_LOCAL',
+        templateId: 'REG_CARD_LOCAL_V1',
+        privileges: ['app:registration:printlocalcard'],
+      };
+      mockConfig([PRINT_OPTION, local]);
+      mockPrivileges([{ name: 'app:registration' }]);
+      mockSavedPatient();
+
+      renderComponent();
+      await screen.findByTestId('print-registration-card');
+
+      expect(lastPrintProps().printOptions).toEqual([PRINT_OPTION]);
+    });
+
+    it('should hide only the standard registration card when the user lacks its privilege', async () => {
+      const standard = {
+        ...PRINT_OPTION,
+        privileges: ['app:registration:printstandardcard'],
+      };
+      const local = {
+        translationKey: 'REGISTRATION_PRINT_REGISTRATION_CARD_LOCAL',
+        templateId: 'REG_CARD_LOCAL_V1',
+        privileges: ['app:registration'],
+      };
+      mockConfig([standard, local]);
+      mockPrivileges([{ name: 'app:registration' }]);
+      mockSavedPatient();
+
+      renderComponent();
+      await screen.findByTestId('print-registration-card');
+
+      expect(lastPrintProps().printOptions).toEqual([local]);
+    });
+
+    it('should not offer the local registration card when it is not configured', async () => {
+      mockConfig([PRINT_OPTION]);
+      mockPrivileges([]);
+      mockSavedPatient();
+
+      renderComponent();
+      await screen.findByTestId('print-registration-card');
+
+      expect(lastPrintProps().printOptions).toEqual([PRINT_OPTION]);
+    });
+
     it('should keep an unrestricted option for a user with no privileges', async () => {
       mockConfig([PRINT_OPTION]);
       mockPrivileges([]);
