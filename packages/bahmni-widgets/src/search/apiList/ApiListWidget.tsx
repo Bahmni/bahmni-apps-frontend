@@ -255,6 +255,7 @@ const ApiListWidget = ({
           config={{ resultFields, actions: config.actions }}
           results={filteredRows as ApiListRow[]}
           defaultPageSize={config.pageSize}
+          pageResetKey={searchTerm}
           layout="auto"
           emptyStateMessage={t('API_LIST_NO_RESULTS')}
         />

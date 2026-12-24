@@ -12,7 +12,7 @@ exports[`ResultsTable Snapshot matches snapshot for empty state 1`] = `
     >
       <h2
         class="cds--data-table-header__title"
-        id="tc-_r_r_-title"
+        id="tc-_r_3c_-title"
       >
         COMMON_SEARCH_RESULTS_TABLE_TITLE
       </h2>
@@ -22,7 +22,7 @@ exports[`ResultsTable Snapshot matches snapshot for empty state 1`] = `
     >
       <table
         aria-label="COMMON_SEARCH_RESULTS_TABLE_TITLE"
-        aria-labelledby="tc-_r_r_-title"
+        aria-labelledby="tc-_r_3c_-title"
         class="cds--data-table cds--data-table--md"
       >
         <thead>
@@ -96,7 +96,7 @@ exports[`ResultsTable Snapshot matches snapshot with data 1`] = `
     >
       <h2
         class="cds--data-table-header__title"
-        id="tc-_r_11_-title"
+        id="tc-_r_3f_-title"
       >
         COMMON_SEARCH_RESULTS_TABLE_TITLE
       </h2>
@@ -106,7 +106,7 @@ exports[`ResultsTable Snapshot matches snapshot with data 1`] = `
     >
       <table
         aria-label="COMMON_SEARCH_RESULTS_TABLE_TITLE"
-        aria-labelledby="tc-_r_11_-title"
+        aria-labelledby="tc-_r_3f_-title"
         class="cds--data-table cds--data-table--md"
       >
         <thead>

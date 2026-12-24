@@ -216,6 +216,15 @@ describe('ApiListWidget', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('passes the search term to the table, so the page only resets when the search changes', async () => {
+    renderWidget();
+    await screen.findByTestId('results-table');
+    expect(mockTableProps.pageResetKey).toBe('');
+
+    search('amina');
+    expect(mockTableProps.pageResetKey).toBe('amina');
+  });
+
   it('shows the whole list when the config has no page size', async () => {
     const { pageSize: _pageSize, ...withoutPageSize } = config;
     mockGetConfig.mockResolvedValue(withoutPageSize);

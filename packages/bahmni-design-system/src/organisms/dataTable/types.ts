@@ -55,6 +55,16 @@ export interface DefaultPaginationConfig {
   pageSize?: number;
   pageSizes?: number[];
   labels?: DataTablePaginationLabels;
+  /**
+   * Keeps the current page when the rows are replaced, for example by a
+   * refresh. The page is only pulled back when it no longer exists. The table
+   * still returns to the first page when it is sorted or filtered, and when
+   * `resetKey` changes. Without this the table returns to the first page
+   * every time the rows change.
+   */
+  keepPageOnRowsChange?: boolean;
+  /** With `keepPageOnRowsChange`, a change of this value returns the table to the first page. */
+  resetKey?: string;
 }
 
 export interface ManualPaginationConfig<T> {

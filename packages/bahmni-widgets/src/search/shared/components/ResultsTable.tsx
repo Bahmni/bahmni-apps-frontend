@@ -59,6 +59,12 @@ export interface ResultsTableProps {
   defaultPageSize?: number;
   /** `fixed` gives every column the same width; `auto` sizes columns to their content. */
   layout?: 'fixed' | 'auto';
+  /**
+   * Keeps the current page when `results` are replaced, for example by a
+   * refresh, and goes back to the first page only when this value changes.
+   * Without it the table returns to the first page on every change.
+   */
+  pageResetKey?: string;
 }
 
 type ResultRow = Record<string, unknown> & { id: string };
@@ -81,6 +87,21 @@ const navigateSet = (
 
 type ResolvedField = { id: string; field: ResultFieldConfig };
 
+// A stable id lets the table keep a row's element when the list refreshes, so
+// photos do not reload and a selection survives. Ids that repeat, or rows with
+// no id, fall back to the row position.
+const rowIdsOf = (results: unknown[]): string[] => {
+  const seen = new Set<string>();
+  return results.map((item, index) => {
+    const { id, uuid } = item as Record<string, unknown>;
+    const raw = id ?? uuid;
+    const candidate = raw != null && raw !== '' ? String(raw) : `row-${index}`;
+    const rowId = seen.has(candidate) ? `${candidate}-${index}` : candidate;
+    seen.add(rowId);
+    return rowId;
+  });
+};
+
 const evaluateRows = async (
   results: unknown[],
   resolvedFields: ResolvedField[],
@@ -94,14 +115,11 @@ const evaluateRows = async (
     transform: field.transform ? resultTransforms[field.transform] : undefined,
   }));
 
+  const rowIds = rowIdsOf(results);
+
   return Promise.all(
-    results.map(async (item) => {
-      const row: Record<string, unknown> = {
-        id:
-          (item as Record<string, unknown>).id != null
-            ? String((item as Record<string, unknown>).id)
-            : generateUUID(),
-      };
+    results.map(async (item, index) => {
+      const row: Record<string, unknown> = { id: rowIds[index] };
       for (const { key, expr, field, transform } of compiled) {
         const value = await expr.evaluate(item as Record<string, unknown>);
 
@@ -144,12 +162,13 @@ const ResultsTable = ({
   emptyStateMessage,
   defaultPageSize,
   layout = 'fixed',
+  pageResetKey,
 }: ResultsTableProps) => {
   const { resultFields, actions, pageSize, batchSize, rowSelectMode } = config;
   const { t } = useTranslation();
   const userPrivileges =
     useContext(UserPrivilegeContext)?.userPrivileges ?? null;
-  const [rows, setRows] = useState<ResultRow[]>([]);
+  const [rows, setRows] = useState<ResultRow[] | null>(null);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
 
   const allowedActions = useMemo(() => {
@@ -200,9 +219,19 @@ const ResultsTable = ({
   useEffect(() => {
     if (expressionError) return;
     setEvaluationError(null);
+    let cancelled = false;
     evaluateRows(results, resolvedFields, t, actions)
-      .then(setRows)
-      .catch(() => setEvaluationError(t('COMMON_SEARCH_EVALUATION_ERROR')));
+      .then((evaluated) => {
+        if (!cancelled) setRows(evaluated);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEvaluationError(t('COMMON_SEARCH_EVALUATION_ERROR'));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [results, resolvedFields, actions, expressionError, t]);
 
   const errorStateMessage = expressionError ?? evaluationError;
@@ -287,7 +316,8 @@ const ResultsTable = ({
             }))
       }
       columns={columns}
-      rows={rows}
+      rows={rows ?? []}
+      loading={rows === null}
       accessor={sortValue}
       rowSelectMode={rowSelectMode}
       onRowSelectionChange={onRowSelect}
@@ -317,6 +347,9 @@ const ResultsTable = ({
                 mode: 'default',
                 pageSize: defaultPageSize,
                 labels: paginationLabels,
+                ...(pageResetKey === undefined
+                  ? {}
+                  : { keepPageOnRowsChange: true, resetKey: pageResetKey }),
               }
             : undefined
       }

@@ -180,25 +180,174 @@ describe('ResultsTable', () => {
     );
   });
 
-  describe('Row id resolution', () => {
-    it('uses item.id as row id when id is present', async () => {
+  describe('Row ids', () => {
+    const rowTestIds = () =>
+      screen
+        .getAllByTestId(/^table-row-/)
+        .map((row) => row.getAttribute('data-testid'));
+
+    it('uses item.id as the row id', async () => {
       await renderTable();
       await waitFor(() => {
-        expect(
-          screen.getByTestId('common-search-results-table'),
-        ).toBeInTheDocument();
+        expect(rowTestIds()).toEqual(['table-row-1', 'table-row-2']);
+      });
+    });
+
+    it('uses item.uuid when the item has no id', async () => {
+      await renderTable({ results: [{ uuid: 'u-1' }, { uuid: 'u-2' }] });
+      await waitFor(() => {
+        expect(rowTestIds()).toEqual(['table-row-u-1', 'table-row-u-2']);
+      });
+    });
+
+    it('falls back to the row position when the item has neither', async () => {
+      await renderTable({
+        results: [mockResultWithoutId, mockResultWithoutId],
+      });
+      await waitFor(() => {
+        expect(rowTestIds()).toEqual(['table-row-row-0', 'table-row-row-1']);
       });
       expect(mockGenerateUUID).toHaveBeenCalledTimes(2);
     });
 
-    it('generates a UUID as row id when item has no id', async () => {
-      await renderTable({ results: [mockResultWithoutId] });
+    it('keeps rows apart when an id repeats', async () => {
+      await renderTable({ results: [{ id: 'a' }, { id: 'a' }] });
       await waitFor(() => {
-        expect(
-          screen.getByTestId('common-search-results-table'),
-        ).toBeInTheDocument();
+        expect(rowTestIds()).toEqual(['table-row-a', 'table-row-a-1']);
       });
-      expect(mockGenerateUUID).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('Refreshing the results', () => {
+    const fields: ResultFieldConfig[] = [
+      { translationKey: 'NAME', expression: 'name' },
+    ];
+    const table = (results: unknown[], pageResetKey?: string) => (
+      <UserPrivilegeProvider>
+        <ResultsTable
+          config={{ resultFields: fields }}
+          results={results}
+          defaultPageSize={5}
+          pageResetKey={pageResetKey}
+        />
+      </UserPrivilegeProvider>
+    );
+    const readsName = () =>
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => item[expression],
+      }));
+
+    it('keeps the same row element when the list refreshes with the same rows', async () => {
+      readsName();
+      const { rerender } = render(
+        table([
+          { uuid: 'u-1', name: 'One' },
+          { uuid: 'u-2', name: 'Two' },
+        ]),
+      );
+      await act(async () => {});
+      const before = screen.getByTestId('table-row-u-1');
+
+      rerender(
+        table([
+          { uuid: 'u-1', name: 'One' },
+          { uuid: 'u-2', name: 'Two' },
+        ]),
+      );
+      await act(async () => {});
+
+      expect(screen.getByTestId('table-row-u-1')).toBe(before);
+    });
+
+    it('does not show the empty state before the first rows are ready', async () => {
+      render(table(mockResults));
+      expect(
+        screen.queryByText('COMMON_SEARCH_NO_RESULTS'),
+      ).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getAllByTestId(/^table-row-/)).toHaveLength(2);
+      });
+    });
+
+    it('ignores an earlier evaluation that finishes after a newer one', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      mockJsonata.mockImplementation((expression: string) => ({
+        evaluate: async (item: Record<string, unknown>) => {
+          if (item.slow) await gate;
+          return item[expression];
+        },
+      }));
+      const { rerender } = render(
+        table([{ id: 'old', name: 'Old row', slow: true }]),
+      );
+      rerender(table([{ id: 'new', name: 'New row' }]));
+      await screen.findByText('New row');
+
+      await act(async () => {
+        release();
+        await gate;
+      });
+
+      expect(screen.getByText('New row')).toBeInTheDocument();
+      expect(screen.queryByText('Old row')).not.toBeInTheDocument();
+    });
+
+    describe('on a paged list', () => {
+      const people = Array.from({ length: 12 }, (_, i) => ({
+        id: `${i + 1}`,
+        name: `Person ${i + 1}`,
+      }));
+      const copy = () => people.map((person) => ({ ...person }));
+      const goToNextPage = async () => {
+        await userEvent.click(
+          screen.getByRole('button', {
+            name: 'COMMON_SEARCH_PAGINATION_NEXT_PAGE',
+          }),
+        );
+      };
+
+      it('keeps the page the user is on while the reset key stays the same', async () => {
+        readsName();
+        const { rerender } = render(table(people, 'same'));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy(), 'same'));
+        await act(async () => {});
+
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+        expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+      });
+
+      it('goes back to the first page when the reset key changes', async () => {
+        readsName();
+        const { rerender } = render(table(people, 'first'));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy(), 'second'));
+
+        expect(await screen.findByText('Person 1')).toBeInTheDocument();
+        expect(screen.queryByText('Person 6')).not.toBeInTheDocument();
+      });
+
+      it('goes back to the first page on every change when no reset key is given', async () => {
+        readsName();
+        const { rerender } = render(table(people));
+        await screen.findByText('Person 1');
+        await goToNextPage();
+        expect(screen.getByText('Person 6')).toBeInTheDocument();
+
+        rerender(table(copy()));
+
+        expect(await screen.findByText('Person 1')).toBeInTheDocument();
+        expect(screen.queryByText('Person 6')).not.toBeInTheDocument();
+      });
     });
   });
 
