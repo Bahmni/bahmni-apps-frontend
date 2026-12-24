@@ -1,3 +1,7 @@
+import { get } from '../api';
+import { APP_EXTENSIONS_URL, APPS_CONFIG_BASE_URL } from './constants';
+import type { AppExtensionsResponse } from './models';
+
 export interface Module {
   id: string;
   extensionPointId: string;
@@ -12,7 +16,7 @@ export interface Module {
   exclusiveOfflineModule?: boolean;
 }
 
-const BASE_URL = '/bahmni_config/openmrs/apps';
+const BASE_URL = APPS_CONFIG_BASE_URL;
 const EXTENSION_POINT_HOME = 'org.bahmni.home.dashboard';
 
 const toArray = (data: Module[] | Record<string, Module>): Module[] =>
@@ -36,6 +40,15 @@ export const fetchModuleExtensions = async (
     throw error;
   }
 };
+
+/**
+ * GET <app>/extension.json (legacy file, not `v2/extension.json`): the raw object map of extension entries, or `null`
+ * when the body is empty. The caller validates it.
+ */
+export const fetchAppExtensions = (
+  appName: string,
+): Promise<AppExtensionsResponse | null> =>
+  get<AppExtensionsResponse | null>(APP_EXTENSIONS_URL(appName));
 
 export const getExtensionsByPoint = (
   extensions: Module[],

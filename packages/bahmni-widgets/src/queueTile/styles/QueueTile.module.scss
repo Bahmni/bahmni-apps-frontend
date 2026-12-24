@@ -1,0 +1,85 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+$photo-size: $spacing-08;
+
+// Tile of one patient: at least 72 px high (>= 44 px touch target), the whole tile is one button.
+.tile {
+  display: flex;
+  align-items: center;
+  gap: $spacing-04;
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  min-inline-size: 0;
+  padding: $spacing-04;
+  color: $text-primary;
+  text-align: start;
+  cursor: pointer;
+  border: 1px solid $border-subtle-01;
+  border-radius: 0;
+  background-color: $layer-01;
+
+  &:hover {
+    background-color: $layer-hover-01;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+}
+
+// A row without a uuid cannot be opened: reduced emphasis, not removed from the tab order.
+.disabled {
+  color: $text-disabled;
+  cursor: not-allowed;
+
+  &:hover {
+    background-color: $layer-01;
+  }
+}
+
+.photo,
+.fallback {
+  flex: 0 0 auto;
+  inline-size: $photo-size;
+  block-size: $photo-size;
+  border-radius: 50%;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $icon-secondary;
+  background-color: $layer-accent-01;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.name {
+  @include type-style("body-compact-01");
+
+  overflow-wrap: anywhere;
+}
+
+.identifier {
+  @include type-style("label-01");
+
+  color: $text-secondary;
+  overflow-wrap: anywhere;
+}
+
+.admitted {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+}

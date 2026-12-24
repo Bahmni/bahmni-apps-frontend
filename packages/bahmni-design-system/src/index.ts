@@ -7,6 +7,32 @@ export {
 } from './utils/applyTheme';
 
 export {
+  useMediaQuery,
+  useCssColorVariable,
+  useReturnFocus,
+  useWindowedRows,
+} from './hooks';
+export { splitBoldSegments, type TextSegment } from './utils/boldSegments';
+export {
+  DEFAULT_WINDOW_TILE_SIZE,
+  getWindowBatchSize,
+} from './utils/windowing';
+
+export {
+  CSS_NAMED_COLORS,
+  sanitizeCssColor,
+  parseCssColor,
+  getRelativeLuminance,
+  getReadableTextTone,
+} from './utils/cssColors';
+
+export {
+  getGridArrowTarget,
+  type GridArrowKey,
+  type NavigableGrid,
+} from './utils/gridNavigation';
+
+export {
   Add,
   Close,
   DocumentView,
@@ -25,6 +51,7 @@ export { Breadcrumb, type BreadcrumbProps } from './atoms/breadcrumb';
 export { Tile, type TileProps } from './atoms/tile';
 export { ClickableTile, type ClickableTileProps } from './atoms/clickableTile';
 export { Tag, type TagProps } from './atoms/tag';
+export { Tooltip, type TooltipProps } from './atoms/tooltip';
 export { SelectableTag, type SelectableTagProps } from './atoms/selectableTag';
 export {
   Icon,
@@ -94,6 +121,38 @@ export {
 } from './molecules/simpleDataTable';
 export { TooltipIcon, type TooltipIconProps } from './molecules/tooltipIcon';
 export { StatusTag, type StatusTagProps } from './molecules/statusTag';
+export {
+  ToggleButtonGroup,
+  type ToggleButtonGroupProps,
+  type ToggleButtonGroupItem,
+} from './molecules/toggleButtonGroup';
+export {
+  TagPicker,
+  type TagPickerProps,
+  type TagPickerItem,
+  type TagPickerLabels,
+} from './molecules/tagPicker';
+export {
+  OccupancyTile,
+  type OccupancyTileProps,
+  type OccupancyTileStat,
+  type OccupancyTileMeter,
+} from './molecules/occupancyTile';
+export {
+  Legend,
+  type LegendProps,
+  type LegendItem,
+  type LegendSwatchVariant,
+} from './molecules/legend';
+export {
+  WindowedTileList,
+  type WindowedTileListProps,
+} from './molecules/windowedTileList';
+export {
+  StatSummary,
+  type StatSummaryProps,
+  type StatSummaryItem,
+} from './molecules/statSummary';
 export { SkeletonText, type SkeletonTextProps } from './atoms/skeletonText';
 export {
   SkeletonPlaceholder,

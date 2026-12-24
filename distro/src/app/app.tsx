@@ -40,6 +40,11 @@ const ReportsApp = lazy(() =>
     default: module.ReportsApp,
   })),
 );
+const InpatientManagementApp = lazy(() =>
+  import('@bahmni/inpatient-management-app').then((module) => ({
+    default: module.InpatientManagementApp,
+  })),
+);
 
 export function App() {
   const { pathname } = useLocation();
@@ -63,6 +68,10 @@ export function App() {
           />
           <Route path="/admin/*" element={<AdminApp />} />
           <Route path="/reports/*" element={<ReportsApp />} />
+          <Route
+            path="/inpatient-management/*"
+            element={<InpatientManagementApp />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

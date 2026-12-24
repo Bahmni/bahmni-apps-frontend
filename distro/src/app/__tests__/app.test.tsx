@@ -21,6 +21,10 @@ jest.mock('@bahmni/reports-app', () => ({
   ReportsApp: () => <div data-testid="reports-page" />,
 }));
 
+jest.mock('@bahmni/inpatient-management-app', () => ({
+  InpatientManagementApp: () => <div data-testid="inpatient-management-page" />,
+}));
+
 jest.mock('@bahmni/widgets', () => ({
   AppContextProvider: ({
     children,
@@ -128,5 +132,16 @@ describe('App', () => {
 
     await act(async () => {});
     expect(screen.getByTestId('reports-page')).toBeInTheDocument();
+  });
+
+  it('FR-SHELL-001: renders the inpatient-management route lazily', async () => {
+    render(
+      <MemoryRouter initialEntries={['/inpatient-management/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {});
+    expect(screen.getByTestId('inpatient-management-page')).toBeInTheDocument();
   });
 });

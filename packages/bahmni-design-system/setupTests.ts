@@ -45,3 +45,55 @@ global.DOMRect = class DOMRect {
     };
   }
 };
+
+// jsdom has no IntersectionObserver. Tests drive windowed lists through `globalThis.triggerIntersection`.
+const intersectionObservers = new Set<MockIntersectionObserver>();
+
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly thresholds: ReadonlyArray<number> = [];
+  readonly elements = new Set<Element>();
+
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    intersectionObservers.add(this);
+  }
+
+  observe(element: Element) {
+    this.elements.add(element);
+  }
+
+  unobserve(element: Element) {
+    this.elements.delete(element);
+  }
+
+  disconnect() {
+    this.elements.clear();
+    intersectionObservers.delete(this);
+  }
+
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  notify(element: Element, isIntersecting: boolean) {
+    this.callback(
+      [{ target: element, isIntersecting } as IntersectionObserverEntry],
+      this,
+    );
+  }
+}
+
+Object.defineProperty(globalThis, 'IntersectionObserver', {
+  writable: true,
+  value: MockIntersectionObserver,
+});
+
+Object.defineProperty(globalThis, 'triggerIntersection', {
+  writable: true,
+  value: (element: Element, isIntersecting: boolean) => {
+    [...intersectionObservers]
+      .filter((observer) => observer.elements.has(element))
+      .forEach((observer) => observer.notify(element, isIntersecting));
+  },
+});

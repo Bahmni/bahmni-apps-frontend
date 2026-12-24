@@ -1,0 +1,1 @@
+export { QueueTabLabel } from './QueueTabLabel';

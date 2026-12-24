@@ -164,3 +164,58 @@ export {
 } from './moduleTiles';
 
 export { deriveFormSchemaData } from './utils/Observations';
+
+// Bed layout display controls (provisional placement, R-51 c; the host app derives the view data and ships the keys)
+export { BedCell, type BedCellProps, type BedCellView } from './bedCell';
+export { BedGrid, type BedGridProps } from './bedGrid';
+export {
+  BedList,
+  listHeadingKey,
+  type BedListFailure,
+  type BedListProps,
+  type BedListStatus,
+} from './bedList';
+export {
+  BedToolbar,
+  type BedToolbarProps,
+  type BedToolbarSlots,
+} from './bedToolbar';
+export type {
+  BedGridCell,
+  BedGridRows,
+  BedLayoutItem,
+  BedLayoutPatient,
+  BedLayoutRoom,
+  BedListRow,
+  BedListSort,
+  BedPrintContext,
+  BedStatus,
+  BedViewMode,
+} from './bedLayout';
+
+// Patient queue display controls (provisional placement, R-51 c; the host app wires the data and ships the keys)
+export { QueueAllSearch, type QueueAllSearchProps } from './queueAllSearch';
+export {
+  QueueTabLabel,
+  QueueTabs,
+  type QueueTabLabelProps,
+  type QueueTabsProps,
+  type QueueTabsTab,
+} from './queueTabs';
+export { QueueTile, type QueueTileProps } from './queueTile';
+export { QueueTileList, type QueueTileListProps } from './queueTileList';
+export type { QueueTabCount, QueueTileRow } from './queueLookup';
+
+// ADT action display controls (provisional placement, R-51 c; the host app decides Admit and ships the keys)
+export {
+  ADMIT_REASON_KEYS,
+  ADT_SIBLING_LABEL_KEYS,
+  AdtActionButtons,
+  adtTestId,
+  PendingAssignmentBanner,
+  type AdmitDisabledReason,
+  type AdtActionButtonsProps,
+  type AdtActionControls,
+  type AdtActionSlot,
+  type PendingAssignmentBannerProps,
+} from './adtActions';

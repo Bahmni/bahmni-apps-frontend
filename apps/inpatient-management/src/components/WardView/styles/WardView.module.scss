@@ -1,0 +1,37 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  min-inline-size: 0;
+}
+
+.heading {
+  @include type-style("heading-03");
+}
+
+// The one status line of the ward or room area: a block, as the `<p>` it replaces, so the layout around it is unchanged.
+.message {
+  display: block;
+  margin-block: 1em;
+}
+
+// Totals beside the rooms from 1024 px, stacked below it; the room strip scrolls inside itself (RoomStrip.module.scss).
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  min-inline-size: 0;
+
+  @media (min-width: 64rem) {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.detailSkeleton {
+  inline-size: 100%;
+  block-size: $spacing-11;
+}

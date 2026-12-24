@@ -1,0 +1,13 @@
+@use "@carbon/react/scss/spacing" as *;
+
+// Same wrapping row as the ward buttons, so the skeleton and the loaded group take the same room.
+.skeletons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+}
+
+.skeleton {
+  inline-size: $spacing-12;
+  block-size: $spacing-09;
+}

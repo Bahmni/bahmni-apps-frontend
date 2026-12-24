@@ -1,0 +1,1 @@
+export { EditBedTags } from './EditBedTags';

@@ -7,13 +7,19 @@ import {
   CREATE_VISIT_URL,
   GET_ACTIVE_VISIT_URL,
   GET_VISIT_LOCATION,
+  OPEN_VISIT_REPRESENTATION,
+  VISIT_SUMMARY_URL,
   VISIT_TYPES_URL,
+  VISIT_URL,
 } from './constants';
 import type {
   ActiveVisit,
   CreatedVisit,
+  OpenVisitListResponse,
+  OpenVisitResponse,
   VisitData,
   VisitLocationResponse,
+  VisitSummaryResponse,
   VisitType,
   VisitTypes,
 } from './models';
@@ -35,6 +41,39 @@ export const getActiveVisitByPatient = async (
   patientUuid: string,
 ): Promise<ActiveVisit> => {
   return get<ActiveVisit>(GET_ACTIVE_VISIT_URL(patientUuid));
+};
+
+/**
+ * GET visit?patient=: the open visits of a patient with their location
+ * @param patientUuid - The UUID of the patient
+ * @returns Promise<OpenVisitResponse[]> - The open visits; an absent result list is empty
+ */
+export const getOpenVisitsByPatient = async (
+  patientUuid: string,
+): Promise<OpenVisitResponse[]> => {
+  const { results } = await get<OpenVisitListResponse>(VISIT_URL, {
+    params: {
+      patient: patientUuid,
+      includeInactive: false,
+      v: OPEN_VISIT_REPRESENTATION,
+    },
+  });
+  return results ?? [];
+};
+
+/**
+ * GET bahmnicore/visit/summary?visitUuid=: the admission and discharge state of a visit
+ * @param visitUuid - The UUID of the visit
+ * @returns Promise<VisitSummaryResponse | null> - The summary, `null` for an empty body
+ */
+export const getVisitSummary = async (
+  visitUuid: string,
+): Promise<VisitSummaryResponse | null> => {
+  const summary = await get<VisitSummaryResponse | '' | null>(
+    VISIT_SUMMARY_URL,
+    { params: { visitUuid } },
+  );
+  return summary === '' ? null : summary;
 };
 
 /**

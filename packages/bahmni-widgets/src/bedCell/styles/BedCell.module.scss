@@ -1,0 +1,106 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+@use "../../bedLayout/dimensions" as *;
+
+.cell {
+  inline-size: $bed-width;
+  min-block-size: $bed-min-height;
+}
+
+// `.cell .button` (two classes) outranks the single-class `.cds--btn` block size and padding of the Carbon button.
+.cell .button {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: $bed-min-height;
+  padding: $spacing-03;
+  color: $text-primary;
+  border: 2px solid transparent;
+  border-radius: 0;
+  background-color: $layer-01;
+  align-items: flex-start;
+
+  &:hover {
+    background-color: $layer-hover-01;
+  }
+}
+
+.available .button {
+  border-color: $support-success;
+}
+
+.occupied .button {
+  color: $text-on-color;
+  border-color: $support-success;
+  background-color: $support-success;
+
+  &:hover {
+    background-color: $support-success;
+    background-image: linear-gradient($background-hover, $background-hover);
+  }
+}
+
+// Tagged available bed: the configured colour (or the legacy grey) fills the cell and the available border stays, so "available" is still visible (DEF-BED-29, FIX of the legacy `.tagged { border: none }`).
+.taggedFill .button {
+  background-color: var(--bed-tag-color);
+
+  &:hover {
+    background-color: var(--bed-tag-color);
+    background-image: linear-gradient($background-hover, $background-hover);
+  }
+}
+
+.toneDark .button {
+  color: $text-primary;
+}
+
+.toneLight .button {
+  color: $text-on-color;
+}
+
+// Tagged occupied bed: the occupied fill stays and the tag colour is a 6 px marker beside the content (DEF-BED-28).
+.tagMarker {
+  flex: 0 0 auto;
+  align-self: stretch;
+  inline-size: 6px;
+  margin-inline-end: $spacing-03;
+  background-color: var(--bed-tag-color);
+}
+
+// Selected: 3 px ring. Current: dashed outline on the patient's bed. A selected bed draws the ring only (user decision 2026-12-22).
+.selected .button {
+  outline: 3px solid $border-interactive;
+  outline-offset: 3px;
+}
+
+.current .button {
+  border-style: dashed;
+  border-color: $border-strong-01;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+  text-align: start;
+  min-inline-size: 0;
+}
+
+.heading {
+  @include type-style("heading-compact-01");
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-02;
+}
+
+.number {
+  overflow-wrap: anywhere;
+}
+
+.status {
+  @include type-style("label-01");
+
+  overflow-wrap: anywhere;
+}
