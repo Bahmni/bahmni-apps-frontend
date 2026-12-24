@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`PatientDocumentsQueue Snapshot matches snapshot 1`] = `
+exports[`SearchExtensionPage Snapshot matches snapshot with no extensions 1`] = `
 <div
   aria-label="base-layout-aria-label"
   class="_layout_1avlc_85"
@@ -27,7 +27,7 @@ exports[`PatientDocumentsQueue Snapshot matches snapshot 1`] = `
             class="cds--link"
             href="/bahmni-v2/home"
           >
-            PATIENT_DOCUMENTS_BREADCRUMB_HOME
+            HOME_LABEL
           </a>
         </li>
         <li
@@ -38,7 +38,7 @@ exports[`PatientDocumentsQueue Snapshot matches snapshot 1`] = `
             class="cds--link"
             dir="auto"
           >
-            PATIENT_DOCUMENTS_BREADCRUMB_SEARCH
+            CURRENT_LABEL
           </span>
         </li>
       </ol>
@@ -59,9 +59,10 @@ exports[`PatientDocumentsQueue Snapshot matches snapshot 1`] = `
     id="main-display-area"
   >
     <div
+      aria-label="Example Page"
       class="page"
-      data-testid="patient-documents-queue-page-test-id"
-      id="patient-documents-queue-page"
+      data-testid="example-page-test-id"
+      id="example-page"
     >
       <p
         class="message"

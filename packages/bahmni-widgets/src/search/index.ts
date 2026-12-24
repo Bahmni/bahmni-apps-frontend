@@ -28,3 +28,11 @@ export type {
 export { default as ResultsTable } from './shared/components/ResultsTable';
 
 export { ApiListWidget } from './apiList';
+
+export { SearchExtensionPage, SearchExtensionTabs } from './queue';
+export type {
+  SearchExtensionHandler,
+  SearchExtensionHandlerProps,
+  SearchExtensionPageProps,
+  SearchExtensionTabsProps,
+} from './queue';

@@ -1,33 +1,12 @@
-import * as services from '@bahmni/services';
-import { NotificationProvider, useUserPrivilege } from '@bahmni/widgets';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { axe, toHaveNoViolations } from 'jest-axe';
+import { BAHMNI_HOME_PATH, type Extension } from '@bahmni/services';
+import {
+  SearchExtensionPage,
+  SearchExtensionTabs,
+  type SearchExtensionPageProps,
+} from '@bahmni/widgets';
+import { render } from '@testing-library/react';
 import { usePatientDocumentsConfig } from '../../../providers/patientDocumentsConfig';
 import PatientDocumentsQueue from '../index';
-import {
-  mockOrderedSearchExtensions,
-  mockOtherExtension,
-  mockPrivilegedSearchExtension,
-  mockSearchExtension,
-} from './__mocks__/listMocks';
-
-expect.extend(toHaveNoViolations);
-
-jest.mock('../constants', () => ({
-  EXTENSION_HANDLERS: {
-    'org.bahmni.documentUpload.v2.search': ({
-      extensions,
-    }: {
-      extensions: { id: string }[];
-    }) => (
-      <div
-        data-testid="mock-search-handler-test-id"
-        data-extension-ids={extensions.map((e) => e.id).join(',')}
-      />
-    ),
-  },
-}));
 
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
@@ -36,8 +15,7 @@ jest.mock('@bahmni/services', () => ({
 
 jest.mock('@bahmni/widgets', () => ({
   ...jest.requireActual('@bahmni/widgets'),
-  useUserPrivilege: jest.fn(),
-  UserGlobalAction: () => <div data-testid="user-global-action-test-id" />,
+  SearchExtensionPage: jest.fn(() => null),
 }));
 
 jest.mock('../../../providers/patientDocumentsConfig');
@@ -45,149 +23,70 @@ jest.mock('../../../providers/patientDocumentsConfig');
 const mockUseConfig = usePatientDocumentsConfig as jest.MockedFunction<
   typeof usePatientDocumentsConfig
 >;
+const mockSearchExtensionPage = SearchExtensionPage as unknown as jest.Mock;
 
-const mockUseUserPrivilege = useUserPrivilege as jest.MockedFunction<
-  typeof useUserPrivilege
->;
+const configuredExtensions: Extension[] = [
+  {
+    id: 'active',
+    extensionPointId: 'org.bahmni.documentUpload.v2.search',
+    translationKey: 'ACTIVE_LABEL',
+    extensionParams: { searchHandler: 'apiList' },
+  },
+];
+
+const renderedProps = (): SearchExtensionPageProps => {
+  render(<PatientDocumentsQueue />);
+  return mockSearchExtensionPage.mock.calls[0][0];
+};
 
 describe('PatientDocumentsQueue', () => {
-  let queryClient: QueryClient;
-
-  const renderPage = () =>
-    render(
-      <QueryClientProvider client={queryClient}>
-        <NotificationProvider>
-          <PatientDocumentsQueue />
-        </NotificationProvider>
-      </QueryClientProvider>,
-    );
-
   beforeEach(() => {
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
     jest.clearAllMocks();
-    mockUseUserPrivilege.mockReturnValue({
-      userPrivileges: [{ uuid: 'priv-1', name: 'app:patient-documents' }],
-      isLoading: false,
-      error: null,
-      setUserPrivileges: jest.fn(),
-      setIsLoading: jest.fn(),
-      setError: jest.fn(),
-    });
     mockUseConfig.mockReturnValue({
-      patientDocumentsConfig: { extensions: [] } as any,
+      patientDocumentsConfig: { extensions: configuredExtensions } as any,
       isLoading: false,
       error: null,
     });
   });
 
-  afterEach(() => {
-    queryClient.clear();
+  it('lists the extensions from the patient documents config', () => {
+    expect(renderedProps().extensions).toBe(configuredExtensions);
   });
 
-  it('shows the user menu at the top right of the header', () => {
-    renderPage();
-    const headerBar = screen.getByTestId('header-global-bar');
-    expect(headerBar).toContainElement(
-      screen.getByTestId('user-global-action-test-id'),
-    );
-  });
-
-  it('renders breadcrumb navigation', () => {
-    renderPage();
-    const homeLink = screen.getByRole('link', {
-      name: /PATIENT_DOCUMENTS_BREADCRUMB_HOME/i,
-    });
-    expect(homeLink).toHaveAttribute('href', services.BAHMNI_HOME_PATH);
-    expect(
-      screen.getByText('PATIENT_DOCUMENTS_BREADCRUMB_SEARCH'),
-    ).toBeInTheDocument();
-  });
-
-  it('renders extension handler container when a registered extension is configured', () => {
+  it('lists no extensions while the config has none', () => {
     mockUseConfig.mockReturnValue({
-      patientDocumentsConfig: { extensions: [mockSearchExtension] } as any,
-      isLoading: false,
+      patientDocumentsConfig: undefined,
+      isLoading: true,
       error: null,
     });
-    renderPage();
-    expect(
-      screen.getByTestId('org.bahmni.documentUpload.v2.search-test-id'),
-    ).toBeInTheDocument();
+    expect(renderedProps().extensions).toEqual([]);
   });
 
-  it.each([
-    {
-      description: 'extensions array is empty',
-      patientDocumentsConfig: { extensions: [] },
-      userPrivileges: [{ uuid: 'priv-1', name: 'app:patient-documents' }],
-    },
-    {
-      description: 'patientDocumentsConfig has no extensions property',
-      patientDocumentsConfig: {},
-      userPrivileges: [{ uuid: 'priv-1', name: 'app:patient-documents' }],
-    },
-    {
-      description: 'user lacks required privilege',
-      patientDocumentsConfig: { extensions: [mockPrivilegedSearchExtension] },
-      userPrivileges: [{ uuid: 'priv-2', name: 'app:admin' }],
-    },
-    {
-      description: 'extension point has no registered handler',
-      patientDocumentsConfig: { extensions: [mockOtherExtension] },
-      userPrivileges: [{ uuid: 'priv-1', name: 'app:patient-documents' }],
-    },
-  ])(
-    'shows no extensions configured message when $description',
-    ({ patientDocumentsConfig, userPrivileges }) => {
-      mockUseUserPrivilege.mockReturnValue({
-        userPrivileges,
-        isLoading: false,
-        error: null,
-        setUserPrivileges: jest.fn(),
-        setIsLoading: jest.fn(),
-        setError: jest.fn(),
-      });
-      mockUseConfig.mockReturnValue({
-        patientDocumentsConfig: patientDocumentsConfig as any,
-        isLoading: false,
-        error: null,
-      });
-      renderPage();
-      expect(
-        screen.getByTestId('no-extensions-configured-test-id'),
-      ).toBeInTheDocument();
-    },
-  );
-
-  it('passes extensions to the handler sorted by order, unordered ones last', async () => {
-    mockUseConfig.mockReturnValue({
-      patientDocumentsConfig: {
-        extensions: mockOrderedSearchExtensions,
-      } as any,
-      isLoading: false,
-      error: null,
-    });
-    renderPage();
-    const handler = await screen.findByTestId('mock-search-handler-test-id');
-    expect(handler).toHaveAttribute(
-      'data-extension-ids',
-      'ext-order-1,ext-order-2,ext-order-3,ext-no-order',
-    );
-  });
-
-  describe('Accessibility', () => {
-    it('has no accessibility violations', async () => {
-      const { container } = renderPage();
-      expect(await axe(container)).toHaveNoViolations();
+  it('shows the search extensions of the documents upload point as tabs', () => {
+    expect(renderedProps().handlers).toEqual({
+      'org.bahmni.documentUpload.v2.search': SearchExtensionTabs,
     });
   });
 
-  describe('Snapshot', () => {
-    it('matches snapshot', () => {
-      const { container } = renderPage();
-      expect(container.firstChild).toMatchSnapshot();
-    });
+  it('links the home breadcrumb and marks the queue as the current page', () => {
+    expect(renderedProps().breadcrumbItems).toEqual([
+      {
+        id: 'home',
+        label: 'PATIENT_DOCUMENTS_BREADCRUMB_HOME',
+        href: BAHMNI_HOME_PATH,
+      },
+      {
+        id: 'patient-documents',
+        label: 'PATIENT_DOCUMENTS_BREADCRUMB_SEARCH',
+        isCurrentPage: true,
+      },
+    ]);
+  });
+
+  it('names the page and the tab list, and orders the tabs by the config order', () => {
+    const props = renderedProps();
+    expect(props.id).toBe('patient-documents-queue-page');
+    expect(props.tabListLabel).toBe('PATIENT_DOCUMENTS_QUEUE_TABS_LABEL');
+    expect(props.sortByOrder).toBe(true);
   });
 });

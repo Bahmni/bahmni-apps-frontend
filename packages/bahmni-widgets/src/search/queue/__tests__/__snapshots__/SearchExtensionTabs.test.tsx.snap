@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`Search Snapshot matches snapshot 1`] = `
+exports[`SearchExtensionTabs Snapshot matches snapshot 1`] = `
 <div
   class="cds--tabs"
 >
@@ -27,14 +27,12 @@ exports[`Search Snapshot matches snapshot 1`] = `
     </svg>
   </button>
   <div
-    aria-label="Search Extensions"
     class="cds--tab--list"
     id="search-extension-tab-list"
     role="tablist"
   >
     <button
       aria-controls="ccs-_r_8_-tabpanel-0"
-      aria-label="Search Tab ext-1"
       aria-selected="true"
       class="cds--tabs__nav-item cds--tabs__nav-link cds--tabs__nav-item--selected"
       id="ccs-_r_8_-tab-0"

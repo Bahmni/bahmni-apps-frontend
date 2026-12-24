@@ -1,11 +1,8 @@
-import type { SearchExtension } from '@bahmni/services';
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import {
+  SearchExtensionTabs,
+  type SearchExtensionHandler,
+} from '@bahmni/widgets';
 
-export const EXTENSION_HANDLERS: Record<
-  string,
-  LazyExoticComponent<ComponentType<{ extensions: SearchExtension[] }>>
-> = {
-  'org.bahmni.registration.v2.search': lazy(
-    () => import('./extensions/searchView'),
-  ),
+export const EXTENSION_HANDLERS: Record<string, SearchExtensionHandler> = {
+  'org.bahmni.registration.v2.search': SearchExtensionTabs,
 };
