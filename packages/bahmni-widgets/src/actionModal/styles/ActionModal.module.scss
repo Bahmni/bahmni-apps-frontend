@@ -4,6 +4,7 @@
 
 .modal {
   :global(.cds--modal-content) {
+    min-block-size: 0;
     overflow: visible;
   }
 
