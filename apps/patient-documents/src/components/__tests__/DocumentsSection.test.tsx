@@ -1565,6 +1565,35 @@ describe('DocumentsSection', () => {
         expect(mockRefetch).toHaveBeenCalledTimes(1);
         deleteButtons().forEach((button) => expect(button).toBeEnabled());
       });
+
+      it('shows the success notification only after the list has refreshed and the dialog has closed', async () => {
+        let finishRefetch: () => void = () => undefined;
+        mockRefetch.mockReturnValueOnce(
+          new Promise<void>((resolve) => {
+            finishRefetch = resolve;
+          }),
+        );
+        renderSection();
+        await openDeleteDialog();
+
+        await user.click(confirmButton());
+
+        await waitFor(() => expect(mockRefetch).toHaveBeenCalledTimes(1));
+        expect(confirmButton()).toHaveTextContent('Deleting…');
+        expect(isDeleteDialogOpen()).toBe(true);
+        expect(mockAddNotification).not.toHaveBeenCalled();
+
+        await act(async () => finishRefetch());
+
+        await waitFor(() => expect(isDeleteDialogOpen()).toBe(false));
+        expect(mockAddNotification).toHaveBeenCalledTimes(1);
+        expect(mockAddNotification).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Document deleted',
+            type: 'success',
+          }),
+        );
+      });
     });
 
     describe('Sad Paths', () => {

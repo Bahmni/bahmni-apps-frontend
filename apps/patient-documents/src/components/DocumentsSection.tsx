@@ -343,15 +343,11 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
     }
     isDeletingRef.current = true;
     setIsDeleting(true);
+    let deleted = false;
     try {
       await deleteDocumentReference(documentToDelete.id);
+      deleted = true;
       deleteSucceededRef.current = true;
-      addNotification({
-        title: t('DOCUMENT_DELETE_SUCCESS_TITLE'),
-        message: t('DOCUMENT_DELETE_SUCCESS_MESSAGE'),
-        type: 'success',
-        timeout: 5000,
-      });
       await refetch();
     } catch (deleteError) {
       const { title, message } = getFormattedError(deleteError);
@@ -360,6 +356,15 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
       isDeletingRef.current = false;
       setIsDeleting(false);
       setDocumentToDelete(null);
+    }
+    // Only once the modal is closing, so the toast never overlaps the "Deleting…" state.
+    if (deleted) {
+      addNotification({
+        title: t('DOCUMENT_DELETE_SUCCESS_TITLE'),
+        message: t('DOCUMENT_DELETE_SUCCESS_MESSAGE'),
+        type: 'success',
+        timeout: 5000,
+      });
     }
   };
 
