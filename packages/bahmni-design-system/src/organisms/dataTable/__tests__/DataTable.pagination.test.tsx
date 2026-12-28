@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DataTable } from '../DataTable';
-import type { DataTableColumn, ManualPaginationConfig } from '../types';
+import type {
+  DataTableColumn,
+  DefaultPaginationConfig,
+  ManualPaginationConfig,
+} from '../types';
 import '@testing-library/jest-dom';
 
 beforeAll(() => {
@@ -62,6 +66,40 @@ describe('DataTable pagination', () => {
     );
 
     expect(screen.getByTestId('data-table-pagination')).toBeInTheDocument();
+  });
+
+  it('shows the given pagination labels instead of the English defaults', () => {
+    render(
+      <DataTable
+        columns={baseColumns}
+        rows={manyRows}
+        renderCell={renderCell}
+        ariaLabel="Medications"
+        pagination={{
+          mode: 'default',
+          pageSize: 5,
+          labels: {
+            itemsPerPageText: 'Elementos por página:',
+            itemRangeText: (min, max, total) => `${min}–${max} de ${total}`,
+            pageRangeText: (_current, total) => `de ${total} páginas`,
+            backwardText: 'Página anterior',
+            forwardText: 'Página siguiente',
+            pageNumberText: 'Número de página',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Elementos por página:')).toBeInTheDocument();
+    expect(screen.getByText('1–5 de 12')).toBeInTheDocument();
+    expect(screen.getByText('de 3 páginas')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Página anterior' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Página siguiente' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Items per page/i)).not.toBeInTheDocument();
   });
 
   it('does not render the pagination footer when pagination is disabled', () => {
@@ -212,5 +250,98 @@ describe('DataTable pagination', () => {
 
     expect(screen.getByText('Medication 6')).toBeInTheDocument();
     expect(screen.queryByText('Medication 1')).not.toBeInTheDocument();
+  });
+});
+
+describe('DataTable pagination when the rows are replaced', () => {
+  const nextPage = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: /next page/i }));
+
+  const renderTable = (
+    rows: Medication[],
+    pagination: DefaultPaginationConfig = { mode: 'default', pageSize: 5 },
+  ) => {
+    const ui = (currentRows: Medication[], config = pagination) => (
+      <DataTable
+        columns={baseColumns}
+        rows={currentRows}
+        renderCell={renderCell}
+        ariaLabel="Medications"
+        pagination={config}
+      />
+    );
+    const view = render(ui(rows));
+    return {
+      replaceRows: (next: Medication[], config?: DefaultPaginationConfig) =>
+        view.rerender(ui(next, config)),
+    };
+  };
+  const copy = (rows: Medication[]) => rows.map((row) => ({ ...row }));
+  const keepPage: DefaultPaginationConfig = {
+    mode: 'default',
+    pageSize: 5,
+    keepPageOnRowsChange: true,
+    resetKey: 'a',
+  };
+
+  it('goes back to the first page by default', async () => {
+    const user = userEvent.setup();
+    const { replaceRows } = renderTable(manyRows);
+    await nextPage(user);
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+
+    replaceRows(copy(manyRows));
+
+    expect(screen.getByText('Medication 1')).toBeInTheDocument();
+    expect(screen.queryByText('Medication 6')).not.toBeInTheDocument();
+  });
+
+  it('keeps the current page when the rows are replaced and the option is on', async () => {
+    const user = userEvent.setup();
+    const { replaceRows } = renderTable(manyRows, keepPage);
+    await nextPage(user);
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+
+    replaceRows(copy(manyRows), keepPage);
+
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+    expect(screen.queryByText('Medication 1')).not.toBeInTheDocument();
+  });
+
+  it('moves to the last page that still exists when the new rows are fewer', async () => {
+    const user = userEvent.setup();
+    const { replaceRows } = renderTable(manyRows, keepPage);
+    await nextPage(user);
+    await nextPage(user);
+    expect(screen.getByText('Medication 11')).toBeInTheDocument();
+
+    replaceRows(copy(manyRows.slice(0, 6)), keepPage);
+
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+    expect(screen.queryByText('Medication 11')).not.toBeInTheDocument();
+  });
+
+  it('returns to the first page when the reset key changes', async () => {
+    const user = userEvent.setup();
+    const { replaceRows } = renderTable(manyRows, keepPage);
+    await nextPage(user);
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+
+    replaceRows(copy(manyRows), { ...keepPage, resetKey: 'b' });
+
+    expect(screen.getByText('Medication 1')).toBeInTheDocument();
+    expect(screen.queryByText('Medication 6')).not.toBeInTheDocument();
+  });
+
+  it('returns to the first page when the table is sorted', async () => {
+    const user = userEvent.setup();
+    renderTable(manyRows, keepPage);
+    await nextPage(user);
+    expect(screen.getByText('Medication 6')).toBeInTheDocument();
+
+    await user.click(screen.getByText('Medication'));
+
+    expect(screen.getByText('Medication 1')).toBeInTheDocument();
+    expect(screen.queryByText('Medication 6')).not.toBeInTheDocument();
   });
 });

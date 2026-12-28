@@ -1,0 +1,40 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme" as *;
+
+.dataTable {
+  box-shadow: 0px 2px 6px 0px $shadow;
+  table {
+    table-layout: fixed;
+  }
+}
+
+// Columns size to their content and long values wrap inside their own cell.
+// Used together with .dataTable, the two classes outrank the design-system
+// table rules, which set a fixed layout.
+.dataTable.autoLayout {
+  table {
+    table-layout: auto;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+    align-content: center;
+  }
+}
+
+.photo,
+.photoPlaceholder {
+  display: block;
+  inline-size: $spacing-09;
+  block-size: $spacing-09;
+  border-radius: $spacing-02;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  background-color: $layer-accent-01;
+}
