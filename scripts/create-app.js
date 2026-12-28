@@ -95,7 +95,7 @@ function getPackageJsonTemplate(appNameKebab) {
       peerDependencies: {
         react: '^19.2.7',
         'react-dom': '^19.2.7',
-        'react-router': '^8.3.0',
+        'react-router': '^8.5.4',
       },
       "author": "Thoughtworks Inc.",
       "license": "MPLv2",
