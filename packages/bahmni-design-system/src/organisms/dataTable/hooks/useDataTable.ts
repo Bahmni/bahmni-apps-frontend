@@ -82,12 +82,29 @@ export const useDataTable = <T extends { id: string }>({
     }));
   }
 
+  const keepPage =
+    paginationConfig?.mode === 'default' &&
+    !!paginationConfig.keepPageOnRowsChange;
+  const resetKey =
+    paginationConfig?.mode === 'default'
+      ? paginationConfig.resetKey
+      : undefined;
+  const backToFirstPage = () => {
+    if (keepPage) setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  };
+
   const [previousRows, setPreviousRows] = useState(rows);
   if (rows !== previousRows) {
     setPreviousRows(rows);
-    if (paginationConfig && !isManual) {
+    if (paginationConfig && !isManual && !keepPage) {
       setPagination((prev) => ({ ...prev, pageIndex: 0 }));
     }
+  }
+
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (resetKey !== previousResetKey) {
+    setPreviousResetKey(resetKey);
+    backToFirstPage();
   }
 
   const paginationState: PaginationState | undefined = !paginationConfig
@@ -104,7 +121,7 @@ export const useDataTable = <T extends { id: string }>({
     [columns, renderCell, accessor],
   );
 
-  return useReactTable({
+  const table = useReactTable({
     data: rows,
     columns: tableColumns,
     state: {
@@ -121,9 +138,16 @@ export const useDataTable = <T extends { id: string }>({
         const next = typeof updater === 'function' ? updater(old) : updater;
         return next.length === 0 ? initialSorting : next;
       });
+      backToFirstPage();
     },
-    onColumnFiltersChange: setColumnFilters,
-    onGlobalFilterChange: setGlobalFilter,
+    onColumnFiltersChange: (updater) => {
+      setColumnFilters(updater);
+      backToFirstPage();
+    },
+    onGlobalFilterChange: (updater) => {
+      setGlobalFilter(updater);
+      backToFirstPage();
+    },
     onGroupingChange: setGrouping,
     onExpandedChange: setExpanded,
     enableRowSelection: !!rowSelectMode,
@@ -160,5 +184,15 @@ export const useDataTable = <T extends { id: string }>({
     rowCount: isManual ? paginationConfig.totalItems : undefined,
     getRowId: (row) => row.id,
     autoResetExpanded: false,
+    ...(keepPage ? { autoResetPageIndex: false } : {}),
   });
+
+  if (keepPage) {
+    const lastPage = Math.max(table.getPageCount() - 1, 0);
+    if (pagination.pageIndex > lastPage) {
+      setPagination((prev) => ({ ...prev, pageIndex: lastPage }));
+    }
+  }
+
+  return table;
 };

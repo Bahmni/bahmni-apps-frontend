@@ -65,6 +65,51 @@ describe('DataTable sorting', () => {
     expect(rowsAfterDesc[2]).toHaveTextContent('Acetylsalicylic acid');
   });
 
+  describe('empty cells', () => {
+    const rowsWithBlank: Medication[] = [
+      { id: '1', name: 'Oxygen', status: 'active', orderedBy: 'Dr John' },
+      { id: '2', name: '', status: 'active', orderedBy: 'Dr Neha' },
+      { id: '3', name: 'Aspirin', status: 'stopped', orderedBy: 'Super Man' },
+    ];
+    const renderWithBlank = (sortEmptyLast?: boolean) =>
+      render(
+        <DataTable
+          columns={[
+            {
+              key: 'name',
+              header: 'Medication',
+              enableSorting: true,
+              sortEmptyLast,
+            },
+          ]}
+          rows={rowsWithBlank}
+          renderCell={(row, cellId) => row[cellId as keyof Medication] || '-'}
+          ariaLabel="Medications"
+        />,
+      );
+    const cellTexts = () =>
+      screen.getAllByTestId(/^table-row-/).map((row) => row.textContent);
+
+    it('keeps the empty row last in both directions when the column sorts empty cells last', async () => {
+      const user = userEvent.setup();
+      renderWithBlank(true);
+
+      await user.click(screen.getByText('Medication'));
+      expect(cellTexts()).toEqual(['Aspirin', 'Oxygen', '-']);
+
+      await user.click(screen.getByText('Medication'));
+      expect(cellTexts()).toEqual(['Oxygen', 'Aspirin', '-']);
+    });
+
+    it('sorts the empty row first when ascending if the column does not ask for it', async () => {
+      const user = userEvent.setup();
+      renderWithBlank();
+
+      await user.click(screen.getByText('Medication'));
+      expect(cellTexts()).toEqual(['-', 'Aspirin', 'Oxygen']);
+    });
+  });
+
   it('does not sort when a non-sortable header is clicked', async () => {
     const user = userEvent.setup();
     render(

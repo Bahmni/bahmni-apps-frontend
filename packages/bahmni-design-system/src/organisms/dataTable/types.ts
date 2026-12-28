@@ -17,6 +17,8 @@ export interface DataTableColumn<T> {
   key: string;
   header: string;
   enableSorting?: boolean;
+  /** Keeps rows with an empty cell (null, undefined or '') after all others, in both sort directions. */
+  sortEmptyLast?: boolean;
   defaultSortDirection?: 'asc' | 'desc';
   enableFiltering?: boolean;
   filterType?: FilterType;
@@ -38,10 +40,31 @@ export type DataTablePaginationConfig<T> =
   | ManualPaginationConfig<T>
   | CursorPaginationConfig<T>;
 
+/** Texts of the page controls; any that are left out use Carbon's English defaults. */
+export interface DataTablePaginationLabels {
+  itemsPerPageText?: string;
+  itemRangeText?: (min: number, max: number, total: number) => string;
+  pageRangeText?: (current: number, total: number) => string;
+  backwardText?: string;
+  forwardText?: string;
+  pageNumberText?: string;
+}
+
 export interface DefaultPaginationConfig {
   mode: 'default';
   pageSize?: number;
   pageSizes?: number[];
+  labels?: DataTablePaginationLabels;
+  /**
+   * Keeps the current page when the rows are replaced, for example by a
+   * refresh. The page is only pulled back when it no longer exists. The table
+   * still returns to the first page when it is sorted or filtered, and when
+   * `resetKey` changes. Without this the table returns to the first page
+   * every time the rows change.
+   */
+  keepPageOnRowsChange?: boolean;
+  /** With `keepPageOnRowsChange`, a change of this value returns the table to the first page. */
+  resetKey?: string;
 }
 
 export interface ManualPaginationConfig<T> {
@@ -50,6 +73,7 @@ export interface ManualPaginationConfig<T> {
   pageSize: number;
   pageSizes?: number[];
   totalItems: number;
+  labels?: DataTablePaginationLabels;
   onPageChange: (
     page: number,
     pageSize: number,

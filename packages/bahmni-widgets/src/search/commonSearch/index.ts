@@ -8,7 +8,6 @@ registerSearchWidget({
 
 export { default as CommonSearchWidget } from './CommonSearchWidget';
 export { default as SearchForm } from './components/SearchForm';
-export { default as ResultsTable } from './components/ResultsTable';
 export {
   buildPayload,
   resolveRows,
