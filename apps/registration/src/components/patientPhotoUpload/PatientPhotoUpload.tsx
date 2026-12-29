@@ -97,11 +97,12 @@ export const PatientPhotoUpload: React.FC<PatientPhotoUploadProps> = ({
     // the button and the tooltip text, so listen there (falls back to the button).
     const tooltipRoot =
       closeButton.closest<HTMLElement>(CARBON_TOOLTIP_SELECTOR) ?? closeButton;
-    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const keepTooltipVisible = () => {
-      // Deferred with setTimeout(0) so this runs AFTER Carbon's own mouseleave
-      // handler (which closes the tooltip). Without the deferral our re-focus
-      // would run first and be undone. Do not remove.
+      // Carbon schedules a delayed close on mouseleave. blur() then focus() makes
+      // Carbon's tooltip call setOpen(false) then setOpen(true), which cancels
+      // that pending close and reopens the tooltip.
+      clearTimeout(timer);
       timer = setTimeout(() => {
         if (document.activeElement === closeButton) {
           closeButton.blur();
