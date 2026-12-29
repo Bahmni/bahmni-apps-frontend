@@ -15,4 +15,9 @@ export const DURATION_UNIT_OPTIONS: DurationUnitOption[] = [
   { code: 'mo', display: 'DURATION_UNIT_MONTHS', daysMultiplier: 30 },
 ];
 
+export const MEDICATION_REQUEST_ACTIONS_EXTENSION_URL =
+  'http://fhir.bahmni.org/ext/medicationRequest/fulfilment-actions'; // NOSONAR
+
+export const FULFILMENT_ACTION_DISPENSE = 'dispense';
+
 export { MEDICATIONS_INPUT_CONTROL_KEY } from '@bahmni/services';

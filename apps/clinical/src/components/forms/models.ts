@@ -8,6 +8,11 @@ export interface SubmissionResult {
   encounterTypeName: string;
 }
 
+export interface SubmitErrorActions {
+  closePad: () => void;
+  showError: (messageKey: string) => void;
+}
+
 export interface InputControl {
   key: string;
   encounterTypes?: string[];
@@ -39,6 +44,7 @@ export interface InputControl {
   hasCriticalCDSCards?: () => boolean;
   onDirectSubmit?: () => Promise<void>;
   onSubmitSuccess?: (result: SubmissionResult) => void;
+  onSubmitError?: (error: Error, actions: SubmitErrorActions) => boolean | void;
 }
 
 export interface EncounterContext {

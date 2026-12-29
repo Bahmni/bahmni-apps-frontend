@@ -114,4 +114,39 @@ describe('DocumentPrintButton with the real MenuButton', () => {
     expect(screen.queryAllByRole('menuitem', { hidden: true })).toHaveLength(0);
     expect(renderAsHtml).not.toHaveBeenCalled();
   });
+
+  it('is fully operable with the keyboard alone: tab to the control, open the menu, navigate, and select', async () => {
+    render(<DocumentPrintButton printOptions={options} renderContext={{}} />);
+
+    await userEvent.tab();
+    const trigger = screen.getByRole('button', { name: 'PRINT' });
+    expect(trigger).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    await screen.findAllByRole('menuitem', { hidden: true });
+
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(() => expect(renderAsHtml).toHaveBeenCalled());
+  });
+
+  it('triggers the matching option directly when its shortcut key is pressed', async () => {
+    const shortcutOptions = options.map((option) => ({
+      ...option,
+      shortcutKey: option.templateId,
+    }));
+
+    render(
+      <DocumentPrintButton printOptions={shortcutOptions} renderContext={{}} />,
+    );
+
+    await userEvent.keyboard('b');
+
+    await waitFor(() =>
+      expect(renderAsHtml).toHaveBeenCalledWith(
+        expect.objectContaining({ templateId: 'b' }),
+      ),
+    );
+  });
 });

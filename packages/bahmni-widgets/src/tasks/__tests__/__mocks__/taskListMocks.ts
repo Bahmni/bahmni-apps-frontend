@@ -195,7 +195,7 @@ export const mockTaskConfig = [
         label: 'Fill Form',
         type: TaskActionType.LAUNCH_FORM,
         icon: 'edit',
-        requiredPrivileges: ['Edit Vitals'],
+        requiredPrivilege: ['Edit Vitals'],
         handlerConfig: {
           formInputCode: FORM_NAME_INPUT_CODE,
           encounterType: 'consultation',

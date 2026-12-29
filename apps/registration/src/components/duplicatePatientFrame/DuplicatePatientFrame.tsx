@@ -5,6 +5,7 @@ import {
   DUPLICATE_PATIENTS_MESSAGE,
   PROCEED_MESSAGE,
   READY_MESSAGE,
+  RELOAD_MESSAGE,
 } from '../../constants/app';
 import styles from './styles.module.scss';
 
@@ -15,6 +16,7 @@ interface DuplicatePatientFrameProps {
   isTrustedOrigin: (origin: string) => boolean;
   onClose: () => void;
   onProceed: () => void;
+  onReload: (retainedPatientUuid: string) => void;
 }
 
 export const DuplicatePatientFrame = ({
@@ -24,6 +26,7 @@ export const DuplicatePatientFrame = ({
   isTrustedOrigin,
   onClose,
   onProceed,
+  onReload,
 }: DuplicatePatientFrameProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const frameOrigin = new URL(featureURL, window.location.origin).origin;
@@ -54,10 +57,23 @@ export const DuplicatePatientFrame = ({
       if (event.data?.type === READY_MESSAGE) postDuplicates();
       else if (event.data?.type === CLOSE_MESSAGE) onClose();
       else if (event.data?.type === PROCEED_MESSAGE) onProceed();
+      else if (event.data?.type === RELOAD_MESSAGE) {
+        const retainedPatientUuid = event.data?.retainedPatientUuid;
+        if (typeof retainedPatientUuid === 'string' && retainedPatientUuid) {
+          onReload(retainedPatientUuid);
+        }
+      }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onClose, onProceed, frameOrigin, isTrustedOrigin, postDuplicates]);
+  }, [
+    onClose,
+    onProceed,
+    onReload,
+    frameOrigin,
+    isTrustedOrigin,
+    postDuplicates,
+  ]);
 
   return (
     <iframe

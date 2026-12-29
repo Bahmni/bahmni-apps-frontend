@@ -16,14 +16,14 @@ export interface TaskAction {
   label: string;
   type: TaskActionType;
   icon: string;
-  requiredPrivileges: string[];
+  requiredPrivilege: string[];
   handlerConfig: Record<string, unknown>;
 }
 
 export interface TaskView {
   label: string;
   type: TaskViewType;
-  requiredPrivileges: string[];
+  requiredPrivilege: string[];
   handlerConfig: {
     formInputCode: string;
   };

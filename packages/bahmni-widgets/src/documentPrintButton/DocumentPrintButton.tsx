@@ -13,14 +13,18 @@ import {
   useTranslation,
   type UserLocation,
 } from '@bahmni/services';
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActivePractitioner } from '../activePractitioner';
+import { isTypingInField } from '../utils/keyboardUtils';
 import type { CategoryPicker, PrintOption } from './categoryPickers/types';
 import { CategorySelectionModal } from './CategorySelectionModal';
 import { getHandlerFor, printTemplate } from './printOptionHandlers';
 import styles from './styles/DocumentPrintButton.module.scss';
 
 export type { PrintOption };
+
+const shortcutHint = (key?: string): string =>
+  key ? ` (${key.toUpperCase()})` : '';
 
 interface DocumentPrintButtonProps {
   printOptions?: PrintOption[];
@@ -61,24 +65,38 @@ export const DocumentPrintButton = ({
     }
   });
 
-  const items = printOptions ?? [];
+  const items = useMemo(() => printOptions ?? [], [printOptions]);
 
-  const enrichedContext: Record<string, string> = {
-    ...renderContext,
-    ...(practitioner?.uuid && { providerUuid: practitioner.uuid }),
-    ...(userLocation?.uuid && { locationUuid: userLocation.uuid }),
-  };
+  const enrichedContext: Record<string, string> = useMemo(
+    () => ({
+      ...renderContext,
+      ...(practitioner?.uuid && { providerUuid: practitioner.uuid }),
+      ...(userLocation?.uuid && { locationUuid: userLocation.uuid }),
+    }),
+    [renderContext, practitioner?.uuid, userLocation?.uuid],
+  );
 
-  const handleTrigger = (option: PrintOption) => {
-    getHandlerFor(option).trigger(option, {
-      renderContext: enrichedContext,
-      renderData,
-      getRenderData,
-      setIsPrinting,
-      openPicker: (picker, selectedOption) =>
-        setActivePicker({ picker, option: selectedOption }),
-    });
-  };
+  const handleTrigger = useCallback(
+    (option: PrintOption) => {
+      getHandlerFor(option).trigger(option, {
+        renderContext: enrichedContext,
+        renderData,
+        getRenderData,
+        setIsPrinting,
+        openPicker: (picker, selectedOption) =>
+          setActivePicker({ picker, option: selectedOption }),
+      });
+    },
+    [enrichedContext, renderData, getRenderData],
+  );
+
+  const isTriggeringRef = useRef(false);
+
+  useEffect(() => {
+    if (!isPrinting && !activePicker) {
+      isTriggeringRef.current = false;
+    }
+  }, [isPrinting, activePicker]);
 
   const handlePickerSelect = (item: unknown) => {
     if (!activePicker) return;
@@ -93,6 +111,31 @@ export const DocumentPrintButton = ({
     );
   };
 
+  useEffect(() => {
+    if (disabled || isPrinting || activePicker || items.length === 0) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+
+      if (isTypingInField(document.activeElement)) return;
+
+      const key = e.key.toLowerCase();
+      const match = items.find(
+        (o) =>
+          o.shortcutKey?.length === 1 && o.shortcutKey.toLowerCase() === key,
+      );
+      if (match) {
+        if (isTriggeringRef.current) return;
+        isTriggeringRef.current = true;
+        e.preventDefault();
+        handleTrigger(match);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [items, disabled, isPrinting, activePicker, handleTrigger]);
+
   if (items.length === 0) return null;
 
   if (isPrinting) {
@@ -105,14 +148,18 @@ export const DocumentPrintButton = ({
   }
 
   // Long names are truncated with an ellipsis; the full text shows on hover.
-  const singleLabel = t('PRINT_DOCUMENT', {
-    documentName: t(items[0].translationKey),
-  });
+  const singleLabel =
+    t('PRINT_DOCUMENT', {
+      documentName: t(items[0].translationKey),
+    }) + shortcutHint(items[0].shortcutKey);
 
   const printButton = iconOnly ? (
     items.length === 1 ? (
       <IconButton
-        label={t(items[0].translationKey) ?? iconLabel}
+        label={
+          (t(items[0].translationKey) ?? iconLabel) +
+          shortcutHint(items[0].shortcutKey)
+        }
         kind="ghost"
         size={size ?? 'md'}
         disabled={disabled}
@@ -135,7 +182,7 @@ export const DocumentPrintButton = ({
         {items.map((item) => (
           <OverflowMenuItem
             key={item.templateId}
-            itemText={t(item.translationKey)}
+            itemText={t(item.translationKey) + shortcutHint(item.shortcutKey)}
             onClick={() => handleTrigger(item)}
           />
         ))}
@@ -166,6 +213,7 @@ export const DocumentPrintButton = ({
         <MenuItem
           key={item.templateId}
           label={t(item.translationKey)}
+          shortcut={item.shortcutKey?.toUpperCase()}
           onClick={() => handleTrigger(item)}
         />
       ))}

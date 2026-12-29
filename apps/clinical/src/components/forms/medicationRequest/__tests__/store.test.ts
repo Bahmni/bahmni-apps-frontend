@@ -515,6 +515,60 @@ describe('useMedicationRequestStore', () => {
     });
   });
 
+  describe('toggleAction', () => {
+    it('initialises new entries with no actions', () => {
+      store().addItem(mockMedication, 'Paracetamol 500mg');
+
+      expect(store().selectedMedicationRequests[0].actions).toEqual([]);
+    });
+
+    it('toggles an action on and off', () => {
+      const id = store().addItem(mockMedication, 'Paracetamol 500mg');
+
+      store().toggleAction(id, 'dispense');
+      expect(store().selectedMedicationRequests[0].actions).toEqual([
+        'dispense',
+      ]);
+
+      store().toggleAction(id, 'dispense');
+      expect(store().selectedMedicationRequests[0].actions).toEqual([]);
+    });
+
+    it('keeps several actions on the same entry', () => {
+      const id = store().addItem(mockMedication, 'Paracetamol 500mg');
+
+      store().toggleAction(id, 'record-administration');
+      store().toggleAction(id, 'dispense');
+
+      expect(store().selectedMedicationRequests[0].actions).toEqual([
+        'record-administration',
+        'dispense',
+      ]);
+    });
+
+    it('is independent per entry', () => {
+      const first = store().addItem(mockMedication, 'Paracetamol 500mg');
+      const second = store().addItem(mockMedication, 'Ibuprofen 200mg');
+
+      store().toggleAction(first, 'dispense');
+
+      const byId = (id: string) =>
+        store().selectedMedicationRequests.find((m) => m.id === id)!;
+      expect(byId(first).actions).toEqual(['dispense']);
+      expect(byId(second).actions).toEqual([]);
+    });
+
+    it('is cleared by reset', () => {
+      const id = store().addItem(mockMedication, 'Paracetamol 500mg');
+      store().toggleAction(id, 'dispense');
+
+      store().reset();
+      store().addItem(mockMedication, 'Paracetamol 500mg');
+
+      expect(store().selectedMedicationRequests[0].actions).toEqual([]);
+    });
+  });
+
   describe('reset', () => {
     it('clears all selected medication requests', () => {
       store().addItem(mockMedication, 'Paracetamol 500mg');
@@ -716,6 +770,24 @@ describe('useMedicationRequestStore', () => {
       store().updateDosage('edit-1', 10);
 
       expect(store().hasEditChanges()).toBe(true);
+    });
+
+    it('returns true only when the actions of an entry differ from the original', () => {
+      const entries = [
+        {
+          ...mockMedicationEntry,
+          id: 'edit-1',
+          fhirResourceId: 'fhir-1',
+          actions: ['dispense'],
+        },
+      ];
+      store().loadMedicationsForEdit(entries);
+
+      store().toggleAction('edit-1', 'record-administration');
+      expect(store().hasEditChanges()).toBe(true);
+
+      store().toggleAction('edit-1', 'record-administration');
+      expect(store().hasEditChanges()).toBe(false);
     });
 
     it('returns true when a new item has been added', () => {

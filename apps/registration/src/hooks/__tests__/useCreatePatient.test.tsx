@@ -10,10 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { PersonAttributesProvider } from '../../providers/PersonAttributesProvider';
-import {
-  DuplicateCheckFailedError,
-  DuplicatesFoundError,
-} from '../../utils/duplicatesFoundError';
+import { DuplicateCheckFailedError } from '../../utils/duplicatesFoundError';
 import { useCreatePatient } from '../useCreatePatient';
 
 const mockUseRegistrationEncounterTypeUuid = jest.fn();
@@ -465,10 +462,11 @@ describe('useCreatePatient', () => {
       result.current.mutate({ ...formDataWithSource, checkDuplicates });
 
       await waitFor(() => {
-        expect(result.current.isError).toBe(true);
+        expect(result.current.isSuccess).toBe(true);
       });
 
-      expect(result.current.error).toBeInstanceOf(DuplicatesFoundError);
+      expect(result.current.data).toEqual({ blockedByDuplicates: [duplicate] });
+      expect(result.current.error).toBeNull();
       expect(generateIdentifier).not.toHaveBeenCalled();
       expect(mockCreateFhirPatient).not.toHaveBeenCalled();
       expect(mockAddNotification).not.toHaveBeenCalled();

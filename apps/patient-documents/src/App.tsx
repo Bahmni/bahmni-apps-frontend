@@ -4,6 +4,7 @@ import {
   ActivePractitionerProvider,
   NotificationProvider,
   NotificationServiceComponent,
+  UserActionProvider,
   UserPrivilegeProvider,
 } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -51,10 +52,12 @@ export function App() {
           <PatientDocumentsConfigProvider>
             <UserPrivilegeProvider>
               <ActivePractitionerProvider>
-                <Suspense fallback={<Loading />}>
-                  <Routes>{renderRoutes(routes)}</Routes>
-                </Suspense>
-                <ReactQueryDevtools initialIsOpen={false} />
+                <UserActionProvider>
+                  <Suspense fallback={<Loading />}>
+                    <Routes>{renderRoutes(routes)}</Routes>
+                  </Suspense>
+                  <ReactQueryDevtools initialIsOpen={false} />
+                </UserActionProvider>
               </ActivePractitionerProvider>
             </UserPrivilegeProvider>
           </PatientDocumentsConfigProvider>

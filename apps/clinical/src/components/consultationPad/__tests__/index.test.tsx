@@ -801,6 +801,56 @@ describe('ConsultationPad', () => {
       },
     );
 
+    it('lets an entry handle the submit error with its own notification and skips the generic one', async () => {
+      const onClose = jest.fn();
+      const onSubmitError = jest.fn((_error, { closePad, showError }) => {
+        showError('HANDLED_KEY');
+        closePad();
+        return true;
+      });
+      jest
+        .mocked(getActiveEntries)
+        .mockReturnValue([
+          ...mockRegistry,
+          { ...makeMockEntry('cancelOrder'), onSubmitError },
+        ] as any);
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('SOME_ERROR_KEY'));
+      enableSubmit();
+
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(onSubmitError).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'SOME_ERROR_KEY' }),
+          { closePad: onClose, showError: expect.any(Function) },
+        );
+        expect(onClose).toHaveBeenCalled();
+      });
+      expect(mockAddNotification).toHaveBeenCalledTimes(1);
+      expect(mockAddNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      );
+    });
+
+    it('keeps the consultation pad open when the submit fails for any other reason', async () => {
+      const onClose = jest.fn();
+      jest
+        .mocked(submitConsultation)
+        .mockRejectedValue(new Error('Server error'));
+      enableSubmit();
+
+      renderComponent({ onClose });
+      await userEvent.click(screen.getByTestId('primary-button'));
+
+      await waitFor(() => {
+        expect(mockAddNotification).toHaveBeenCalled();
+      });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it.each([
       [
         'episodeOfCare uuids',

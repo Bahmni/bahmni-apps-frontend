@@ -27,6 +27,7 @@ export interface Extension {
   extensionParams?: ExtensionParams;
   requiredPrivileges?: string[];
   icon?: string;
+  order?: number;
 }
 
 export type SearchExtension = Omit<Extension, 'extensionParams'> & {

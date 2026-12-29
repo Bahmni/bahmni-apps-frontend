@@ -162,6 +162,15 @@ export const extractCancellationDetails = (
   };
 };
 
+export const indexServiceRequestsById = (
+  serviceRequests: ServiceRequest[],
+): Map<string, ServiceRequest> =>
+  new Map(
+    serviceRequests.flatMap((serviceRequest) =>
+      serviceRequest.id ? [[serviceRequest.id, serviceRequest] as const] : [],
+    ),
+  );
+
 export const getCancellationDetailsByReplacedId = (
   serviceRequests: ServiceRequest[],
 ): Map<string, CancellationDetails> => {

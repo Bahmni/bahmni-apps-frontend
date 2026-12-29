@@ -1,4 +1,3 @@
-import type { ServiceRequest } from 'fhir/r4';
 import type { CancellationDetails } from '../utils/Investigations';
 
 export interface ImagingStudy {
@@ -23,12 +22,4 @@ export interface RadiologyInvestigationViewModel {
   readonly reportedDate?: string;
   readonly linkedOrders?: RadiologyInvestigationViewModel[];
   readonly cancellationDetails?: CancellationDetails;
-  readonly serviceRequest?: ServiceRequest;
-}
-
-export interface RadiologyOrderAction {
-  label: string;
-  type: string;
-  encounterType: string;
-  requiredPrivilege?: string[];
 }
