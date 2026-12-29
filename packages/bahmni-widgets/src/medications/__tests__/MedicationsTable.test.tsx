@@ -7,7 +7,7 @@ import {
   useSubscribeConsultationSaved,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
@@ -46,11 +46,31 @@ jest.mock('@tanstack/react-query', () => ({
 }));
 
 jest.mock('../utils', () => ({
+  ...jest.requireActual('../utils'),
   formatMedicationRequest: jest.fn(),
   sortMedicationsByStatus: jest.fn(),
   sortMedicationsByPriority: jest.fn(),
   sortMedicationsByDateDistance: jest.fn(),
 }));
+
+const mockOrdersWithoutTasks = new Set<string>();
+
+jest.mock('../../tasks/TaskList', () => {
+  const MockTaskList = ({
+    orderReference,
+    onTasksLoaded,
+  }: {
+    orderReference: string;
+    onTasksLoaded?: (hasTasks: boolean) => void;
+  }) => {
+    const { useEffect } = jest.requireActual('react');
+    useEffect(() => {
+      onTasksLoaded?.(!mockOrdersWithoutTasks.has(orderReference));
+    }, [orderReference, onTasksLoaded]);
+    return <div data-testid={`task-list-${orderReference}`} />;
+  };
+  return { __esModule: true, default: MockTaskList };
+});
 
 jest.mock('react-router', () => ({
   useParams: jest.fn(),
@@ -1047,7 +1067,7 @@ describe('MedicationsTable', () => {
     });
   });
 
-  describe('status class mapping for all statuses', () => {
+  describe('status', () => {
     const setupFormattedMedWithStatus = (
       status: string,
       id = 'test-med-id',
@@ -1107,6 +1127,88 @@ describe('MedicationsTable', () => {
         expect(screen.getByText(expectedLabel)).toBeInTheDocument();
       },
     );
+
+    it('keeps the given order until the status header is clicked, then sorts by status', async () => {
+      mockUseQuery.mockReturnValue({
+        data: [
+          { ...mockMedications[0], id: 'order-1', status: 'on-hold' },
+          { ...mockMedications[0], id: 'order-2', status: 'active' },
+        ],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+      const getRowIds = () =>
+        screen
+          .getAllByTestId(/^table-row-/)
+          .map((row) => row.getAttribute('data-testid'));
+
+      render(<MedicationsTable />);
+
+      expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
+
+      const statusHeader = screen.getAllByTestId('table-header-status')[0];
+      await userEvent.click(statusHeader);
+      expect(getRowIds()).toEqual(['table-row-order-2', 'table-row-order-1']);
+
+      await userEvent.click(statusHeader);
+      expect(getRowIds()).toEqual(['table-row-order-1', 'table-row-order-2']);
+    });
+  });
+
+  describe('tasks', () => {
+    beforeEach(() => mockOrdersWithoutTasks.clear());
+
+    const mockOrders = () =>
+      mockUseQuery.mockReturnValue({
+        data: [
+          { ...mockMedications[0], id: 'order-1' },
+          { ...mockMedications[0], id: 'order-2' },
+        ],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      } as any);
+
+    it('shows the tasks of every order when showTasks is on', () => {
+      mockOrders();
+
+      render(<MedicationsTable config={{ showTasks: true }} />);
+
+      expect(
+        screen.getAllByRole('button', { name: /current row/i }),
+      ).toHaveLength(2);
+      expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
+      expect(screen.getByTestId('task-list-order-2')).toBeInTheDocument();
+    });
+
+    it('drops the expand control and the row of an order without tasks', async () => {
+      mockOrdersWithoutTasks.add('order-2');
+      mockOrders();
+
+      render(<MedicationsTable config={{ showTasks: true }} />);
+
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole('button', { name: /current row/i }),
+        ).toHaveLength(1),
+      );
+      expect(screen.getByTestId('task-list-order-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('task-list-order-2')).not.toBeInTheDocument();
+    });
+
+    it('does not expand anything when showTasks is off', () => {
+      mockOrders();
+
+      render(<MedicationsTable />);
+
+      expect(screen.queryByTestId('task-list-order-1')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /current row/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('note icon display (TooltipIcon for note/cancellationNote)', () => {

@@ -1,6 +1,9 @@
 import { MedicationFrequency as Frequency } from '@bahmni/services';
 import { MedicationRequest, Reference, Dosage, Timing } from 'fhir/r4';
-import { STAT_ORDER_VALIDITY_MS } from '../../constants/medications';
+import {
+  MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
+  STAT_ORDER_VALIDITY_MS,
+} from '../../constants/medications';
 import {
   DurationUnitOption,
   MedicationInputEntry,
@@ -62,6 +65,13 @@ export const createMedicationRequestResource = (
         medicationEntry.medicationReason.display,
       ),
     ];
+  }
+
+  if (medicationEntry.actions?.length) {
+    medicationRequest.extension = medicationEntry.actions.map((action) => ({
+      url: MEDICATION_REQUEST_ACTIONS_EXTENSION_URL,
+      valueCode: action,
+    }));
   }
 
   return medicationRequest;

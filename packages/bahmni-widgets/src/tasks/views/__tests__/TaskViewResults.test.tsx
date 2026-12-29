@@ -226,7 +226,7 @@ describe('TaskViewResults', () => {
           views: [
             {
               ...mockViewFormView,
-              requiredPrivileges: [],
+              requiredPrivilege: [],
             },
           ],
         },

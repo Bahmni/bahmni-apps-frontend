@@ -12,10 +12,10 @@ import {
   useTranslation,
   type ConsultationEventPayload,
 } from '@bahmni/services';
+import { useNotification } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useRef } from 'react';
 
-import { STOP_REASON_VALUESET_TITLE } from '../../../constants/app';
 import {
   MedicationConfig,
   MedicationJSONConfig,
@@ -42,6 +42,7 @@ interface CancelOrderProps {
 const CancelOrder: React.FC<CancelOrderProps> = React.memo(
   ({ encounterSessionStartContext, inputControlConfig }) => {
     const { t } = useTranslation();
+    const { addNotification } = useNotification();
     const order = getOrderToCancel(encounterSessionStartContext);
     const isServiceRequest = order?.resourceType === 'ServiceRequest';
     const controlType = inputControlConfig?.type ?? 'stopMedications';
@@ -85,14 +86,28 @@ const CancelOrder: React.FC<CancelOrderProps> = React.memo(
     });
 
     const conceptSetUuid =
+      encounterSessionStartContext?.context?.stoppedOrderReasonConceptSet ??
       (inputControlConfig?.metadata?.stoppedOrderReasonConceptSet as
         | string
-        | undefined) ?? STOP_REASON_VALUESET_TITLE;
+        | undefined);
 
     const { data: conceptStopReasons } = useQuery({
       queryKey: ['stopReasons', conceptSetUuid],
-      queryFn: () => fetchStopReasons(conceptSetUuid),
+      queryFn: () => fetchStopReasons(conceptSetUuid!),
+      enabled: !!conceptSetUuid,
     });
+
+    const isStopReasonConfigMissing = isServiceRequest && !conceptSetUuid;
+    useEffect(() => {
+      if (isStopReasonConfigMissing) {
+        addNotification({
+          title: t('ERROR_DEFAULT_TITLE'),
+          message: t('CANCEL_ORDER_REASON_CONFIG_MISSING_ERROR'),
+          type: 'error',
+          timeout: 5000,
+        });
+      }
+    }, [isStopReasonConfigMissing, addNotification, t]);
 
     const { data: warnings } = useQuery({
       queryKey: ['cancelOrderWarnings', order?.id],

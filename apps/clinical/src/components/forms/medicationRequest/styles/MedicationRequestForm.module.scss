@@ -29,18 +29,6 @@
   margin-top: $spacing-05;
 }
 
-.selectedItem {
-  border-top: 0;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 1px solid $border-subtle-02;
-  padding-bottom: $spacing-06;
-}
-
-.selectedItem:last-of-type {
-  border: 0;
-}
-
 .cdsCardContainer {
   width: calc(100% + $spacing-05);
   margin-top: $spacing-04;

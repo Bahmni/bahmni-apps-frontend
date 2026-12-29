@@ -98,4 +98,40 @@ describe('observations index registration', () => {
       practitionerUUID: ctx.practitionerUUID,
     });
   });
+
+  describe('onSubmitError', () => {
+    const orderCancelledError = new Error('Invalid input', {
+      cause: { response: { data: 'ORDER_CANCELLED' } },
+    });
+
+    it('resets the store and closes the pad on an order state error', () => {
+      const closePad = jest.fn();
+      const showError = jest.fn();
+
+      const handled = getEntry().onSubmitError!(orderCancelledError, {
+        closePad,
+        showError,
+      });
+
+      expect(handled).toBe(true);
+      expect(showError).toHaveBeenCalledWith('ERROR_ORDER_CANCELLED');
+      expect(mockReset).toHaveBeenCalled();
+      expect(closePad).toHaveBeenCalled();
+    });
+
+    it('ignores other errors', () => {
+      const closePad = jest.fn();
+      const showError = jest.fn();
+
+      const handled = getEntry().onSubmitError!(new Error('Server error'), {
+        closePad,
+        showError,
+      });
+
+      expect(handled).toBe(false);
+      expect(showError).not.toHaveBeenCalled();
+      expect(mockReset).not.toHaveBeenCalled();
+      expect(closePad).not.toHaveBeenCalled();
+    });
+  });
 });

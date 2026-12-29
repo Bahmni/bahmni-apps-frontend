@@ -7,7 +7,6 @@ import {
   SortableDataTable,
   StatusTag,
   Tag,
-  TooltipIcon,
 } from '@bahmni/design-system';
 import {
   AUDIT_LOG_EVENT_DETAILS,
@@ -19,15 +18,21 @@ import {
   getDiagnosticReports,
   getFormattedError,
   getPatientRadiologyInvestigationBundleWithImagingStudy,
+  getServiceRequestsFromBundle,
   groupByDate,
-  hasPrivilege,
   shouldEnableEncounterFilter,
   useSubscribeConsultationSaved,
   useTranslation,
 } from '@bahmni/services';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import type { DiagnosticReport } from 'fhir/r4';
+import type { DiagnosticReport, ServiceRequest } from 'fhir/r4';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
+import {
+  Actions,
+  OrderActionType,
+  type OrderAction,
+} from '../components/orderActions';
+import { OrderNoteTooltip } from '../components/orderNoteTooltip';
 import {
   ServiceRequestStatus,
   STATUS_TRANSLATION_MAP,
@@ -39,18 +44,14 @@ import { useNotification } from '../notification';
 import { RadiologyInvestigationReport } from '../radiologyInvestigationReport';
 import { WidgetProps } from '../registry/model';
 import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
 import {
   extractDiagnosticReportsFromBundle,
-  getOrderTooltipData,
-  hasCancellationDetails,
+  indexServiceRequestsById,
   updateInvestigationsWithReportInfo,
 } from '../utils/Investigations';
-import Actions from './components/Actions';
 import { ExpandedContentForPrimaryOrder } from './ExpandedContentForPrimaryOrder';
-import {
-  RadiologyInvestigationViewModel,
-  RadiologyOrderAction,
-} from './models';
+import { RadiologyInvestigationViewModel } from './models';
 import { QualityAssessment } from './QualityAssessment';
 import styles from './styles/RadiologyInvestigationTable.module.scss';
 import {
@@ -73,14 +74,22 @@ const fetchRadiologyInvestigations = async (
   category: string,
   encounterUuids?: string[],
   numberOfVisits?: number,
-): Promise<RadiologyInvestigationViewModel[]> => {
+): Promise<{
+  investigations: RadiologyInvestigationViewModel[];
+  serviceRequestsById: Map<string, ServiceRequest>;
+}> => {
   const response = await getPatientRadiologyInvestigationBundleWithImagingStudy(
     patientUUID!,
     category,
     encounterUuids,
     numberOfVisits,
   );
-  return createRadiologyInvestigationViewModels(response);
+  return {
+    investigations: createRadiologyInvestigationViewModels(response),
+    serviceRequestsById: indexServiceRequestsById(
+      getServiceRequestsFromBundle(response),
+    ),
+  };
 };
 
 /**
@@ -100,14 +109,15 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   const pacsViewerUrl = config?.pacsViewerUrl as string;
   const groupLinkedOrders = config?.groupLinkedOrders as boolean;
   const showInlineReport = config?.showInlineReport as boolean;
-  const userPrivileges = useContext(UserPrivilegeContext)?.userPrivileges;
-  const configActions = config?.actions as RadiologyOrderAction[] | undefined;
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
   const permittedActions = useMemo(
     () =>
-      (configActions ?? []).filter((action) =>
-        hasPrivilege(userPrivileges ?? null, action.requiredPrivilege),
+      filterByRequiredPrivilege(
+        config?.actions as OrderAction[] | undefined,
+        userPrivileges,
       ),
-    [configActions, userPrivileges],
+    [config?.actions, userPrivileges],
   );
   const hasActions = permittedActions.length > 0;
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
@@ -222,7 +232,7 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
 
   const processedInvestigations = useMemo(() => {
     const filteredInvestigations = filterReplacementEntries(
-      data ?? [],
+      data?.investigations ?? [],
       (investigation) => investigation.replaces,
     );
 
@@ -252,7 +262,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
     }));
   }, [data, t, groupLinkedOrders]);
 
-  const investigations = useMemo(() => data ?? [], [data]);
+  const investigations = useMemo(() => data?.investigations ?? [], [data]);
+  const serviceRequestsById = data?.serviceRequestsById;
   const cancellationDetailsByOrderId = useCancellationDetails(investigations);
 
   // Fetch reports independent of the other accordion
@@ -420,57 +431,9 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
   ) =>
     permittedActions.filter(
       (action) =>
-        action.type !== 'cancel' ||
+        action.type !== OrderActionType.CANCEL ||
         isCancelAllowed(investigation, primaryInvestigation),
     );
-
-  const renderOrderTooltip = (
-    investigation: RadiologyInvestigationViewModel,
-  ) => {
-    const details = cancellationDetailsByOrderId.get(investigation.id);
-    const cancellationData =
-      investigation.status === 'revoked' && hasCancellationDetails(details)
-        ? details
-        : undefined;
-    const tooltipData = getOrderTooltipData(
-      investigation.note,
-      cancellationData,
-      t,
-    );
-    if (!tooltipData) return null;
-    const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
-
-    return (
-      <TooltipIcon
-        iconName="fa-file-lines"
-        content={
-          <span
-            className={styles.tooltipContent}
-            data-testid={`${investigation.id}-note-tooltip-content`}
-          >
-            {orderNote && (
-              <span className={styles.cancellationOrderNote}>{orderNote}</span>
-            )}
-            {cancellationData && (
-              <>
-                <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-                {reasonAndNote.map(({ id, text }) => (
-                  <span key={id}>{text}</span>
-                ))}
-                {cancelledOnBy && (
-                  <span className={styles.cancellationFooter}>
-                    {cancelledOnBy}
-                  </span>
-                )}
-              </>
-            )}
-          </span>
-        }
-        ariaLabel={t('ORDER_NOTE')}
-        testId={`${investigation.id}-note-tooltip`}
-      />
-    );
-  };
 
   const renderStatusCell = (investigation: RadiologyInvestigationViewModel) => (
     <StatusTag
@@ -496,7 +459,14 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
           >
             <p className={styles.investigationName}>
               <span>{investigation.testName}</span>
-              {renderOrderTooltip(investigation)}
+              <OrderNoteTooltip
+                orderId={investigation.id}
+                note={investigation.note}
+                isCancelled={investigation.status === 'revoked'}
+                cancellationDetails={cancellationDetailsByOrderId.get(
+                  investigation.id,
+                )}
+              />
             </p>
             {investigation.priority === 'stat' && (
               <Tag
@@ -535,8 +505,8 @@ const RadiologyInvestigationTable: React.FC<WidgetProps> = ({
         return (
           <Actions
             actions={getRowActions(investigation, primaryInvestigation)}
-            investigation={investigation}
-            patientUUID={patientUUID!}
+            orderId={investigation.id}
+            serviceRequest={serviceRequestsById?.get(investigation.id)}
             categoryName={categoryName}
           />
         );

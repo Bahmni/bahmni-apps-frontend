@@ -1,6 +1,5 @@
 import {
   DataTable,
-  TooltipIcon,
   Accordion,
   AccordionItem,
   Tag,
@@ -11,6 +10,7 @@ import {
   getFormattedError,
   getCategoryUuidFromOrderTypes,
   getServiceRequests,
+  getServiceRequestsFromBundle,
   groupByDate,
   shouldEnableEncounterFilter,
   useTranslation,
@@ -18,17 +18,23 @@ import {
   formatDateTime,
 } from '@bahmni/services';
 import { useQuery } from '@tanstack/react-query';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import type { ServiceRequest } from 'fhir/r4';
+import React, { useCallback, useContext, useEffect, useMemo } from 'react';
 
+import {
+  Actions,
+  OrderActionType,
+  type OrderAction,
+} from '../components/orderActions';
+import { OrderNoteTooltip } from '../components/orderNoteTooltip';
 import { useCancellationDetails } from '../hooks/useCancellationDetails';
 import { usePatientUUID } from '../hooks/usePatientUUID';
 import { useNotification } from '../notification';
 import { WidgetProps } from '../registry/model';
 import TaskList from '../tasks/TaskList';
-import {
-  getOrderTooltipData,
-  hasCancellationDetails,
-} from '../utils/Investigations';
+import { UserPrivilegeContext } from '../userPrivileges/UserPrivilegeContext';
+import { filterByRequiredPrivilege } from '../userPrivileges/utils';
+import { indexServiceRequestsById } from '../utils/Investigations';
 import {
   ServiceRequestViewModel,
   ServiceRequestStatus,
@@ -48,17 +54,36 @@ export const genericServiceRequestQueryKeys = (
 ) =>
   ['genericServiceRequest', categoryUuid, patientUUID, encounterUuids] as const;
 
+const getAvailableActions = (
+  actions: OrderAction[],
+  request: ServiceRequestViewModel,
+): OrderAction[] =>
+  actions.filter(
+    (action) =>
+      action.type !== OrderActionType.CANCEL ||
+      (request.status !== ServiceRequestStatus.Completed &&
+        request.status !== ServiceRequestStatus.Revoked),
+  );
+
 const fetchServiceRequests = async (
   categoryUuid: string,
   patientUUID: string,
   encounterUuids?: string[],
-): Promise<ServiceRequestViewModel[]> => {
+): Promise<{
+  serviceRequests: ServiceRequestViewModel[];
+  serviceRequestsById: Map<string, ServiceRequest>;
+}> => {
   const response = await getServiceRequests(
     categoryUuid,
     patientUUID,
     encounterUuids,
   );
-  return mapServiceRequest(response);
+  return {
+    serviceRequests: mapServiceRequest(response),
+    serviceRequestsById: indexServiceRequestsById(
+      getServiceRequestsFromBundle(response),
+    ),
+  };
 };
 
 /**
@@ -79,6 +104,17 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
   const tasksControlConfig = config?.tasksControlConfig as
     | Record<string, unknown>
     | undefined;
+  const userPrivileges =
+    useContext(UserPrivilegeContext)?.userPrivileges ?? null;
+  const permittedActions = useMemo(
+    () =>
+      filterByRequiredPrivilege(
+        config?.actions as OrderAction[] | undefined,
+        userPrivileges,
+      ),
+    [config?.actions, userPrivileges],
+  );
+  const hasActions = permittedActions.length > 0;
 
   const emptyEncounterFilter = shouldEnableEncounterFilter(
     episodeOfCareUuids,
@@ -152,7 +188,8 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     t,
   ]);
 
-  const serviceRequests = useMemo(() => data ?? [], [data]);
+  const serviceRequests = useMemo(() => data?.serviceRequests ?? [], [data]);
+  const serviceRequestsById = data?.serviceRequestsById;
   const cancellationDetailsByOrderId = useCancellationDetails(serviceRequests);
   const isLoading = isLoadingOrderTypes || isLoadingServiceRequests;
   const isError = isOrderTypesError || isServiceRequestsError;
@@ -180,8 +217,11 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
         header: t('SERVICE_REQUEST_ORDERED_STATUS'),
         enableSorting: true,
       },
+      ...(hasActions
+        ? [{ key: 'actions', header: t('ACTIONS'), enableSorting: false }]
+        : []),
     ],
-    [t],
+    [t, hasActions],
   );
 
   const processedServiceRequests = useMemo(() => {
@@ -213,58 +253,6 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
     }));
   }, [serviceRequests, t]);
 
-  const renderOrderTooltip = useCallback(
-    (request: ServiceRequestViewModel) => {
-      const details = cancellationDetailsByOrderId.get(request.id);
-      const cancellationData =
-        request.status === ServiceRequestStatus.Revoked &&
-        hasCancellationDetails(details)
-          ? details
-          : undefined;
-      const tooltipData = getOrderTooltipData(
-        request.note,
-        cancellationData,
-        t,
-      );
-      if (!tooltipData) return null;
-      const { orderNote, cancelledOnBy, reasonAndNote } = tooltipData;
-
-      return (
-        <TooltipIcon
-          iconName="fa-file-lines"
-          content={
-            <span
-              className={styles.tooltipContent}
-              data-testid={`${request.id}-note-tooltip-content`}
-            >
-              {orderNote && (
-                <span className={styles.cancellationOrderNote}>
-                  {orderNote}
-                </span>
-              )}
-              {cancellationData && (
-                <>
-                  <span>{t('ORDER_CANCELLATION_NOTE')}</span>
-                  {reasonAndNote.map(({ id, text }) => (
-                    <span key={id}>{text}</span>
-                  ))}
-                  {cancelledOnBy && (
-                    <span className={styles.cancellationFooter}>
-                      {cancelledOnBy}
-                    </span>
-                  )}
-                </>
-              )}
-            </span>
-          }
-          ariaLabel={t('ORDER_NOTE')}
-          testId={`${request.id}-note-tooltip`}
-        />
-      );
-    },
-    [cancellationDetailsByOrderId, t],
-  );
-
   const renderCell = useCallback(
     (request: ServiceRequestViewModel, cellId: string) => {
       switch (cellId) {
@@ -273,7 +261,14 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
             <>
               <p className={styles.requestName}>
                 <span>{request.testName}</span>
-                {renderOrderTooltip(request)}
+                <OrderNoteTooltip
+                  orderId={request.id}
+                  note={request.note}
+                  isCancelled={request.status === ServiceRequestStatus.Revoked}
+                  cancellationDetails={cancellationDetailsByOrderId.get(
+                    request.id,
+                  )}
+                />
               </p>
               {request.priority === 'stat' && (
                 <Tag type="red">{t('SERVICE_REQUEST_PRIORITY_URGENT')}</Tag>
@@ -297,12 +292,27 @@ const GenericServiceRequestTable: React.FC<WidgetProps> = ({
               testId={`${request.id}-status`}
             />
           );
+        case 'actions':
+          return (
+            <Actions
+              actions={getAvailableActions(permittedActions, request)}
+              orderId={request.id}
+              serviceRequest={serviceRequestsById?.get(request.id)}
+              categoryName={categoryName}
+            />
+          );
 
         default:
           return null;
       }
     },
-    [t, renderOrderTooltip],
+    [
+      t,
+      cancellationDetailsByOrderId,
+      permittedActions,
+      categoryName,
+      serviceRequestsById,
+    ],
   );
 
   return (

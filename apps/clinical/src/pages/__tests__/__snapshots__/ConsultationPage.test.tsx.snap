@@ -34,11 +34,13 @@ exports[`ConsultationPage Snapshot should match the snapshot 1`] = `
           vitals
         </div>
         <div
+          data-href="/bahmni-v2/home"
           data-testid="breadcrumb-item-home"
         >
           Home
         </div>
         <div
+          data-href="/bahmni-v2/clinical/"
           data-testid="breadcrumb-item-clinical"
         >
           Clinical

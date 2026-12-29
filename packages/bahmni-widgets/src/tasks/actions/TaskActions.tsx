@@ -10,7 +10,6 @@ import {
 import {
   fetchObservationForms,
   getFormattedError,
-  hasPrivilege,
   type ObservationForm,
   useTranslation,
 } from '@bahmni/services';
@@ -19,6 +18,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNotification } from '../../notification';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../../userPrivileges/utils';
 import { TaskActionType } from '../constants';
 import type { TaskAction, TaskViewModel, TaskConfig } from '../models';
 import { hasFormActions, isFormActionVisible } from '../utils';
@@ -69,13 +69,12 @@ const TaskActions: React.FC<TaskActionsProps> = ({
   const permittedActions = useMemo(() => {
     if (!matchingConfig?.actions || isFormsLoading) return [];
 
-    return matchingConfig.actions.filter((action) => {
-      if (!hasPrivilege(userPrivileges, action.requiredPrivileges)) {
-        return false;
-      }
-
-      return isFormActionVisible(action, task, allForms, userPrivileges);
-    });
+    return filterByRequiredPrivilege(
+      matchingConfig.actions,
+      userPrivileges,
+    ).filter((action) =>
+      isFormActionVisible(action, task, allForms, userPrivileges),
+    );
   }, [matchingConfig, userPrivileges, allForms, isFormsLoading, task]);
 
   if (permittedActions.length === 0) {
