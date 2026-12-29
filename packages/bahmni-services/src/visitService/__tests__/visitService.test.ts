@@ -110,6 +110,24 @@ describe('visitService', () => {
       expect(result.startDatetime).toBe(mockCreatedVisit.startDatetime);
     });
 
+    it('should send scheduled start and stop dates in the visit payload', async () => {
+      mockGet.mockResolvedValueOnce(mockVisitLocationUUID as any);
+      mockPost.mockResolvedValueOnce({} as any);
+      const schedule = {
+        startDatetime: '2026-06-01T00:00:00.000Z',
+        stopDatetime: '2026-06-05T00:00:00.000Z',
+      };
+
+      await createVisitForPatient(patientUuid, mockVisitType, schedule);
+
+      expect(mockPost).toHaveBeenCalledWith(expect.stringContaining('/visit'), {
+        patient: patientUuid,
+        visitType: mockVisitType.uuid,
+        location: mockVisitLocationUUID.uuid,
+        ...schedule,
+      });
+    });
+
     it('should request uuid and startDatetime in the visit POST representation', async () => {
       mockGet.mockResolvedValueOnce(mockVisitLocationUUID as any);
       mockPost.mockResolvedValueOnce(mockCreatedVisit as any);

@@ -55,6 +55,12 @@
   padding: $spacing-05 $spacing-06;
 }
 
+.emptyState {
+  @include type-style("body-compact-01");
+  color: $text-secondary;
+  padding: $spacing-05 $spacing-06;
+}
+
 .table {
   display: flex;
   flex-direction: column;

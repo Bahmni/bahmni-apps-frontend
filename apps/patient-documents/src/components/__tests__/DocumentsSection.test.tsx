@@ -305,16 +305,20 @@ describe('DocumentsSection', () => {
     expect(screen.getAllByTestId('document-upload').length).toBeGreaterThan(0);
   });
 
-  it('renders nothing when the patient has no visits', () => {
+  it('shows an empty state when the patient has no visits', () => {
     mockUseVisitDocuments.mockReturnValue({
       visitGroups: [],
       isLoading: false,
       refetch: mockRefetch,
     });
 
-    const { container } = renderSection();
+    renderSection();
 
-    expect(container).toBeEmptyDOMElement();
+    expect(
+      screen.getByText(
+        'No visits yet. Use Add Visit to create a visit and attach documents.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryAllByTestId('document-upload')).toHaveLength(0);
   });
 

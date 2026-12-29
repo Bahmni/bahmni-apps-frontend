@@ -8,6 +8,7 @@ import {
   saveDocuments,
   uploadDocument,
 } from '@bahmni/services';
+import type { Bundle } from 'fhir/r4';
 
 export interface DocumentSaveFailure {
   fileName: string;
@@ -57,6 +58,11 @@ export interface DocumentFilesUploadResult {
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+// A transaction-response locates a created resource by Location ("Encounter/<id>/_history/<v>"),
+// which is the reliable id source when the server omits entry.resource.
+const encounterIdFromLocation = (location?: string): string | undefined =>
+  location?.match(/Encounter\/([^/]+)/)?.[1];
+
 export async function saveVisitDocuments({
   patientUuid,
   encounterTypeName,
@@ -80,7 +86,7 @@ export async function saveVisitDocuments({
   }
 
   try {
-    await saveDocuments({
+    const response = (await saveDocuments({
       patientUuid,
       target,
       documents: uploaded.map((document) => {
@@ -97,7 +103,27 @@ export async function saveVisitDocuments({
           authorPractitionerUuid,
         } satisfies DocumentPayload;
       }),
-    });
+    })) as Bundle | undefined;
+
+    // Legacy logged EDIT_ENCOUNTER after every document save. The transaction response mirrors
+    // the request entries, so the created encounter is the first entry's resource.
+    const encounterUuid =
+      'encounterUuid' in target
+        ? target.encounterUuid
+        : (response?.entry?.[0]?.resource?.id ??
+          encounterIdFromLocation(response?.entry?.[0]?.response?.location));
+
+    // Skip EDIT_ENCOUNTER when the created encounter id could not be resolved, rather than persist
+    // an audit record that names the patient but not the encounter.
+    if (encounterUuid) {
+      dispatchAuditEvent({
+        eventType: AUDIT_LOG_EVENT_DETAILS.EDIT_ENCOUNTER
+          .eventType as AuditEventType,
+        patientUuid,
+        messageParams: { encounterUuid, encounterType: encounterTypeName },
+        module: encounterTypeName,
+      });
+    }
   } catch (error) {
     uploaded.forEach((document) =>
       document.files.forEach((file) =>

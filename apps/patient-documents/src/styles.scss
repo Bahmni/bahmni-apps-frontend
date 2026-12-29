@@ -1,1 +1,10 @@
 // Patient Documents app styles
+
+// The Add Visit panel docks to the right edge at full height, overlapping the
+// top-right corner where Bahmni renders notification toasts. That container
+// and Carbon's modal portal both use z-index 9000, and the portal is appended
+// to the body after the app root, so toasts end up painted behind the panel
+// (error notifications appeared "missing"). Lift the toast container above it.
+[class*='notificationContainer'] {
+  z-index: 10000;
+}

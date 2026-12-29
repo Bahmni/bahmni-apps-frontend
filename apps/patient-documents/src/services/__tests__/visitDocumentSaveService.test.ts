@@ -278,13 +278,13 @@ describe('saveVisitDocuments', () => {
     },
   );
 
-  it('dispatches an audit event per saved document with the encounter type', async () => {
+  it('dispatches an upload event per saved document and one EDIT_ENCOUNTER with the encounter type', async () => {
     await save([
       document('doc-1', [file('a.png'), file('b.png')]),
       document('doc-2', [file('c.png')]),
     ]);
 
-    expect(dispatchAuditEvent).toHaveBeenCalledTimes(2);
+    expect(dispatchAuditEvent).toHaveBeenCalledTimes(3);
     expect(dispatchAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         patientUuid: 'patient-uuid',
@@ -292,6 +292,83 @@ describe('saveVisitDocuments', () => {
         module: 'Patient Document',
       }),
     );
+    expect(dispatchAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'EDIT_ENCOUNTER',
+        patientUuid: 'patient-uuid',
+        messageParams: {
+          encounterUuid: 'encounter-uuid',
+          encounterType: 'Patient Document',
+        },
+        module: 'Patient Document',
+      }),
+    );
+  });
+
+  it('takes the encounter uuid from the transaction response when the encounter is new', async () => {
+    saveDocuments.mockResolvedValueOnce({
+      resourceType: 'EncounterBundle',
+      entry: [{ resource: { resourceType: 'Encounter', id: 'created-enc' } }],
+    });
+
+    await save([document('doc-1', [file('a.png')])], CREATE_ENCOUNTER_TARGET);
+
+    expect(dispatchAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'EDIT_ENCOUNTER',
+        messageParams: {
+          encounterUuid: 'created-enc',
+          encounterType: 'Patient Document',
+        },
+      }),
+    );
+  });
+
+  it('falls back to the response location when the new encounter resource is omitted', async () => {
+    saveDocuments.mockResolvedValueOnce({
+      resourceType: 'Bundle',
+      type: 'transaction-response',
+      entry: [
+        {
+          response: {
+            status: '201 Created',
+            location: 'Encounter/created-enc/_history/1',
+          },
+        },
+      ],
+    });
+
+    await save([document('doc-1', [file('a.png')])], CREATE_ENCOUNTER_TARGET);
+
+    expect(dispatchAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'EDIT_ENCOUNTER',
+        messageParams: {
+          encounterUuid: 'created-enc',
+          encounterType: 'Patient Document',
+        },
+      }),
+    );
+  });
+
+  it('skips the EDIT_ENCOUNTER audit when the created encounter id cannot be resolved', async () => {
+    saveDocuments.mockResolvedValueOnce({
+      resourceType: 'Bundle',
+      type: 'transaction-response',
+      entry: [{ response: { status: '201 Created' } }],
+    });
+
+    const result = await save(
+      [document('doc-1', [file('a.png')])],
+      CREATE_ENCOUNTER_TARGET,
+    );
+
+    expect(
+      dispatchAuditEvent.mock.calls.filter(
+        ([event]) => event.eventType === 'EDIT_ENCOUNTER',
+      ),
+    ).toHaveLength(0);
+    expect(result.savedIds).toEqual(['doc-1']);
   });
 });
 

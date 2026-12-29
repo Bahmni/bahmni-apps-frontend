@@ -399,7 +399,12 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   }
 
   if (visitGroups.length === 0) {
-    return null;
+    return (
+      <section className={styles.documents} aria-label={t('DOCUMENTS_TITLE')}>
+        <h2 className={styles.heading}>{t('DOCUMENTS_TITLE')}</h2>
+        <p className={styles.emptyState}>{t('DOCUMENTS_EMPTY_STATE')}</p>
+      </section>
+    );
   }
 
   return (
