@@ -1,5 +1,11 @@
 import { useCamera } from '@bahmni/services';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import imageCompression from 'browser-image-compression';
 import { PatientPhotoUpload } from './PatientPhotoUpload';
@@ -78,6 +84,39 @@ describe('PatientPhotoUpload', () => {
         }, 0);
       }
     } as any;
+  });
+
+  describe('Close button tooltip', () => {
+    const openModal = async () => {
+      const user = userEvent.setup();
+      render(<PatientPhotoUpload onPhotoConfirm={mockOnPhotoConfirm} />);
+      await user.click(
+        screen.getByRole('button', { name: /CREATE_PATIENT_UPLOAD_PHOTO$/ }),
+      );
+      return document.querySelector('.cds--modal-close') as HTMLElement;
+    };
+
+    it('should re-focus the focused close button on mouse leave so its tooltip stays visible', async () => {
+      const closeButton = await openModal();
+      closeButton.focus();
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+
+      fireEvent.mouseLeave(closeButton);
+
+      await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
+      expect(document.activeElement).toBe(closeButton);
+    });
+
+    it('should not steal focus on mouse leave when the close button is not focused', async () => {
+      const closeButton = await openModal();
+      act(() => (document.activeElement as HTMLElement)?.blur());
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+
+      fireEvent.mouseLeave(closeButton);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('Initial render and button states', () => {

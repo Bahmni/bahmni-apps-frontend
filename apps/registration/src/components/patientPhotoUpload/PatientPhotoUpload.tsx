@@ -79,6 +79,30 @@ export const PatientPhotoUpload: React.FC<PatientPhotoUploadProps> = ({
     }
   }, [previewUrl, stop]);
 
+  // Carbon hides the close button's tooltip on mouseleave even while the button
+  // is still focused. Re-focus it so the tooltip stays visible (BAH-5521).
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const closeButton = document.querySelector<HTMLElement>(
+      `.${styles.patientPhoto} .cds--modal-close`,
+    );
+    if (!closeButton) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const keepTooltipVisible = () => {
+      timer = setTimeout(() => {
+        if (document.activeElement === closeButton) {
+          closeButton.blur();
+          closeButton.focus();
+        }
+      }, 0);
+    };
+    closeButton.addEventListener('mouseleave', keepTooltipVisible);
+    return () => {
+      clearTimeout(timer);
+      closeButton.removeEventListener('mouseleave', keepTooltipVisible);
+    };
+  }, [isModalOpen]);
+
   const handleRemoveConfirmed = () => {
     setConfirmedUrl(undefined);
     onPhotoConfirm('');
