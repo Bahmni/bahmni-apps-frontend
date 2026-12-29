@@ -1,0 +1,54 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.legend {
+  @include type-style("label-01");
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: $spacing-03 $spacing-05;
+  margin: 0;
+  padding: $spacing-03 $spacing-05;
+  list-style: none;
+  background-color: $layer-01;
+  border-block-end: 1px solid $border-subtle-01;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
+.swatch {
+  flex: 0 0 auto;
+  inline-size: $spacing-05;
+  block-size: $spacing-05;
+  border: 2px solid transparent;
+}
+
+.outlined {
+  border-color: $support-success;
+  background-color: $background;
+}
+
+.filled {
+  border-color: $support-success;
+  background-color: $support-success;
+}
+
+.emphasized {
+  border-color: $border-interactive;
+  outline: 2px solid $border-interactive;
+  outline-offset: 1px;
+}
+
+.dashed {
+  border: 2px dashed $border-strong-01;
+}
+
+.color {
+  background-color: var(--legend-swatch-color);
+}

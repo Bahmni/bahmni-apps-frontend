@@ -1,5 +1,6 @@
 export {
   fetchModuleExtensions,
+  fetchAppExtensions,
   getExtensionsByPoint,
   filterByPrivilege,
   filterByOnlineStatus,
@@ -7,3 +8,7 @@ export {
   getVisibleModules,
   type Module,
 } from './moduleService';
+export type {
+  AppExtensionEntryResponse,
+  AppExtensionsResponse,
+} from './models';

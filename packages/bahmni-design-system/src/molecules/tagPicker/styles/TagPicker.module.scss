@@ -1,0 +1,76 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+}
+
+.groupLabel {
+  @include type-style("label-01");
+
+  margin: 0;
+  color: $text-secondary;
+}
+
+.quick,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+// At least a 44 px touch target: a large Carbon button is 48 px; the chip and its remove control are enlarged to the
+// same height (a large Carbon tag alone is smaller). Measured in the live check (R-50), not in jsdom.
+.quickButton,
+.chip {
+  min-block-size: $spacing-09;
+}
+
+.chip {
+  margin: 0;
+
+  :global(.cds--tag__close-icon) {
+    min-block-size: $spacing-09;
+    min-inline-size: $spacing-09;
+  }
+}
+
+.listbox {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background-color: $layer-01;
+  border: 1px solid $border-subtle-01;
+}
+
+.option {
+  @include type-style("body-compact-01");
+
+  display: flex;
+  align-items: center;
+  min-block-size: $spacing-09;
+  padding-inline: $spacing-05;
+  cursor: pointer;
+  color: $text-primary;
+
+  &[aria-selected="true"] {
+    background-color: $layer-selected-hover-01;
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+}
+
+.noMatches {
+  @include type-style("helper-text-01");
+
+  display: block;
+  margin: 0;
+  color: $text-secondary;
+}

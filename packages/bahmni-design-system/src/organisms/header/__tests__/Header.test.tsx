@@ -396,6 +396,26 @@ describe('Header', () => {
       expect(dashboardIcon).toHaveAttribute('data-icon-name', 'fa-dashboard');
       expect(dashboardIcon).toHaveAttribute('data-size', 'lg');
     });
+
+    it('BM-SHELL-41: side navigation uses the default label when sideNavAriaLabel is omitted', () => {
+      render(<Header {...defaultProps} />);
+
+      expect(screen.getByTestId('side-nav')).toHaveAttribute(
+        'aria-label',
+        'SIDE_NAVIGATION',
+      );
+    });
+
+    it('BM-SHELL-41: side navigation uses the provided sideNavAriaLabel', () => {
+      render(
+        <Header {...defaultProps} sideNavAriaLabel="Navegación principal" />,
+      );
+
+      expect(screen.getByTestId('side-nav')).toHaveAttribute(
+        'aria-label',
+        'Navegación principal',
+      );
+    });
   });
 
   describe('Props and Data Flow', () => {

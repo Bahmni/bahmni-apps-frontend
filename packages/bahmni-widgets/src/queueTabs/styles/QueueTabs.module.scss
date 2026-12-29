@@ -1,0 +1,11 @@
+@use "@carbon/react/scss/spacing" as *;
+
+// The tab list scrolls inside the card (Carbon overflow buttons); nothing here widens the page.
+.panel {
+  min-inline-size: 0;
+  padding: $spacing-05;
+}
+
+.panelBody {
+  min-inline-size: 0;
+}

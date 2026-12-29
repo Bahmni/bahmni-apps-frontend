@@ -25,3 +25,4 @@ export {
   encodeValue,
   decodeValue,
 } from './utils';
+export { getAllPages, PAGE_LIMIT } from './paging';

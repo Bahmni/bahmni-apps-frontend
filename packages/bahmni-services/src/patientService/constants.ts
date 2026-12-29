@@ -73,6 +73,10 @@ export const PATIENT_LUCENE_SEARCH_URL = (
   return `${OPENMRS_REST_V1}/bahmni/search/patient/lucene?${params.toString()}`;
 };
 
+/** Lucene patient search with query parameters passed through the client `params` option. */
+export const PATIENT_LUCENE_SEARCH_ENDPOINT =
+  OPENMRS_REST_V1 + '/bahmni/search/patient/lucene';
+
 export const PATIENT_CUSTOM_ATTRIBUTE_SEARCH_URL = (
   searchTerm: string,
   fieldType: string,

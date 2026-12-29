@@ -1,0 +1,29 @@
+@use "@carbon/react/scss/spacing" as *;
+
+// The buttons wrap onto several lines: nothing is fixed or offset, so content below never overlaps.
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+// Below 1024 px the group scrolls inside its own container and never widens the page; from 1024 px it wraps.
+.scroll {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  overflow-x: auto;
+
+  @media (min-width: 64rem) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+// At least a 44 px touch target (the Carbon button default is already 48 px).
+.item {
+  min-block-size: $spacing-09;
+}

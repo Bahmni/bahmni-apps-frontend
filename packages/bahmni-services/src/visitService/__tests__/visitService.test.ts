@@ -2,6 +2,8 @@ import type { VisitType } from '../models';
 import {
   checkIfActiveVisitExists,
   createVisitForPatient,
+  getOpenVisitsByPatient,
+  getVisitSummary,
 } from '../visitService';
 
 const mockGetUserLoginLocation = jest.fn();
@@ -120,6 +122,49 @@ describe('visitService', () => {
         expect.stringContaining('v=custom:(uuid,startDatetime)'),
         expect.any(Object),
       );
+    });
+  });
+
+  describe('getOpenVisitsByPatient', () => {
+    it('asks for the open visits of the patient with the custom representation and returns them as sent', async () => {
+      const visits = [{ uuid: 'v1', location: { uuid: 'L1' } }];
+      mockGet.mockResolvedValueOnce({ results: visits });
+
+      await expect(getOpenVisitsByPatient(patientUuid)).resolves.toEqual(
+        visits,
+      );
+      expect(mockGet).toHaveBeenCalledWith('/openmrs/ws/rest/v1/visit', {
+        params: {
+          patient: patientUuid,
+          includeInactive: false,
+          v: 'custom:(uuid,startDatetime,stopDatetime,visitType,location:(uuid))',
+        },
+      });
+    });
+
+    it('resolves an empty list when the response has no results', async () => {
+      mockGet.mockResolvedValueOnce({});
+
+      await expect(getOpenVisitsByPatient(patientUuid)).resolves.toEqual([]);
+    });
+  });
+
+  describe('getVisitSummary', () => {
+    it('requests the summary of the visit and returns it as sent', async () => {
+      const summary = { uuid: 'v1', visitType: 'IPD' };
+      mockGet.mockResolvedValueOnce(summary);
+
+      await expect(getVisitSummary('v1')).resolves.toBe(summary);
+      expect(mockGet).toHaveBeenCalledWith(
+        '/openmrs/ws/rest/v1/bahmnicore/visit/summary',
+        { params: { visitUuid: 'v1' } },
+      );
+    });
+
+    it('resolves null for an empty body', async () => {
+      mockGet.mockResolvedValueOnce('');
+
+      await expect(getVisitSummary('v1')).resolves.toBeNull();
     });
   });
 });

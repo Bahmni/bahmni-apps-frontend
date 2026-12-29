@@ -1,5 +1,7 @@
+import { get } from '../../api';
 import {
   fetchModuleExtensions,
+  fetchAppExtensions,
   getExtensionsByPoint,
   filterByPrivilege,
   filterByOnlineStatus,
@@ -12,6 +14,9 @@ import {
   mockOfflineOnlyModule,
   mockExtensionsAsRecord,
 } from './__mocks__/moduleServiceMocks';
+
+jest.mock('../../api');
+const mockedGet = get as jest.MockedFunction<typeof get>;
 
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
@@ -74,6 +79,19 @@ describe('moduleService', () => {
       await expect(fetchModuleExtensions()).rejects.toThrow('Network failure');
 
       consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe('fetchAppExtensions', () => {
+    it('reads the legacy extension.json of the app (not v2/extension.json) and returns the object map as sent', async () => {
+      const map = { a: { id: 'a', extensionPointId: 'org.bahmni.x' } };
+      mockedGet.mockResolvedValueOnce(map);
+
+      await expect(fetchAppExtensions('ipd')).resolves.toBe(map);
+      expect(mockedGet).toHaveBeenCalledWith(
+        '/bahmni_config/openmrs/apps/ipd/extension.json',
+      );
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 

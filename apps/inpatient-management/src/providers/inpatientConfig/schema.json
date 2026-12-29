@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "Inpatient Management Configuration Schema",
+  "description": "Schema for validating apps/ipd/app.json (file format unchanged from the legacy bedmanagement app). No key is required: legacy required onAdmissionForwardTo and dashboard only because it crashed without them.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "id": { "type": "string" },
+    "extensionPoints": { "type": "array" },
+    "contextModel": {
+      "description": "Legacy context model; any JSON value is tolerated"
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "wardListPrintEnabled": { "type": "boolean" },
+        "wardListPrintViewTemplateUrl": { "type": "string" },
+        "wardListPrintAttributes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "wardListSqlSearchHandler": { "type": "string" },
+        "defaultVisitType": { "type": "string" },
+        "hideStartNewVisitPopUp": { "type": "boolean" },
+        "enableAutoConvertToIPDVisit": { "type": "boolean" },
+        "onAdmissionForwardTo": { "type": "string" },
+        "onTransferForwardTo": { "type": "string" },
+        "onDischargeForwardTo": { "type": "string" },
+        "patientForwardUrl": { "type": "string" },
+        "enableIPDFeature": { "type": "boolean" },
+        "expectedDateOfDischarge": { "type": "string" },
+        "colorForTags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "color": { "type": "string" }
+            },
+            "required": ["name", "color"],
+            "additionalProperties": true
+          }
+        },
+        "dashboard": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": { "conceptName": { "type": "string" } }
+        },
+        "conceptSetUI": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "disableAddNotes": { "type": "boolean" },
+              "allowFutureDates": { "type": "boolean" }
+            }
+          }
+        },
+        "ignoredTabularViewHeadings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "identifierHeadings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "preferExtraIdInSearchResults": { "type": "boolean" },
+        "patientSearch": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "serializeSearch": { "type": "boolean" },
+            "fetchDelay": { "type": "number" },
+            "debounceSearch": { "type": "boolean" }
+          }
+        },
+        "iconAttribute": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "attrName": { "type": "string" },
+            "attrValue": { "type": "string" },
+            "icon": { "type": "string" },
+            "iconStyle": { "type": "string" }
+          }
+        },
+        "filterOutAttributeForAllSearch": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attrName": { "type": "string" },
+              "attrValue": { "type": "string" }
+            },
+            "required": ["attrName", "attrValue"],
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

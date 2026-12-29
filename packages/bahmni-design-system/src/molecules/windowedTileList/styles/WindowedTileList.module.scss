@@ -1,0 +1,14 @@
+@use "@carbon/react/scss/spacing" as *;
+
+// Tiles reflow from 2-3 columns at 1024 px; nothing is wider than the container.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: $spacing-05;
+  min-inline-size: 0;
+}
+
+// Reaching it loads the next batch of tiles (IntersectionObserver); it takes no visible space.
+.sentinel {
+  block-size: 1px;
+}

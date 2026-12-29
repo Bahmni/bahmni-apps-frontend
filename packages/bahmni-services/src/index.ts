@@ -13,6 +13,7 @@ export {
   getFormattedPatientById,
   mapGenderFromFhir,
   searchPatientByNameOrId,
+  searchPatientsByAllIdentifiers,
   searchPatientByCustomAttribute,
   getIdentifierTypes,
   getPrimaryIdentifierType,
@@ -39,6 +40,10 @@ export {
   type FhirRelatedPersonBundle,
   type FormattedPatientData,
   type PatientSearchResult,
+  type PatientAllIdentifiersSearchRequest,
+  type PatientLuceneParams,
+  type PatientLuceneResponse,
+  type PatientLuceneRowResponse,
   type PatientSearchResultBundle,
   type IdentifierSource,
   type IdentifierType,
@@ -81,12 +86,56 @@ export {
   createVisitForPatient,
   getActiveVisitByPatient,
   getVisitLocationUUID,
+  getOpenVisitsByPatient,
+  getVisitSummary,
   createVisitWithFhirR4,
   type VisitType,
   type VisitTypes,
   type VisitData,
   type ActiveVisit,
+  type VisitLocationResponse,
+  type IpdDetailsResponse,
+  type OpenVisitListResponse,
+  type OpenVisitResponse,
+  type VisitSummaryResponse,
 } from './visitService';
+export {
+  getAdmissionLocations,
+  getAdmissionLocationDetail,
+  type AdmissionLocationDetailResponse,
+  type AdmissionLocationEntryResponse,
+  type AdmissionLocationWardResponse,
+  type BedLayoutResponse,
+  type LayoutPatientResponse,
+} from './admissionLocationService';
+export {
+  getBedById,
+  getBedsByPatient,
+  assignBed,
+  type AssignBedRequest,
+  type BedListResponse,
+  type BedPatientResponse,
+  type BedResponse,
+} from './bedService';
+export {
+  createAdtEncounter,
+  createDischargeEncounter,
+  endVisitAndCreateAdtEncounter,
+  type AdtDischargeRequest,
+  type AdtEncounterRequest,
+  type AdtEncounterResponse,
+  type AdtNotesObservationRequest,
+} from './adtEncounterService';
+export {
+  getBedTags,
+  assignBedTag,
+  unassignBedTag,
+  type AssignBedTagRequest,
+  type BedTagMapCreatedResponse,
+  type BedTagMapResponse,
+  type BedTagResponse,
+} from './bedTagService';
+export { getSqlSearchRows, type SqlSearchParams } from './sqlSearchService';
 export {
   searchAppointmentsByAttribute,
   updateAppointmentStatus,
@@ -146,6 +195,7 @@ export {
   resolveComboBoxItems,
   formatGender,
   formatCountry,
+  getAllPages,
 } from './utils';
 export {
   type FormatDateResult,
@@ -544,12 +594,15 @@ export type {
 
 export {
   fetchModuleExtensions,
+  fetchAppExtensions,
   getExtensionsByPoint,
   filterByPrivilege,
   filterByOnlineStatus,
   sortByOrder,
   getVisibleModules,
   type Module,
+  type AppExtensionEntryResponse,
+  type AppExtensionsResponse,
 } from './moduleService';
 
 export {

@@ -1,0 +1,5 @@
+@use "@carbon/react/scss/type" as *;
+
+.message {
+  @include type-style("body-compact-01");
+}

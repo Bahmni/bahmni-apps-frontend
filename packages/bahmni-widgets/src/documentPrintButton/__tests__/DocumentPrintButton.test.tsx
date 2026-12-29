@@ -223,6 +223,38 @@ describe('DocumentPrintButton', () => {
       expect(screen.getByTestId('print-icon-btn')).toBeInTheDocument();
     });
 
+    it('BM-PRINT-07, BM-PRINT-19: an icon-only control is replaced by the loading indicator while the document is prepared', async () => {
+      let resolveHtml: (html: string) => void;
+      mockRenderAsHtml.mockReturnValue(
+        new Promise((resolve) => {
+          resolveHtml = resolve;
+        }),
+      );
+
+      render(
+        <DocumentPrintButton
+          printOptions={singleOption}
+          renderContext={renderContext}
+          iconOnly
+          iconLabel="Print list"
+          data-testid="print-icon-btn"
+        />,
+      );
+
+      await userEvent.click(screen.getByTestId('print-icon-btn'));
+      expect(
+        screen.getByText('PRINT_MODAL_PREPARING_DOCUMENT'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('print-icon-btn')).not.toBeInTheDocument();
+
+      resolveHtml!('<html/>');
+      await waitFor(() =>
+        expect(
+          screen.queryByText('PRINT_MODAL_PREPARING_DOCUMENT'),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
     it('renders an OverflowMenu with all options for multiple options', () => {
       render(
         <DocumentPrintButton
@@ -384,7 +416,7 @@ describe('DocumentPrintButton', () => {
       );
     });
 
-    it('shows an error notification when printing fails', async () => {
+    it('BM-PRINT-14: shows an error notification when printing fails', async () => {
       mockRenderAsHtml.mockRejectedValue(new Error('Network error'));
 
       render(

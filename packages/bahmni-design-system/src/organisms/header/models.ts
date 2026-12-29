@@ -47,6 +47,8 @@ export interface HeaderProps {
   activeSideNavItemId?: string | null;
   onSideNavItemClick?: (itemId: string) => void;
   isRail?: boolean;
+  /** Accessible name of the side navigation landmark (translated by the app). Defaults to `SIDE_NAVIGATION`. */
+  sideNavAriaLabel?: string;
   ariaLabel?: string;
   extraContent?: ReactNode;
   userMenu?: ReactNode;

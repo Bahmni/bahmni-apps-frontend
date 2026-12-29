@@ -25,6 +25,7 @@ module.exports = (env, argv) => {
         '@bahmni/command-palette-app': join(__dirname, '../apps/command-palette/src'),
         '@bahmni/patient-documents-app': join(__dirname, '../apps/patient-documents/src'),
         '@bahmni/admin-app': join(__dirname, '../apps/admin/src'),
+        '@bahmni/inpatient-management-app': join(__dirname, '../apps/inpatient-management/src'),
         '@bahmni/reports-app': join(__dirname, '../apps/reports/src'),
       } : {},
     },
@@ -66,6 +67,7 @@ module.exports = (env, argv) => {
           { input: isDevelopment ? '../apps/patient-documents/public/locales' : '../apps/patient-documents/dist/locales', glob: '**/*', output: 'document-upload/locales' },
           { input: isDevelopment ? '../apps/admin/public/locales' : '../apps/admin/dist/locales', glob: '**/*', output: 'admin/locales' },
           { input: isDevelopment ? '../apps/reports/public/locales' : '../apps/reports/dist/locales', glob: '**/*', output: 'reports/locales' },
+          { input: isDevelopment ? '../apps/inpatient-management/public/locales' : '../apps/inpatient-management/dist/locales', glob: '**/*', output: 'inpatient-management/locales' },
         ],
         styles: ['./src/styles.scss'],
         outputHashing:

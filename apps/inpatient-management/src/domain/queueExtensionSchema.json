@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "Queue Extension Definitions Schema",
+  "description": "Schema for apps/ipd/extension.json: an object map whose values are extension entries (legacy shape, unchanged). No property is required, so a valid file without queue entries gives an empty queue list.",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+      "id": { "type": "string" },
+      "extensionPointId": { "type": "string" },
+      "type": { "type": "string" },
+      "label": { "type": "string" },
+      "order": { "type": "number" },
+      "requiredPrivilege": { "type": "string" },
+      "extensionParams": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "searchHandler": { "type": "string" },
+          "translationKey": { "type": "string" },
+          "forwardUrl": { "type": "string" },
+          "additionalParams": { "type": "string" },
+          "searchColumns": { "type": "array", "items": { "type": "string" } },
+          "view": { "type": "string" },
+          "refreshTime": { "type": "number" }
+        }
+      }
+    }
+  }
+}

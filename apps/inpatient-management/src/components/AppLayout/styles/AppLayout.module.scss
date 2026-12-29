@@ -1,0 +1,15 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.heading {
+  @include type-style("heading-03");
+
+  margin-block-end: $spacing-05;
+}
+
+// The routed page renders outside the tab panels; the panels only satisfy the tab aria-controls
+// references and stay empty.
+.emptyPanel {
+  display: none;
+  padding: 0;
+}

@@ -1,0 +1,27 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.centered {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-07 $spacing-05;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $spacing-03;
+  min-inline-size: 0;
+  padding: $spacing-05;
+}
+
+.none {
+  @include type-style("body-compact-01");
+
+  display: block;
+  margin-block: 1em;
+  padding: $spacing-05;
+  color: $text-secondary;
+}

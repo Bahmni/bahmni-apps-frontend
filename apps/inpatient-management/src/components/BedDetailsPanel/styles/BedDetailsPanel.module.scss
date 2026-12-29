@@ -1,0 +1,89 @@
+@use "@carbon/react/scss/theme" as *;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.panel {
+  min-inline-size: 0;
+  background-color: $background;
+}
+
+// Card band, as the design 004 (section 2.1): grey band with the section title.
+.heading {
+  @include type-style("heading-compact-02");
+
+  padding: $spacing-04 $spacing-05;
+  background-color: $layer-01;
+}
+
+.rows {
+  margin: 0;
+  padding: $spacing-04 $spacing-05;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: $spacing-03;
+  align-items: baseline;
+  min-block-size: $spacing-07;
+}
+
+.label {
+  @include type-style("label-01");
+
+  color: $text-secondary;
+}
+
+.value {
+  @include type-style("body-compact-01");
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02;
+  align-items: baseline;
+  justify-content: flex-start;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// Tags row: the chips wrap in the left track, the Edit control stays at the top right of the cell.
+.tagsValue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: $spacing-02;
+  align-items: start;
+}
+
+.tagChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02;
+  align-items: center;
+}
+
+// Carbon gives one tag a small inline margin; clear it so every chip starts at the same left edge.
+.tagChips > :global(.cds--tag) {
+  margin: 0;
+}
+
+.message {
+  @include type-style("body-compact-01");
+
+  padding: $spacing-03 $spacing-05;
+  color: $text-secondary;
+}
+
+.conflict {
+  @include type-style("body-compact-01");
+
+  margin: 0 $spacing-05 $spacing-04;
+  padding: $spacing-03;
+  border-inline-start: 3px solid $support-warning;
+  background-color: $layer-01;
+}
+
+.link {
+  min-block-size: auto;
+  padding: 0;
+}

@@ -1,0 +1,1 @@
+export { BedLayout } from './BedLayout';

@@ -553,6 +553,25 @@ This ensures the component remains usable across all device sizes, which is esse
 };
 
 /**
+ * The side navigation landmark gets its accessible name from the app, so it can be translated.
+ * Without the prop the default `SIDE_NAVIGATION` is kept for existing consumers.
+ */
+export const WithSideNavAriaLabel: Story = {
+  args: {
+    ...Default.args,
+    sideNavAriaLabel: 'Main navigation',
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Header whose side navigation landmark is named through the optional `sideNavAriaLabel` prop (for example a translated label such as "Navegación principal").',
+      },
+    },
+  },
+};
+
+/**
  * This example shows how the component integrates with the i18n system.
  * It demonstrates the component's internationalization support.
  */
