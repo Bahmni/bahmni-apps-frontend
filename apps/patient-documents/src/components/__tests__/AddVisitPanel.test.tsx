@@ -311,6 +311,23 @@ describe('AddVisitPanel', () => {
     expect(mockCreateVisit).not.toHaveBeenCalled();
   });
 
+  it('blocks submission when existing visits fail to load', async () => {
+    mockGetVisits.mockRejectedValue(new Error('visits boom'));
+    renderPanel();
+    fireEvent.click(screen.getByTestId('stage-file'));
+    chooseVisitType();
+    setDate('add-visit-start-date', today());
+
+    await waitFor(() =>
+      expect(mockAddNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error' }),
+      ),
+    );
+    expect(doneButton()).toBeDisabled();
+    fireEvent.click(doneButton());
+    expect(mockCreateVisit).not.toHaveBeenCalled();
+  });
+
   it('keeps Done disabled until a document is staged', async () => {
     renderPanel();
     chooseVisitType();

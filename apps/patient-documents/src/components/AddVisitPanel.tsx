@@ -94,6 +94,12 @@ const hasUserInput = (
   !!endDate ||
   entries.some((entry) => entry.files.length > 0 || entry.note.trim() !== '');
 
+// The overlap guard must see every visit, not just the server's default page, because the panel
+// allows arbitrarily backdated start dates. Fetch one page far larger than any real visit history.
+// ponytail: large _count instead of offset paging; switch to getPatientEncounters-style paging if a
+// server caps _count below a patient's total visit count.
+const VISIT_OVERLAP_FETCH_LIMIT = 1000;
+
 export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
   open,
   patientUuid,
@@ -129,7 +135,7 @@ export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
     error: visitsError,
   } = useQuery({
     queryKey: ['patientVisitsForOverlap', patientUuid],
-    queryFn: () => getVisits(patientUuid),
+    queryFn: () => getVisits(patientUuid, undefined, VISIT_OVERLAP_FETCH_LIMIT),
     enabled: open,
   });
 
@@ -214,6 +220,9 @@ export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
   // Once the visit exists, the fields are fixed so a document retry targets the same visit.
   const isLocked = !!createdVisit || isSaving;
   const hasDocuments = documentsWithFiles(entries).length > 0;
+  // Without the visit list, the overlap guard would pass everything, so block submission instead.
+  // (A retry after the visit exists skips the overlap check, so it is unaffected.)
+  const overlapCheckUnavailable = !!visitsError && !createdVisit;
 
   const requestClose = () => {
     if (isSaving) {
@@ -302,6 +311,7 @@ export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
     if (
       isSaving ||
       areVisitsLoading ||
+      overlapCheckUnavailable ||
       !visitType ||
       !startDate ||
       !hasDocuments
@@ -443,7 +453,12 @@ export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
           isSaving ? t('ADD_VISIT_SAVING') : t('ADD_VISIT_DONE')
         }
         secondaryButtonText={t('ADD_VISIT_CANCEL')}
-        primaryButtonDisabled={isSaving || areVisitsLoading || !hasDocuments}
+        primaryButtonDisabled={
+          isSaving ||
+          areVisitsLoading ||
+          overlapCheckUnavailable ||
+          !hasDocuments
+        }
         onRequestSubmit={handleDone}
         onSecondarySubmit={requestClose}
         onRequestClose={requestClose}
@@ -551,7 +566,11 @@ export const AddVisitPanel: React.FC<AddVisitPanelProps> = ({
         danger
         testId="add-visit-discard-modal"
         heading={t('ADD_VISIT_DISCARD_TITLE')}
-        body={t('ADD_VISIT_DISCARD_BODY')}
+        body={
+          createdVisit
+            ? t('ADD_VISIT_DISCARD_BODY_CREATED')
+            : t('ADD_VISIT_DISCARD_BODY')
+        }
         confirmLabel={t('ADD_VISIT_DISCARD_CONFIRM')}
         cancelLabel={t('ADD_VISIT_DISCARD_CANCEL')}
         onConfirm={discardAndClose}

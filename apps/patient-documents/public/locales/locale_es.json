@@ -7,6 +7,7 @@
   "ADD_VISIT_DATE_FUTURE": "La fecha de la visita no debe ser en el futuro.",
   "ADD_VISIT_DATE_SEQUENCE": "La fecha de inicio no debe ser mayor que la fecha de fin.",
   "ADD_VISIT_DISCARD_BODY": "Tiene detalles de visita y documentos sin guardar. Si cierra ahora, se perderán.",
+  "ADD_VISIT_DISCARD_BODY_CREATED": "La visita ya se ha creado. Si cierra ahora, solo se perderán los documentos sin guardar.",
   "ADD_VISIT_DISCARD_CANCEL": "Seguir editando",
   "ADD_VISIT_DISCARD_CONFIRM": "Descartar",
   "ADD_VISIT_DISCARD_TITLE": "¿Descartar los detalles de la visita?",

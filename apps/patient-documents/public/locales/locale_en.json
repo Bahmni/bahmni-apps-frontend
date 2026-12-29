@@ -7,6 +7,7 @@
   "ADD_VISIT_DATE_FUTURE": "Visit date should not be in the future.",
   "ADD_VISIT_DATE_SEQUENCE": "Start Date should not be greater than End Date.",
   "ADD_VISIT_DISCARD_BODY": "You have unsaved visit details and documents. Closing now will discard them.",
+  "ADD_VISIT_DISCARD_BODY_CREATED": "The visit has already been created. Closing now will only discard the unsaved documents.",
   "ADD_VISIT_DISCARD_CANCEL": "Keep editing",
   "ADD_VISIT_DISCARD_CONFIRM": "Discard",
   "ADD_VISIT_DISCARD_TITLE": "Discard visit details?",
