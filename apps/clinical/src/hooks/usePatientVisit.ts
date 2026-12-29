@@ -69,6 +69,20 @@ export const usePatientVisit = (
     fetchVisits();
   }, [fetchVisits]);
 
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchVisits();
+      }
+    };
+    window.addEventListener('focus', fetchVisits);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', fetchVisits);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [fetchVisits]);
+
   return {
     activeVisit,
     lastVisit,

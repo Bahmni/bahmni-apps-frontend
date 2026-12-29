@@ -14,5 +14,5 @@ export const CONSULTATION_PAD_PRIVILEGES = {
   MEDICATIONS: ['Add Orders'],
   OBSERVATIONS: ['Add Observations'],
   VACCINATIONS: ['Add Orders'],
-  DISPOSITION: ['Add Encounters'],
+  DISPOSITION: ['Add Orders'],
 };

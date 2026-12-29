@@ -57,7 +57,7 @@ describe('DispositionActionButton', () => {
     mockUseClinicalConfig.mockReturnValue(configWith([dispositionControl]));
   });
 
-  describe('when user has Add Encounters privilege', () => {
+  describe('when user has Add Orders privilege', () => {
     beforeEach(() => {
       mockUseHasPrivilege.mockReturnValue(true);
     });
@@ -111,7 +111,7 @@ describe('DispositionActionButton', () => {
     });
   });
 
-  it('hides button when user lacks Add Encounters privilege', () => {
+  it('hides button when user lacks Add Orders privilege', () => {
     mockUseHasPrivilege.mockReturnValue(false);
 
     render(<DispositionActionButton {...defaultProps} />);
@@ -144,7 +144,7 @@ describe('DispositionActionButton', () => {
     ]);
   });
 
-  it('falls back to Add Encounters when the control declares no privileges', () => {
+  it('falls back to Add Orders when the control declares no privileges', () => {
     mockUseHasPrivilege.mockReturnValue(true);
     mockUseClinicalConfig.mockReturnValue(
       configWith([{ type: 'disposition', privileges: [] }]),
@@ -152,6 +152,6 @@ describe('DispositionActionButton', () => {
 
     render(<DispositionActionButton {...defaultProps} />);
 
-    expect(mockUseHasPrivilege).toHaveBeenCalledWith(['Add Encounters']);
+    expect(mockUseHasPrivilege).toHaveBeenCalledWith(['Add Orders']);
   });
 });
