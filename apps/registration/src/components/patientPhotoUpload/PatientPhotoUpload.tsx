@@ -2,6 +2,10 @@ import { Button, Modal, FileUploader, IconButton } from '@bahmni/design-system';
 import { useTranslation, useCamera } from '@bahmni/services';
 import { Close } from '@carbon/icons-react';
 import React, { useState, useCallback, useEffect } from 'react';
+import {
+  CARBON_MODAL_CLOSE_SELECTOR,
+  CARBON_TOOLTIP_SELECTOR,
+} from '../../constants/app';
 import type { PatientPhotoConfig } from '../../providers/registrationConfig/models';
 import styles from './styles.module.scss';
 import {
@@ -81,14 +85,23 @@ export const PatientPhotoUpload: React.FC<PatientPhotoUploadProps> = ({
 
   // Carbon hides the close button's tooltip on mouseleave even while the button
   // is still focused. Re-focus it so the tooltip stays visible (BAH-5521).
+  // Note: blur()/focus() makes assistive tech re-announce the button on each
+  // mouseleave while it is focused; accepted for a close button.
   useEffect(() => {
     if (!isModalOpen) return;
     const closeButton = document.querySelector<HTMLElement>(
-      `.${styles.patientPhoto} .cds--modal-close`,
+      `.${styles.patientPhoto} ${CARBON_MODAL_CLOSE_SELECTOR}`,
     );
     if (!closeButton) return;
-    let timer: ReturnType<typeof setTimeout>;
+    // Carbon closes the tooltip from its wrapper's mouseleave, which covers both
+    // the button and the tooltip text, so listen there (falls back to the button).
+    const tooltipRoot =
+      closeButton.closest<HTMLElement>(CARBON_TOOLTIP_SELECTOR) ?? closeButton;
+    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
     const keepTooltipVisible = () => {
+      // Deferred with setTimeout(0) so this runs AFTER Carbon's own mouseleave
+      // handler (which closes the tooltip). Without the deferral our re-focus
+      // would run first and be undone. Do not remove.
       timer = setTimeout(() => {
         if (document.activeElement === closeButton) {
           closeButton.blur();
@@ -96,10 +109,10 @@ export const PatientPhotoUpload: React.FC<PatientPhotoUploadProps> = ({
         }
       }, 0);
     };
-    closeButton.addEventListener('mouseleave', keepTooltipVisible);
+    tooltipRoot.addEventListener('mouseleave', keepTooltipVisible);
     return () => {
       clearTimeout(timer);
-      closeButton.removeEventListener('mouseleave', keepTooltipVisible);
+      tooltipRoot.removeEventListener('mouseleave', keepTooltipVisible);
     };
   }, [isModalOpen]);
 

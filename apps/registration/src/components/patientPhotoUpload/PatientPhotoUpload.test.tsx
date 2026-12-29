@@ -8,6 +8,10 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import imageCompression from 'browser-image-compression';
+import {
+  CARBON_MODAL_CLOSE_SELECTOR,
+  CARBON_TOOLTIP_SELECTOR,
+} from '../../constants/app';
 import { PatientPhotoUpload } from './PatientPhotoUpload';
 
 jest.mock('browser-image-compression', () => {
@@ -93,15 +97,20 @@ describe('PatientPhotoUpload', () => {
       await user.click(
         screen.getByRole('button', { name: /CREATE_PATIENT_UPLOAD_PHOTO$/ }),
       );
-      return document.querySelector('.cds--modal-close') as HTMLElement;
+      return document.querySelector(CARBON_MODAL_CLOSE_SELECTOR) as HTMLElement;
     };
 
-    it('should re-focus the focused close button on mouse leave so its tooltip stays visible', async () => {
+    const getTooltipRoot = (closeButton: HTMLElement) =>
+      closeButton.closest(CARBON_TOOLTIP_SELECTOR) as HTMLElement;
+
+    it('should re-focus the focused close button when the mouse leaves the tooltip wrapper (button or tooltip text)', async () => {
       const closeButton = await openModal();
       closeButton.focus();
       const focusSpy = jest.spyOn(closeButton, 'focus');
 
-      fireEvent.mouseLeave(closeButton);
+      // mouseleave does not bubble; leaving the button or the tooltip text
+      // fires it on Carbon's tooltip wrapper
+      fireEvent.mouseLeave(getTooltipRoot(closeButton));
 
       await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
       expect(document.activeElement).toBe(closeButton);
@@ -112,8 +121,15 @@ describe('PatientPhotoUpload', () => {
       act(() => (document.activeElement as HTMLElement)?.blur());
       const focusSpy = jest.spyOn(closeButton, 'focus');
 
-      fireEvent.mouseLeave(closeButton);
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      jest.useFakeTimers();
+      try {
+        fireEvent.mouseLeave(getTooltipRoot(closeButton));
+        act(() => {
+          jest.runAllTimers();
+        });
+      } finally {
+        jest.useRealTimers();
+      }
 
       expect(focusSpy).not.toHaveBeenCalled();
     });
