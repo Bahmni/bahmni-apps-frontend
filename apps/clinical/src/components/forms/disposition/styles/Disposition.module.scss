@@ -35,6 +35,11 @@
 
     > div {
       display: block;
+
+      > span {
+        display: block;
+        inline-size: 100%;
+      }
     }
 
     input {
