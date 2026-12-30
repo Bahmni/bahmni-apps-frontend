@@ -119,6 +119,26 @@ export const isSessionAuthenticated = async (): Promise<boolean> =>
   (await fetchSession()) !== null;
 
 /**
+ * Whether the server has definitively said there is no session: a 401, or a
+ * 200 with `authenticated: false`. Network errors, timeouts and 5xx answer
+ * `false` (not known to be expired), so a flaky connection never logs anyone
+ * out. Sent with `Cache-Control: no-cache` so the answer always comes from the
+ * server, never from a cached pre-logout response.
+ */
+export const isSessionExpired = async (): Promise<boolean> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+    return session?.authenticated !== true;
+  } catch (error) {
+    return getErrorKind(error) === 'unauthorized';
+  }
+};
+
+/**
  * Whether the browser already holds an authenticated session, and whether that
  * session already has a login location attached. Used by the location page to
  * decide whether to send the user straight to Home (AC 15) instead of
@@ -139,6 +159,31 @@ export const getSessionLocationState =
     };
   };
 
+// Preferences that are not session data and must survive logout: the locale
+// (set by the legacy Angular UI, read by the login page) and the command
+// palette toggle.
+const LOGOUT_PRESERVED_STORAGE_KEYS = [
+  'NG_TRANSLATE_LANG_KEY',
+  'enableCommandPalette',
+];
+
+// Never throws: the server session is already gone by the time this runs, so
+// a storage failure (e.g. SecurityError) must not block the redirect.
+const clearLocalSessionState = (): void => {
+  try {
+    LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
+    const preserved = LOGOUT_PRESERVED_STORAGE_KEYS.flatMap((key) => {
+      const value = localStorage.getItem(key);
+      return value === null ? [] : [[key, value] as const];
+    });
+    localStorage.clear();
+    preserved.forEach(([key, value]) => localStorage.setItem(key, value));
+    sessionStorage.clear();
+  } catch {
+    // intentionally ignored
+  }
+};
+
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
  * the local session cookies and redirecting to the login page. When the backend
@@ -158,15 +203,11 @@ export const logout = async (): Promise<void> => {
     // interceptor redirects to login on its own, but local cookies must still
     // be cleared here so no stale session state lingers after that redirect.
     if (getErrorKind(error) === 'unauthorized') {
-      LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-      localStorage.clear();
-      sessionStorage.clear();
+      clearLocalSessionState();
     }
     throw error;
   }
-  LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  localStorage.clear();
-  sessionStorage.clear();
+  clearLocalSessionState();
   globalThis.location.replace(
     redirectUrl?.length ? redirectUrl : LOGIN_REDIRECT_PATH,
   );

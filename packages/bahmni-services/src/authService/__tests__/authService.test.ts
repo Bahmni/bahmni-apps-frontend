@@ -9,6 +9,7 @@ import { deleteCookie, getCookieByName, setCookie } from '../../utils';
 import {
   getSessionLocationState,
   isSessionAuthenticated,
+  isSessionExpired,
   login,
   logout,
   validateSessionUser,
@@ -45,6 +46,11 @@ const clientError = (status: number) =>
   });
 
 describe('authService', () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
   describe('login', () => {
     const credentials = { username: 'superman', password: 's3cret' };
     const authenticatedSession = {
@@ -208,6 +214,41 @@ describe('authService', () => {
     });
   });
 
+  describe('isSessionExpired', () => {
+    it('is true when the server reports no authenticated session', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: false });
+      await expect(isSessionExpired()).resolves.toBe(true);
+    });
+
+    it('is false when the session is authenticated', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+      await expect(isSessionExpired()).resolves.toBe(false);
+    });
+
+    it('is true on a 401', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+      await expect(isSessionExpired()).resolves.toBe(true);
+    });
+
+    it('is false on a network error or 5xx, which is not proof of logout', async () => {
+      (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
+      await expect(isSessionExpired()).resolves.toBe(false);
+      (get as jest.Mock).mockRejectedValue(clientError(503));
+      await expect(isSessionExpired()).resolves.toBe(false);
+    });
+
+    it('asks the server for a fresh answer', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+      await isSessionExpired();
+      expect(get).toHaveBeenCalledWith(
+        SESSION_URL,
+        expect.objectContaining({
+          headers: { 'Cache-Control': 'no-cache' },
+        }),
+      );
+    });
+  });
+
   describe('isSessionAuthenticated', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -324,6 +365,27 @@ describe('authService', () => {
         expect(sessionStorage.getItem('key')).toBeNull();
       });
 
+      it('should keep the locale and command palette preferences', async () => {
+        localStorage.setItem('NG_TRANSLATE_LANG_KEY', 'fr');
+        localStorage.setItem('enableCommandPalette', 'true');
+        await logout();
+        expect(localStorage.getItem('NG_TRANSLATE_LANG_KEY')).toBe('fr');
+        expect(localStorage.getItem('enableCommandPalette')).toBe('true');
+      });
+
+      it('should still redirect when clearing storage throws', async () => {
+        const spy = jest
+          .spyOn(Storage.prototype, 'clear')
+          .mockImplementation(() => {
+            throw new Error('SecurityError');
+          });
+        await logout();
+        spy.mockRestore();
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
+      });
+
       it('should replace the current page with the login page', async () => {
         await logout();
         expect(globalThis.location.replace).toHaveBeenCalledWith(
@@ -369,8 +431,6 @@ describe('authService', () => {
         await expect(logout()).rejects.toThrow();
         expect(localStorage.getItem('key')).toBe('value');
         expect(sessionStorage.getItem('key')).toBe('value');
-        localStorage.clear();
-        sessionStorage.clear();
       });
 
       it('should not redirect', async () => {

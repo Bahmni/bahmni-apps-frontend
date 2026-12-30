@@ -2,7 +2,7 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
-  isSessionAuthenticated,
+  isSessionExpired,
 } from '@bahmni/services';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -12,7 +12,7 @@ jest.mock('@bahmni/services', () => ({
   getDefaultDateFormat: jest.fn(),
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
   validateSessionUser: jest.fn(),
-  isSessionAuthenticated: jest.fn(),
+  isSessionExpired: jest.fn(),
   LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
 }));
 
@@ -23,8 +23,9 @@ const mockValidateSessionUser = validateSessionUser as jest.MockedFunction<
   typeof validateSessionUser
 >;
 
-const mockIsSessionAuthenticated =
-  isSessionAuthenticated as jest.MockedFunction<typeof isSessionAuthenticated>;
+const mockIsSessionExpired = isSessionExpired as jest.MockedFunction<
+  typeof isSessionExpired
+>;
 
 const setVisibility = (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', {
@@ -38,7 +39,7 @@ describe('AppContextProvider', () => {
     jest.clearAllMocks();
     localStorage.clear();
     mockValidateSessionUser.mockResolvedValue(undefined);
-    mockIsSessionAuthenticated.mockResolvedValue(true);
+    mockIsSessionExpired.mockResolvedValue(true);
     setVisibility('visible');
   });
 
@@ -230,6 +231,7 @@ describe('AppContextProvider', () => {
     });
 
     afterEach(() => {
+      document.documentElement.style.visibility = '';
       (globalThis as unknown as { location: Location }).location =
         originalLocation;
     });
@@ -250,7 +252,7 @@ describe('AppContextProvider', () => {
     const flushPromises = () => act(async () => {});
 
     it('redirects to login when the restored page has no session', async () => {
-      mockIsSessionAuthenticated.mockResolvedValue(false);
+      mockIsSessionExpired.mockResolvedValue(true);
       renderProvider();
 
       showPage(true);
@@ -260,23 +262,41 @@ describe('AppContextProvider', () => {
       expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
     });
 
-    it('redirects to login when the session check rejects', async () => {
-      mockIsSessionAuthenticated.mockRejectedValue(new Error('network down'));
+    it('hides the restored page until the session check returns', async () => {
+      let resolveCheck: (expired: boolean) => void = () => undefined;
+      mockIsSessionExpired.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          resolveCheck = resolve;
+        }),
+      );
+      renderProvider();
+
+      showPage(true);
+      expect(document.documentElement.style.visibility).toBe('hidden');
+
+      resolveCheck(false);
+      await flushPromises();
+      expect(document.documentElement.style.visibility).toBe('');
+    });
+
+    it('stays hidden while redirecting when the session has ended', async () => {
+      mockIsSessionExpired.mockResolvedValue(true);
       renderProvider();
 
       showPage(true);
       await flushPromises();
 
-      expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
+      expect(document.documentElement.style.visibility).toBe('hidden');
     });
 
     it('stays on the page when the restored page still has a session', async () => {
+      mockIsSessionExpired.mockResolvedValue(false);
       renderProvider();
 
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();
     });
 
@@ -286,7 +306,7 @@ describe('AppContextProvider', () => {
       showPage(false);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(mockIsSessionExpired).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
     });
 
@@ -296,17 +316,17 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(mockIsSessionExpired).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
     });
 
     it('starts checking once skipAuthenticatedCalls turns false', async () => {
-      mockIsSessionAuthenticated.mockResolvedValue(false);
+      mockIsSessionExpired.mockResolvedValue(true);
       const { rerender } = renderProvider(true);
 
       showPage(true);
       await flushPromises();
-      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(mockIsSessionExpired).not.toHaveBeenCalled();
 
       rerender(
         <AppContextProvider skipAuthenticatedCalls={false}>
@@ -316,7 +336,7 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
       expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
     });
 
@@ -327,12 +347,12 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(mockIsSessionExpired).not.toHaveBeenCalled();
     });
 
-    it('does not break when unmounted while the check is pending', async () => {
-      let resolveCheck: (authenticated: boolean) => void = () => undefined;
-      mockIsSessionAuthenticated.mockReturnValue(
+    it('still redirects when the session has ended while unmounted mid-check', async () => {
+      let resolveCheck: (expired: boolean) => void = () => undefined;
+      mockIsSessionExpired.mockReturnValue(
         new Promise<boolean>((resolve) => {
           resolveCheck = resolve;
         }),
@@ -344,8 +364,8 @@ describe('AppContextProvider', () => {
       resolveCheck(true);
       await flushPromises();
 
-      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
-      expect(replace).not.toHaveBeenCalled();
+      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
     });
   });
 });

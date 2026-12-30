@@ -2,7 +2,7 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
-  isSessionAuthenticated,
+  isSessionExpired,
   LOGIN_REDIRECT_PATH,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
@@ -66,25 +66,28 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [skipAuthenticatedCalls]);
 
-  // A bfcache restore runs no code, so the 401 redirect never fires. Re-validate
-  // the session on `pageshow`; a failed check redirects to login.
+  // A bfcache restore runs no code, so the 401 redirect never fires. The
+  // previous user's page is already on screen, so hide it at once and re-check
+  // the session on `pageshow`. Redirect only on a definitive "no session"; on
+  // a transient failure the page is shown again rather than logging out a user
+  // who is merely offline.
   useEffect(() => {
     if (skipAuthenticatedCalls) {
       return;
     }
+    const root = document.documentElement;
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) {
         return;
       }
-      // Deliberately fail-closed: any failed lookup redirects to login, which
-      // is intentional for a security fix.
-      isSessionAuthenticated()
-        .catch(() => false)
-        .then((authenticated) => {
-          if (!authenticated) {
-            globalThis.location.replace(LOGIN_REDIRECT_PATH);
-          }
-        });
+      root.style.visibility = 'hidden';
+      isSessionExpired().then((expired) => {
+        if (expired) {
+          globalThis.location.replace(LOGIN_REDIRECT_PATH);
+        } else {
+          root.style.visibility = '';
+        }
+      });
     };
 
     globalThis.addEventListener('pageshow', handlePageShow);

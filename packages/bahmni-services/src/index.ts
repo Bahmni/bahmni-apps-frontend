@@ -285,6 +285,7 @@ export {
 export {
   login,
   isSessionAuthenticated,
+  isSessionExpired,
   getSessionLocationState,
   logout,
   validateSessionUser,
