@@ -2,6 +2,7 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
+  isSessionAuthenticated,
 } from '@bahmni/services';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -11,6 +12,8 @@ jest.mock('@bahmni/services', () => ({
   getDefaultDateFormat: jest.fn(),
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
   validateSessionUser: jest.fn(),
+  isSessionAuthenticated: jest.fn(),
+  LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
 }));
 
 const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<
@@ -19,6 +22,9 @@ const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<
 const mockValidateSessionUser = validateSessionUser as jest.MockedFunction<
   typeof validateSessionUser
 >;
+
+const mockIsSessionAuthenticated =
+  isSessionAuthenticated as jest.MockedFunction<typeof isSessionAuthenticated>;
 
 const setVisibility = (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', {
@@ -32,6 +38,7 @@ describe('AppContextProvider', () => {
     jest.clearAllMocks();
     localStorage.clear();
     mockValidateSessionUser.mockResolvedValue(undefined);
+    mockIsSessionAuthenticated.mockResolvedValue(true);
     setVisibility('visible');
   });
 
@@ -205,6 +212,83 @@ describe('AppContextProvider', () => {
       });
       expect(screen.queryByText('logout failed')).not.toBeInTheDocument();
       consoleError.mockRestore();
+    });
+  });
+
+  describe('restore from the back/forward cache', () => {
+    const originalLocation = globalThis.location;
+
+    beforeEach(() => {
+      mockGetDefaultDateFormat.mockResolvedValue(null);
+      delete (globalThis as unknown as { location: unknown }).location;
+      (globalThis as unknown as { location: { href: string } }).location = {
+        href: '/bahmni-v2/clinical/',
+      };
+    });
+
+    afterEach(() => {
+      (globalThis as unknown as { location: Location }).location =
+        originalLocation;
+    });
+
+    const renderProvider = (skipAuthenticatedCalls = false) =>
+      render(
+        <AppContextProvider skipAuthenticatedCalls={skipAuthenticatedCalls}>
+          <div />
+        </AppContextProvider>,
+      );
+
+    const showPage = (persisted: boolean) => {
+      const event = new Event('pageshow');
+      Object.defineProperty(event, 'persisted', { value: persisted });
+      globalThis.dispatchEvent(event);
+    };
+
+    it('redirects to login when the restored page has no session', async () => {
+      mockIsSessionAuthenticated.mockResolvedValue(false);
+      renderProvider();
+
+      showPage(true);
+
+      await waitFor(() => {
+        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
+      });
+    });
+
+    it('stays on the page when the restored page still has a session', async () => {
+      renderProvider();
+
+      showPage(true);
+
+      await waitFor(() => {
+        expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      });
+      expect(globalThis.location.href).toBe('/bahmni-v2/clinical/');
+    });
+
+    it('does not check the session on a normal page load', () => {
+      renderProvider();
+
+      showPage(false);
+
+      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+    });
+
+    it('does not check the session on the login page', () => {
+      renderProvider(true);
+
+      showPage(true);
+
+      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+    });
+
+    it('stops checking once unmounted', () => {
+      const { unmount } = renderProvider();
+      unmount();
+
+      showPage(true);
+
+      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
     });
   });
 });

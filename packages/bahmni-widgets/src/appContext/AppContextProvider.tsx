@@ -2,6 +2,8 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
+  isSessionAuthenticated,
+  LOGIN_REDIRECT_PATH,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
 
@@ -62,6 +64,31 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () =>
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [skipAuthenticatedCalls]);
+
+  // After logout, Back/Forward can restore a protected page from the browser's
+  // back/forward cache. That restores the page exactly as it was left, without
+  // running any code or API call, so neither the 401 redirect nor the checks
+  // above ever get a chance to send the user to the login page. `pageshow`
+  // with `persisted` is the one signal such a restore gives, so the session is
+  // checked against the server there.
+  useEffect(() => {
+    if (skipAuthenticatedCalls) {
+      return;
+    }
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) {
+        return;
+      }
+      isSessionAuthenticated().then((authenticated) => {
+        if (!authenticated) {
+          globalThis.location.href = LOGIN_REDIRECT_PATH;
+        }
+      });
+    };
+
+    globalThis.addEventListener('pageshow', handlePageShow);
+    return () => globalThis.removeEventListener('pageshow', handlePageShow);
   }, [skipAuthenticatedCalls]);
 
   return <>{children}</>;
