@@ -23,3 +23,5 @@ export interface SessionLocationState {
   authenticated: boolean;
   hasLocation: boolean;
 }
+
+export type SessionStatus = 'authenticated' | 'expired' | 'unknown';

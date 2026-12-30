@@ -1,7 +1,7 @@
 export {
   login,
   isSessionAuthenticated,
-  isSessionExpired,
+  getSessionStatus,
   getSessionLocationState,
   logout,
   validateSessionUser,
@@ -11,4 +11,5 @@ export type {
   LoginCredentials,
   LoginSessionResponse,
   SessionLocationState,
+  SessionStatus,
 } from './models';

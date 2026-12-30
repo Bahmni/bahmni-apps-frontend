@@ -2,7 +2,8 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
-  isSessionExpired,
+  getSessionStatus,
+  SessionStatus,
 } from '@bahmni/services';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -12,7 +13,7 @@ jest.mock('@bahmni/services', () => ({
   getDefaultDateFormat: jest.fn(),
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
   validateSessionUser: jest.fn(),
-  isSessionExpired: jest.fn(),
+  getSessionStatus: jest.fn(),
   LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
 }));
 
@@ -23,8 +24,8 @@ const mockValidateSessionUser = validateSessionUser as jest.MockedFunction<
   typeof validateSessionUser
 >;
 
-const mockIsSessionExpired = isSessionExpired as jest.MockedFunction<
-  typeof isSessionExpired
+const mockGetSessionStatus = getSessionStatus as jest.MockedFunction<
+  typeof getSessionStatus
 >;
 
 const setVisibility = (state: DocumentVisibilityState) => {
@@ -39,7 +40,7 @@ describe('AppContextProvider', () => {
     jest.clearAllMocks();
     localStorage.clear();
     mockValidateSessionUser.mockResolvedValue(undefined);
-    mockIsSessionExpired.mockResolvedValue(true);
+    mockGetSessionStatus.mockResolvedValue('authenticated');
     setVisibility('visible');
   });
 
@@ -252,7 +253,7 @@ describe('AppContextProvider', () => {
     const flushPromises = () => act(async () => {});
 
     it('redirects to login when the restored page has no session', async () => {
-      mockIsSessionExpired.mockResolvedValue(true);
+      mockGetSessionStatus.mockResolvedValue('expired');
       renderProvider();
 
       showPage(true);
@@ -263,9 +264,9 @@ describe('AppContextProvider', () => {
     });
 
     it('hides the restored page until the session check returns', async () => {
-      let resolveCheck: (expired: boolean) => void = () => undefined;
-      mockIsSessionExpired.mockReturnValue(
-        new Promise<boolean>((resolve) => {
+      let resolveCheck: (status: SessionStatus) => void = () => undefined;
+      mockGetSessionStatus.mockReturnValue(
+        new Promise<SessionStatus>((resolve) => {
           resolveCheck = resolve;
         }),
       );
@@ -274,13 +275,13 @@ describe('AppContextProvider', () => {
       showPage(true);
       expect(document.documentElement.style.visibility).toBe('hidden');
 
-      resolveCheck(false);
+      resolveCheck('authenticated');
       await flushPromises();
       expect(document.documentElement.style.visibility).toBe('');
     });
 
     it('stays hidden while redirecting when the session has ended', async () => {
-      mockIsSessionExpired.mockResolvedValue(true);
+      mockGetSessionStatus.mockResolvedValue('expired');
       renderProvider();
 
       showPage(true);
@@ -290,13 +291,13 @@ describe('AppContextProvider', () => {
     });
 
     it('stays on the page when the restored page still has a session', async () => {
-      mockIsSessionExpired.mockResolvedValue(false);
+      mockGetSessionStatus.mockResolvedValue('authenticated');
       renderProvider();
 
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
+      expect(mockGetSessionStatus).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();
     });
 
@@ -306,7 +307,7 @@ describe('AppContextProvider', () => {
       showPage(false);
       await flushPromises();
 
-      expect(mockIsSessionExpired).not.toHaveBeenCalled();
+      expect(mockGetSessionStatus).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
     });
 
@@ -316,17 +317,17 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionExpired).not.toHaveBeenCalled();
+      expect(mockGetSessionStatus).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
     });
 
     it('starts checking once skipAuthenticatedCalls turns false', async () => {
-      mockIsSessionExpired.mockResolvedValue(true);
+      mockGetSessionStatus.mockResolvedValue('expired');
       const { rerender } = renderProvider(true);
 
       showPage(true);
       await flushPromises();
-      expect(mockIsSessionExpired).not.toHaveBeenCalled();
+      expect(mockGetSessionStatus).not.toHaveBeenCalled();
 
       rerender(
         <AppContextProvider skipAuthenticatedCalls={false}>
@@ -336,7 +337,7 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
+      expect(mockGetSessionStatus).toHaveBeenCalledTimes(1);
       expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
     });
 
@@ -347,13 +348,13 @@ describe('AppContextProvider', () => {
       showPage(true);
       await flushPromises();
 
-      expect(mockIsSessionExpired).not.toHaveBeenCalled();
+      expect(mockGetSessionStatus).not.toHaveBeenCalled();
     });
 
     it('still redirects when the session has ended while unmounted mid-check', async () => {
-      let resolveCheck: (expired: boolean) => void = () => undefined;
-      mockIsSessionExpired.mockReturnValue(
-        new Promise<boolean>((resolve) => {
+      let resolveCheck: (status: SessionStatus) => void = () => undefined;
+      mockGetSessionStatus.mockReturnValue(
+        new Promise<SessionStatus>((resolve) => {
           resolveCheck = resolve;
         }),
       );
@@ -361,11 +362,89 @@ describe('AppContextProvider', () => {
 
       showPage(true);
       unmount();
-      resolveCheck(true);
+      resolveCheck('expired');
       await flushPromises();
 
-      expect(mockIsSessionExpired).toHaveBeenCalledTimes(1);
+      expect(mockGetSessionStatus).toHaveBeenCalledTimes(1);
       expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
+    });
+
+    describe('when the server cannot be reached', () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it('keeps the restored page hidden and does not redirect', async () => {
+        mockGetSessionStatus.mockResolvedValue('unknown');
+        renderProvider();
+
+        showPage(true);
+        await flushPromises();
+
+        expect(document.documentElement.style.visibility).toBe('hidden');
+        expect(replace).not.toHaveBeenCalled();
+      });
+
+      it('retries after a delay and shows the page once the session is confirmed', async () => {
+        mockGetSessionStatus
+          .mockResolvedValueOnce('unknown')
+          .mockResolvedValueOnce('authenticated');
+        renderProvider();
+
+        showPage(true);
+        await flushPromises();
+        expect(document.documentElement.style.visibility).toBe('hidden');
+
+        await act(async () => {
+          jest.advanceTimersByTime(5000);
+        });
+
+        expect(mockGetSessionStatus).toHaveBeenCalledTimes(2);
+        expect(document.documentElement.style.visibility).toBe('');
+      });
+
+      it('redirects when a retry finds the session has ended', async () => {
+        mockGetSessionStatus
+          .mockResolvedValueOnce('unknown')
+          .mockResolvedValueOnce('expired');
+        renderProvider();
+
+        showPage(true);
+        await flushPromises();
+        await act(async () => {
+          jest.advanceTimersByTime(5000);
+        });
+
+        expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
+      });
+
+      it('retries as soon as the browser comes back online', async () => {
+        mockGetSessionStatus
+          .mockResolvedValueOnce('unknown')
+          .mockResolvedValueOnce('authenticated');
+        renderProvider();
+
+        showPage(true);
+        await flushPromises();
+        globalThis.dispatchEvent(new Event('online'));
+        await flushPromises();
+
+        expect(mockGetSessionStatus).toHaveBeenCalledTimes(2);
+        expect(document.documentElement.style.visibility).toBe('');
+      });
+
+      it('stops retrying once unmounted', async () => {
+        mockGetSessionStatus.mockResolvedValue('unknown');
+        const { unmount } = renderProvider();
+
+        showPage(true);
+        await flushPromises();
+        unmount();
+        await act(async () => {
+          jest.advanceTimersByTime(20000);
+        });
+
+        expect(mockGetSessionStatus).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

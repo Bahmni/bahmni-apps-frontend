@@ -2,10 +2,14 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
-  isSessionExpired,
+  getSessionStatus,
   LOGIN_REDIRECT_PATH,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
+
+// How long a hidden restored page waits before asking the server again after
+// an inconclusive answer (offline, timeout, 5xx).
+const SESSION_RECHECK_DELAY_MS = 5000;
 
 interface AppContextProviderProps {
   children: ReactNode;
@@ -68,30 +72,54 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
 
   // A bfcache restore runs no code, so the 401 redirect never fires. The
   // previous user's page is already on screen, so hide it at once and re-check
-  // the session on `pageshow`. Redirect only on a definitive "no session"; on
-  // a transient failure the page is shown again rather than logging out a user
-  // who is merely offline.
+  // the session on `pageshow`. Only a definitive "authenticated" answer shows
+  // the page again and only a definitive "expired" one redirects. When the
+  // server cannot be reached the answer is unknown: the page stays hidden (it
+  // may belong to a user who has since logged out) and the check is retried,
+  // so a network blip neither logs a valid user out nor re-exposes the page.
   useEffect(() => {
     if (skipAuthenticatedCalls) {
       return;
     }
     const root = document.documentElement;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+
+    const clearRetry = () => {
+      clearTimeout(retryTimer);
+      globalThis.removeEventListener('online', checkSession);
+    };
+
+    function checkSession() {
+      clearRetry();
+      getSessionStatus().then((status) => {
+        if (status === 'expired') {
+          globalThis.location.replace(LOGIN_REDIRECT_PATH);
+        } else if (cancelled) {
+          return;
+        } else if (status === 'authenticated') {
+          root.style.visibility = '';
+        } else {
+          retryTimer = setTimeout(checkSession, SESSION_RECHECK_DELAY_MS);
+          globalThis.addEventListener('online', checkSession);
+        }
+      });
+    }
+
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) {
         return;
       }
       root.style.visibility = 'hidden';
-      isSessionExpired().then((expired) => {
-        if (expired) {
-          globalThis.location.replace(LOGIN_REDIRECT_PATH);
-        } else {
-          root.style.visibility = '';
-        }
-      });
+      checkSession();
     };
 
     globalThis.addEventListener('pageshow', handlePageShow);
-    return () => globalThis.removeEventListener('pageshow', handlePageShow);
+    return () => {
+      cancelled = true;
+      clearRetry();
+      globalThis.removeEventListener('pageshow', handlePageShow);
+    };
   }, [skipAuthenticatedCalls]);
 
   return <>{children}</>;

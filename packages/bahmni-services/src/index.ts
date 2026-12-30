@@ -285,7 +285,7 @@ export {
 export {
   login,
   isSessionAuthenticated,
-  isSessionExpired,
+  getSessionStatus,
   getSessionLocationState,
   logout,
   validateSessionUser,
@@ -293,6 +293,7 @@ export {
   type LoginCredentials,
   type LoginSessionResponse,
   type SessionLocationState,
+  type SessionStatus,
 } from './authService';
 export { getLoginBranding, type LoginBranding } from './brandingService';
 export {

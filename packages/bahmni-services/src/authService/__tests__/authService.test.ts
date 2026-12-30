@@ -9,7 +9,7 @@ import { deleteCookie, getCookieByName, setCookie } from '../../utils';
 import {
   getSessionLocationState,
   isSessionAuthenticated,
-  isSessionExpired,
+  getSessionStatus,
   login,
   logout,
   validateSessionUser,
@@ -214,32 +214,32 @@ describe('authService', () => {
     });
   });
 
-  describe('isSessionExpired', () => {
-    it('is true when the server reports no authenticated session', async () => {
+  describe('getSessionStatus', () => {
+    it('is expired when the server reports no authenticated session', async () => {
       (get as jest.Mock).mockResolvedValue({ authenticated: false });
-      await expect(isSessionExpired()).resolves.toBe(true);
+      await expect(getSessionStatus()).resolves.toBe('expired');
     });
 
-    it('is false when the session is authenticated', async () => {
+    it('is authenticated when the session is authenticated', async () => {
       (get as jest.Mock).mockResolvedValue({ authenticated: true });
-      await expect(isSessionExpired()).resolves.toBe(false);
+      await expect(getSessionStatus()).resolves.toBe('authenticated');
     });
 
-    it('is true on a 401', async () => {
+    it('is expired on a 401', async () => {
       (get as jest.Mock).mockRejectedValue(clientError(401));
-      await expect(isSessionExpired()).resolves.toBe(true);
+      await expect(getSessionStatus()).resolves.toBe('expired');
     });
 
-    it('is false on a network error or 5xx, which is not proof of logout', async () => {
+    it('is unknown on a network error, timeout or 5xx, which proves nothing either way', async () => {
       (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
-      await expect(isSessionExpired()).resolves.toBe(false);
+      await expect(getSessionStatus()).resolves.toBe('unknown');
       (get as jest.Mock).mockRejectedValue(clientError(503));
-      await expect(isSessionExpired()).resolves.toBe(false);
+      await expect(getSessionStatus()).resolves.toBe('unknown');
     });
 
     it('asks the server for a fresh answer', async () => {
       (get as jest.Mock).mockResolvedValue({ authenticated: true });
-      await isSessionExpired();
+      await getSessionStatus();
       expect(get).toHaveBeenCalledWith(
         SESSION_URL,
         expect.objectContaining({

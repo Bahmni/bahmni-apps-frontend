@@ -23,6 +23,7 @@ import {
   LoginCredentials,
   LoginSessionResponse,
   SessionLocationState,
+  SessionStatus,
 } from './models';
 
 /**
@@ -119,22 +120,23 @@ export const isSessionAuthenticated = async (): Promise<boolean> =>
   (await fetchSession()) !== null;
 
 /**
- * Whether the server has definitively said there is no session: a 401, or a
- * 200 with `authenticated: false`. Network errors, timeouts and 5xx answer
- * `false` (not known to be expired), so a flaky connection never logs anyone
- * out. Sent with `Cache-Control: no-cache` so the answer always comes from the
- * server, never from a cached pre-logout response.
+ * What the server says about the current session. `expired` is a definitive
+ * answer only: a 401, or a 200 with `authenticated: false`. Network errors,
+ * timeouts and 5xx are `unknown`, so callers can neither log a valid user out
+ * on a flaky connection nor treat the failure as proof the session is still
+ * valid. Sent with `Cache-Control: no-cache` so the answer always comes from
+ * the server, never from a cached pre-logout response.
  */
-export const isSessionExpired = async (): Promise<boolean> => {
+export const getSessionStatus = async (): Promise<SessionStatus> => {
   try {
     const session = await get<LoginSessionResponse>(SESSION_URL, {
       skipAuthRedirect: true,
       timeout: SESSION_REQUEST_TIMEOUT_MS,
       headers: { 'Cache-Control': 'no-cache' },
     });
-    return session?.authenticated !== true;
+    return session?.authenticated === true ? 'authenticated' : 'expired';
   } catch (error) {
-    return getErrorKind(error) === 'unauthorized';
+    return getErrorKind(error) === 'unauthorized' ? 'expired' : 'unknown';
   }
 };
 
