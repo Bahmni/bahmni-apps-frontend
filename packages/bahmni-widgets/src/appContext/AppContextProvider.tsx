@@ -66,12 +66,8 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [skipAuthenticatedCalls]);
 
-  // After logout, Back/Forward can restore a protected page from the browser's
-  // back/forward cache. That restores the page exactly as it was left, without
-  // running any code or API call, so neither the 401 redirect nor the checks
-  // above ever get a chance to send the user to the login page. `pageshow`
-  // with `persisted` is the one signal such a restore gives, so the session is
-  // checked against the server there.
+  // A bfcache restore runs no code, so the 401 redirect never fires. Re-validate
+  // the session on `pageshow`; a failed check redirects to login.
   useEffect(() => {
     if (skipAuthenticatedCalls) {
       return;
@@ -80,11 +76,15 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
       if (!event.persisted) {
         return;
       }
-      isSessionAuthenticated().then((authenticated) => {
-        if (!authenticated) {
-          globalThis.location.href = LOGIN_REDIRECT_PATH;
-        }
-      });
+      // Deliberately fail-closed: any failed lookup redirects to login, which
+      // is intentional for a security fix.
+      isSessionAuthenticated()
+        .catch(() => false)
+        .then((authenticated) => {
+          if (!authenticated) {
+            globalThis.location.replace(LOGIN_REDIRECT_PATH);
+          }
+        });
     };
 
     globalThis.addEventListener('pageshow', handlePageShow);

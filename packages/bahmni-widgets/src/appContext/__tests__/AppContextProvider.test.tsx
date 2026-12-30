@@ -4,7 +4,7 @@ import {
   validateSessionUser,
   isSessionAuthenticated,
 } from '@bahmni/services';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { AppContextProvider } from '../AppContextProvider';
 
@@ -217,12 +217,15 @@ describe('AppContextProvider', () => {
 
   describe('restore from the back/forward cache', () => {
     const originalLocation = globalThis.location;
+    const replace = jest.fn();
 
     beforeEach(() => {
       mockGetDefaultDateFormat.mockResolvedValue(null);
+      replace.mockClear();
       delete (globalThis as unknown as { location: unknown }).location;
-      (globalThis as unknown as { location: { href: string } }).location = {
+      (globalThis as unknown as { location: Partial<Location> }).location = {
         href: '/bahmni-v2/clinical/',
+        replace,
       };
     });
 
@@ -239,56 +242,110 @@ describe('AppContextProvider', () => {
       );
 
     const showPage = (persisted: boolean) => {
-      const event = new Event('pageshow');
-      Object.defineProperty(event, 'persisted', { value: persisted });
-      globalThis.dispatchEvent(event);
+      globalThis.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted }),
+      );
     };
+
+    const flushPromises = () => act(async () => {});
 
     it('redirects to login when the restored page has no session', async () => {
       mockIsSessionAuthenticated.mockResolvedValue(false);
       renderProvider();
 
       showPage(true);
+      await flushPromises();
 
-      await waitFor(() => {
-        expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
-      });
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
+    });
+
+    it('redirects to login when the session check rejects', async () => {
+      mockIsSessionAuthenticated.mockRejectedValue(new Error('network down'));
+      renderProvider();
+
+      showPage(true);
+      await flushPromises();
+
+      expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
     });
 
     it('stays on the page when the restored page still has a session', async () => {
       renderProvider();
 
       showPage(true);
+      await flushPromises();
 
-      await waitFor(() => {
-        expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
-      });
-      expect(globalThis.location.href).toBe('/bahmni-v2/clinical/');
+      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
     });
 
-    it('does not check the session on a normal page load', () => {
+    it('does not check the session on a normal page load', async () => {
       renderProvider();
 
       showPage(false);
+      await flushPromises();
 
       expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
     });
 
-    it('does not check the session on the login page', () => {
+    it('does not check the session on the login page', async () => {
       renderProvider(true);
 
       showPage(true);
+      await flushPromises();
 
       expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
     });
 
-    it('stops checking once unmounted', () => {
+    it('starts checking once skipAuthenticatedCalls turns false', async () => {
+      mockIsSessionAuthenticated.mockResolvedValue(false);
+      const { rerender } = renderProvider(true);
+
+      showPage(true);
+      await flushPromises();
+      expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+
+      rerender(
+        <AppContextProvider skipAuthenticatedCalls={false}>
+          <div />
+        </AppContextProvider>,
+      );
+      showPage(true);
+      await flushPromises();
+
+      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith('/bahmni-v2/home/login');
+    });
+
+    it('stops checking once unmounted', async () => {
       const { unmount } = renderProvider();
       unmount();
 
       showPage(true);
+      await flushPromises();
 
       expect(mockIsSessionAuthenticated).not.toHaveBeenCalled();
+    });
+
+    it('does not break when unmounted while the check is pending', async () => {
+      let resolveCheck: (authenticated: boolean) => void = () => undefined;
+      mockIsSessionAuthenticated.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          resolveCheck = resolve;
+        }),
+      );
+      const { unmount } = renderProvider();
+
+      showPage(true);
+      unmount();
+      resolveCheck(true);
+      await flushPromises();
+
+      expect(mockIsSessionAuthenticated).toHaveBeenCalledTimes(1);
+      expect(replace).not.toHaveBeenCalled();
     });
   });
 });

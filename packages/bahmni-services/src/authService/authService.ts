@@ -159,13 +159,17 @@ export const logout = async (): Promise<void> => {
     // be cleared here so no stale session state lingers after that redirect.
     if (getErrorKind(error) === 'unauthorized') {
       LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
+      localStorage.clear();
+      sessionStorage.clear();
     }
     throw error;
   }
   LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = redirectUrl?.length
-    ? redirectUrl
-    : LOGIN_REDIRECT_PATH;
+  localStorage.clear();
+  sessionStorage.clear();
+  globalThis.location.replace(
+    redirectUrl?.length ? redirectUrl : LOGIN_REDIRECT_PATH,
+  );
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while
