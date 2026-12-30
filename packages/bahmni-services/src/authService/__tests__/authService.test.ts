@@ -235,6 +235,12 @@ describe('authService', () => {
       await expect(getSessionStatus()).resolves.toBe('unknown');
       (get as jest.Mock).mockRejectedValue(clientError(503));
       await expect(getSessionStatus()).resolves.toBe('unknown');
+      (get as jest.Mock).mockRejectedValue(
+        new Error('timeout of 5000ms exceeded', {
+          cause: { isAxiosError: true, code: 'ECONNABORTED' },
+        }),
+      );
+      await expect(getSessionStatus()).resolves.toBe('unknown');
     });
 
     it('asks the server for a fresh answer', async () => {

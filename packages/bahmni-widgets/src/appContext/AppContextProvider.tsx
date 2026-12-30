@@ -95,10 +95,10 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
       getSessionStatus().then((status) => {
         if (status === 'expired') {
           globalThis.location.replace(LOGIN_REDIRECT_PATH);
-        } else if (cancelled) {
-          return;
         } else if (status === 'authenticated') {
           root.style.visibility = '';
+        } else if (cancelled) {
+          return;
         } else {
           retryTimer = setTimeout(checkSession, SESSION_RECHECK_DELAY_MS);
           globalThis.addEventListener('online', checkSession);
