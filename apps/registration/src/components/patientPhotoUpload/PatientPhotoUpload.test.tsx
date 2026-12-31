@@ -1,7 +1,17 @@
 import { useCamera } from '@bahmni/services';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import imageCompression from 'browser-image-compression';
+import {
+  CARBON_MODAL_CLOSE_SELECTOR,
+  CARBON_TOOLTIP_SELECTOR,
+} from '../../constants/app';
 import { PatientPhotoUpload } from './PatientPhotoUpload';
 
 jest.mock('browser-image-compression', () => {
@@ -78,6 +88,138 @@ describe('PatientPhotoUpload', () => {
         }, 0);
       }
     } as any;
+  });
+
+  describe('Close button tooltip', () => {
+    const openModal = async (buttonName: RegExp) => {
+      const user = userEvent.setup();
+      const { unmount } = render(
+        <PatientPhotoUpload onPhotoConfirm={mockOnPhotoConfirm} />,
+      );
+      await user.click(screen.getByRole('button', { name: buttonName }));
+      await waitFor(() =>
+        expect(
+          document.querySelector(CARBON_MODAL_CLOSE_SELECTOR),
+        ).toBeInTheDocument(),
+      );
+      const closeButton = document.querySelector(
+        CARBON_MODAL_CLOSE_SELECTOR,
+      ) as HTMLElement;
+      const tooltipRoot = closeButton.closest(
+        CARBON_TOOLTIP_SELECTOR,
+      ) as HTMLElement;
+      return { closeButton, tooltipRoot, unmount };
+    };
+    const openUploadModal = () => openModal(/CREATE_PATIENT_UPLOAD_PHOTO$/);
+    const openCaptureModal = () => openModal(/CREATE_PATIENT_CAPTURE_PHOTO/);
+
+    it.each([
+      ['upload', openUploadModal],
+      ['capture', openCaptureModal],
+    ])(
+      'should have the close button focused when the %s modal opens (this is what opens the tooltip)',
+      async (_mode, open) => {
+        const { closeButton } = await open();
+
+        await waitFor(() => expect(document.activeElement).toBe(closeButton));
+      },
+    );
+
+    // jsdom cannot reproduce Carbon's tooltip closing on mouseleave, so these
+    // tests assert the re-focus that makes Carbon reopen it, not tooltip visibility.
+    it('should re-focus the focused close button when the mouse leaves the tooltip wrapper', async () => {
+      const { closeButton, tooltipRoot } = await openUploadModal();
+      closeButton.focus();
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+      const blurSpy = jest.spyOn(closeButton, 'blur');
+
+      fireEvent.mouseLeave(tooltipRoot);
+
+      await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
+      expect(blurSpy).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(closeButton);
+    });
+
+    it('should re-focus the close button when the mouse leaves the tooltip wrapper in capture mode', async () => {
+      const { closeButton, tooltipRoot } = await openCaptureModal();
+      closeButton.focus();
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+
+      fireEvent.mouseLeave(tooltipRoot);
+
+      await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
+    });
+
+    it('should not steal focus on mouse leave when the close button is not focused', async () => {
+      const { closeButton, tooltipRoot } = await openUploadModal();
+      act(() => (document.activeElement as HTMLElement)?.blur());
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+
+      jest.useFakeTimers();
+      try {
+        fireEvent.mouseLeave(tooltipRoot);
+        act(() => {
+          jest.runAllTimers();
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not re-focus after unmount while a re-focus is pending', async () => {
+      const { closeButton, tooltipRoot, unmount } = await openUploadModal();
+      closeButton.focus();
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+
+      jest.useFakeTimers();
+      try {
+        fireEvent.mouseLeave(tooltipRoot);
+        // our pending re-focus timer (and Carbon's delayed close) exist now
+        expect(jest.getTimerCount()).toBeGreaterThan(0);
+        unmount();
+        // the effect cleanup must clear our timer; unmount alone removes the
+        // button, so the focus assertion below cannot prove that by itself
+        expect(jest.getTimerCount()).toBe(0);
+        act(() => {
+          jest.runAllTimers();
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    });
+
+    it('should stop re-focusing after the modal closes and resume after it reopens', async () => {
+      const user = userEvent.setup();
+      const { closeButton, tooltipRoot } = await openUploadModal();
+
+      await user.click(closeButton);
+      // Carbon keeps the same close button mounted while closed
+      act(() => closeButton.focus());
+      const focusSpy = jest.spyOn(closeButton, 'focus');
+      jest.useFakeTimers();
+      try {
+        fireEvent.mouseLeave(tooltipRoot);
+        act(() => {
+          jest.runAllTimers();
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(focusSpy).not.toHaveBeenCalled();
+
+      await user.click(
+        screen.getByRole('button', { name: /CREATE_PATIENT_UPLOAD_PHOTO$/ }),
+      );
+      act(() => closeButton.focus());
+      focusSpy.mockClear();
+      fireEvent.mouseLeave(tooltipRoot);
+
+      await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
+    });
   });
 
   describe('Initial render and button states', () => {
