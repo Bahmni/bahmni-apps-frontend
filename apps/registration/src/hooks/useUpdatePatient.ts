@@ -14,15 +14,13 @@ import { useNotification } from '@bahmni/widgets';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Patient } from 'fhir/r4';
 import type { RelationshipData } from '../components/forms/patientRelationships/PatientRelationships';
+import { BLOCKED_BY_DUPLICATES } from '../constants/app';
 import {
   BasicInfoData,
   PersonAttributesData,
   AdditionalIdentifiersData,
 } from '../models/patient';
-import {
-  DuplicateCheckFailedError,
-  DuplicatesFoundError,
-} from '../utils/duplicatesFoundError';
+import { DuplicateCheckFailedError } from '../utils/duplicatesFoundError';
 import { buildFhirPatient } from '../utils/fhirPatientMapper';
 import { buildRelatedPersonPayload } from '../utils/patientDataConverter';
 import { useIdentifierTypes } from './useAdditionalIdentifiers';
@@ -83,7 +81,9 @@ export const useUpdatePatient = () => {
 
       if (formData.checkDuplicates) {
         const duplicates = await formData.checkDuplicates(payload);
-        if (duplicates.length > 0) throw new DuplicatesFoundError();
+
+        if (duplicates.length > 0)
+          return { [BLOCKED_BY_DUPLICATES]: duplicates };
       }
 
       const patient = await updateFhirPatient<Patient>(
@@ -119,6 +119,7 @@ export const useUpdatePatient = () => {
       return patient;
     },
     onSuccess: (response, variables) => {
+      if (response && BLOCKED_BY_DUPLICATES in response) return;
       addNotification({
         title: t('NOTIFICATION_SUCCESS_TITLE'),
         message: t('NOTIFICATION_PATIENT_UPDATED_SUCCESSFULLY'),
@@ -155,11 +156,7 @@ export const useUpdatePatient = () => {
       }
     },
     onError: (error) => {
-      if (
-        error instanceof DuplicatesFoundError ||
-        error instanceof DuplicateCheckFailedError
-      )
-        return;
+      if (error instanceof DuplicateCheckFailedError) return;
       const message = (
         error instanceof Error ? error.message : String(error)
       ).replace(TRAILING_BRACKETED_SUFFIX, '');

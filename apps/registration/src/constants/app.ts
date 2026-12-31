@@ -25,3 +25,6 @@ export const PROCEED_MESSAGE = 'PROCEED';
 export const CARBON_MODAL_CLOSE_SELECTOR = '.cds--modal-close';
 // Carbon-owned class of the tooltip wrapper around the modal close button
 export const CARBON_TOOLTIP_SELECTOR = '.cds--tooltip';
+export const RELOAD_MESSAGE = 'RELOAD';
+
+export const BLOCKED_BY_DUPLICATES = 'blockedByDuplicates';

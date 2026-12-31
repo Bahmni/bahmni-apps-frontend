@@ -103,8 +103,14 @@ export const buildTanStackColumns = <T extends { id: string }>(
         fromAccessor === undefined
           ? (row as Record<string, unknown>)[col.key]
           : fromAccessor;
+      // TanStack only moves `undefined` cells to the end, so an empty cell
+      // must read as undefined rather than as an empty string.
+      if (col.sortEmptyLast && (value == null || value === '')) {
+        return undefined;
+      }
       return value ?? '';
     },
+    ...(col.sortEmptyLast ? { sortUndefined: 'last' as const } : {}),
     header: col.header,
     enableSorting: col.enableSorting ?? false,
     enableColumnFilter: col.enableFiltering ?? false,
