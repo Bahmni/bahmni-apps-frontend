@@ -1,4 +1,4 @@
-import { DataTableHeader } from '@carbon/react';
+import { DataTableHeader, DataTableProps } from '@carbon/react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -775,6 +775,55 @@ describe('SortableDataTable', () => {
 
       // onPageChange should NOT have been called with page 1 (no reset)
       expect(onPageChange).not.toHaveBeenCalledWith(1, expect.any(Number));
+    });
+  });
+
+  describe('sortRow', () => {
+    const codeHeaders: DataTableHeader[] = [{ key: 'code', header: 'Code' }];
+    const codeRows = [
+      { id: 'a', code: '123' },
+      { id: 'b', code: '0123' },
+    ];
+    const getCodes = () =>
+      screen.getAllByTestId(/^table-cell-/).map((cell) => cell.textContent);
+
+    it('uses the default sort when sortRow is not provided', () => {
+      render(
+        <SortableDataTable
+          headers={codeHeaders}
+          rows={codeRows}
+          ariaLabel="codes"
+        />,
+      );
+
+      fireEvent.click(screen.getByText('Code'));
+
+      expect(getCodes()).toEqual(['123', '0123']);
+    });
+
+    it('uses the provided sortRow for ascending and descending sorts', () => {
+      const sortRow: NonNullable<
+        DataTableProps<unknown, unknown[]>['sortRow']
+      > = (cellA, cellB, { sortDirection, sortStates }) => {
+        const [x, y] =
+          sortDirection === sortStates.ASC ? [cellA, cellB] : [cellB, cellA];
+        return String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0;
+      };
+      render(
+        <SortableDataTable
+          headers={codeHeaders}
+          rows={codeRows}
+          ariaLabel="codes"
+          sortRow={sortRow}
+        />,
+      );
+
+      const header = screen.getByText('Code');
+      fireEvent.click(header);
+      expect(getCodes()).toEqual(['0123', '123']);
+
+      fireEvent.click(header);
+      expect(getCodes()).toEqual(['123', '0123']);
     });
   });
 });
