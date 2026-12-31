@@ -2,7 +2,7 @@ import {
   notificationService,
   getFormattedError,
   getCurrentUserPrivileges,
-  LOGIN_REDIRECT_PATH,
+  redirectToLogin,
   type UserPrivilege,
 } from '@bahmni/services';
 import React, { ReactNode, useState, useMemo, useEffect } from 'react';
@@ -27,7 +27,7 @@ export const UserPrivilegeProvider: React.FC<UserPrivilegeProviderProps> = ({
       try {
         const privileges = await getCurrentUserPrivileges();
         if (privileges === null) {
-          globalThis.location.href = LOGIN_REDIRECT_PATH;
+          redirectToLogin();
           return;
         }
         setUserPrivileges(privileges);

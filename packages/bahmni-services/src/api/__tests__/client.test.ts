@@ -89,8 +89,13 @@ describe('Axios Client', () => {
       >;
 
       delete (globalThis as unknown as { location: unknown }).location;
-      (globalThis as unknown as { location: { href: string } }).location = {
+      (
+        globalThis as unknown as {
+          location: { href: string; replace: jest.Mock };
+        }
+      ).location = {
         href: '',
+        replace: jest.fn(),
       };
     });
 
@@ -244,7 +249,9 @@ describe('Axios Client', () => {
         await expect(() =>
           responseInterceptor.rejected(mockError),
         ).rejects.toBe(mockError);
-        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
       });
 
       it('should not redirect a 401 when the request opts out with skipAuthRedirect', async () => {
@@ -264,7 +271,7 @@ describe('Axios Client', () => {
         await expect(responseInterceptor.rejected(mockError)).rejects.toThrow(
           'Test error message',
         );
-        expect(globalThis.location.href).toBe('');
+        expect(globalThis.location.replace).not.toHaveBeenCalled();
       });
 
       it('should keep the original 401 as the cause when skipAuthRedirect is set', async () => {
@@ -306,7 +313,9 @@ describe('Axios Client', () => {
         await expect(responseInterceptor.rejected(mockError)).rejects.toBe(
           mockError,
         );
-        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
       });
 
       it('should parse blob error response body and pass parsed data to getFormattedError', async () => {

@@ -9,6 +9,7 @@ import { deleteCookie, getCookieByName, setCookie } from '../../utils';
 import {
   getSessionLocationState,
   isSessionAuthenticated,
+  getSessionStatus,
   login,
   logout,
   validateSessionUser,
@@ -45,6 +46,11 @@ const clientError = (status: number) =>
   });
 
 describe('authService', () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
   describe('login', () => {
     const credentials = { username: 'superman', password: 's3cret' };
     const authenticatedSession = {
@@ -208,6 +214,47 @@ describe('authService', () => {
     });
   });
 
+  describe('getSessionStatus', () => {
+    it('is expired when the server reports no authenticated session', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: false });
+      await expect(getSessionStatus()).resolves.toBe('expired');
+    });
+
+    it('is authenticated when the session is authenticated', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+      await expect(getSessionStatus()).resolves.toBe('authenticated');
+    });
+
+    it('is expired on a 401', async () => {
+      (get as jest.Mock).mockRejectedValue(clientError(401));
+      await expect(getSessionStatus()).resolves.toBe('expired');
+    });
+
+    it('is unknown on a network error, timeout or 5xx, which proves nothing either way', async () => {
+      (get as jest.Mock).mockRejectedValue(new Error('Network Error'));
+      await expect(getSessionStatus()).resolves.toBe('unknown');
+      (get as jest.Mock).mockRejectedValue(clientError(503));
+      await expect(getSessionStatus()).resolves.toBe('unknown');
+      (get as jest.Mock).mockRejectedValue(
+        new Error('timeout of 5000ms exceeded', {
+          cause: { isAxiosError: true, code: 'ECONNABORTED' },
+        }),
+      );
+      await expect(getSessionStatus()).resolves.toBe('unknown');
+    });
+
+    it('asks the server for a fresh answer', async () => {
+      (get as jest.Mock).mockResolvedValue({ authenticated: true });
+      await getSessionStatus();
+      expect(get).toHaveBeenCalledWith(
+        SESSION_URL,
+        expect.objectContaining({
+          headers: { 'Cache-Control': 'no-cache' },
+        }),
+      );
+    });
+  });
+
   describe('isSessionAuthenticated', () => {
     beforeEach(() => {
       jest.clearAllMocks();
@@ -294,7 +341,8 @@ describe('authService', () => {
       delete (globalThis as { location?: Location }).location;
       (globalThis as { location: Partial<Location> }).location = {
         href: '',
-      } as Location;
+        replace: jest.fn(),
+      } as unknown as Location;
     });
 
     describe('on success', () => {
@@ -315,9 +363,40 @@ describe('authService', () => {
         expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_LOCATION_COOKIE);
       });
 
-      it('should redirect to the login page', async () => {
+      it('should clear local and session storage', async () => {
+        localStorage.setItem('key', 'value');
+        sessionStorage.setItem('key', 'value');
         await logout();
-        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
+        expect(localStorage.getItem('key')).toBeNull();
+        expect(sessionStorage.getItem('key')).toBeNull();
+      });
+
+      it('should keep the locale and command palette preferences', async () => {
+        localStorage.setItem('NG_TRANSLATE_LANG_KEY', 'fr');
+        localStorage.setItem('enableCommandPalette', 'true');
+        await logout();
+        expect(localStorage.getItem('NG_TRANSLATE_LANG_KEY')).toBe('fr');
+        expect(localStorage.getItem('enableCommandPalette')).toBe('true');
+      });
+
+      it('should still redirect when clearing storage throws', async () => {
+        const spy = jest
+          .spyOn(Storage.prototype, 'clear')
+          .mockImplementation(() => {
+            throw new Error('SecurityError');
+          });
+        await logout();
+        spy.mockRestore();
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
+      });
+
+      it('should replace the current page with the login page', async () => {
+        await logout();
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
       });
     });
 
@@ -327,7 +406,7 @@ describe('authService', () => {
       it('should redirect to the Location header url', async () => {
         delFull.mockResolvedValue(sessionResponse(ssoLogoutUrl));
         await logout();
-        expect(globalThis.location.href).toBe(ssoLogoutUrl);
+        expect(globalThis.location.replace).toHaveBeenCalledWith(ssoLogoutUrl);
       });
 
       it('should still clear login cookies before redirecting', async () => {
@@ -352,9 +431,17 @@ describe('authService', () => {
         expect(deleteCookie).not.toHaveBeenCalled();
       });
 
+      it('should not clear storage', async () => {
+        localStorage.setItem('key', 'value');
+        sessionStorage.setItem('key', 'value');
+        await expect(logout()).rejects.toThrow();
+        expect(localStorage.getItem('key')).toBe('value');
+        expect(sessionStorage.getItem('key')).toBe('value');
+      });
+
       it('should not redirect', async () => {
         await expect(logout()).rejects.toThrow();
-        expect(globalThis.location.href).toBe('');
+        expect(globalThis.location.replace).not.toHaveBeenCalled();
       });
     });
 
@@ -378,9 +465,17 @@ describe('authService', () => {
         expect(deleteCookie).toHaveBeenCalledWith(BAHMNI_USER_LOCATION_COOKIE);
       });
 
+      it('should clear local and session storage', async () => {
+        localStorage.setItem('key', 'value');
+        sessionStorage.setItem('key', 'value');
+        await expect(logout()).rejects.toBe(unauthorizedError);
+        expect(localStorage.getItem('key')).toBeNull();
+        expect(sessionStorage.getItem('key')).toBeNull();
+      });
+
       it('should not redirect itself, leaving that to the api client interceptor', async () => {
         await expect(logout()).rejects.toBe(unauthorizedError);
-        expect(globalThis.location.href).toBe('');
+        expect(globalThis.location.replace).not.toHaveBeenCalled();
       });
     });
   });
@@ -395,7 +490,8 @@ describe('authService', () => {
       delete (globalThis as { location?: Location }).location;
       (globalThis as { location: Partial<Location> }).location = {
         href: '',
-      } as Location;
+        replace: jest.fn(),
+      } as unknown as Location;
       delFull.mockResolvedValue(sessionResponse());
     });
 
@@ -408,7 +504,7 @@ describe('authService', () => {
 
         expect(get).toHaveBeenCalledWith(SESSION_URL);
         expect(delFull).not.toHaveBeenCalled();
-        expect(globalThis.location.href).toBe('');
+        expect(globalThis.location.replace).not.toHaveBeenCalled();
       });
 
       it('should compare case insensitively', async () => {
@@ -451,7 +547,9 @@ describe('authService', () => {
 
       it('should redirect to the login page', async () => {
         await validateSessionUser();
-        expect(globalThis.location.href).toBe(LOGIN_REDIRECT_PATH);
+        expect(globalThis.location.replace).toHaveBeenCalledWith(
+          LOGIN_REDIRECT_PATH,
+        );
       });
     });
 
@@ -465,7 +563,7 @@ describe('authService', () => {
       await validateSessionUser();
 
       expect(delFull).not.toHaveBeenCalled();
-      expect(globalThis.location.href).toBe('');
+      expect(globalThis.location.replace).not.toHaveBeenCalled();
     });
 
     it('should not log out when the session user has an empty username', async () => {
@@ -475,7 +573,7 @@ describe('authService', () => {
       await validateSessionUser();
 
       expect(delFull).not.toHaveBeenCalled();
-      expect(globalThis.location.href).toBe('');
+      expect(globalThis.location.replace).not.toHaveBeenCalled();
     });
 
     it('should not log out when the session user has no username key', async () => {
@@ -485,7 +583,7 @@ describe('authService', () => {
       await validateSessionUser();
 
       expect(delFull).not.toHaveBeenCalled();
-      expect(globalThis.location.href).toBe('');
+      expect(globalThis.location.replace).not.toHaveBeenCalled();
     });
 
     it('should do nothing when no user is logged in through Bahmni', async () => {
@@ -504,7 +602,7 @@ describe('authService', () => {
       await expect(validateSessionUser()).resolves.toBeUndefined();
 
       expect(delFull).not.toHaveBeenCalled();
-      expect(globalThis.location.href).toBe('');
+      expect(globalThis.location.replace).not.toHaveBeenCalled();
     });
 
     it('should share a single check between concurrent callers', async () => {

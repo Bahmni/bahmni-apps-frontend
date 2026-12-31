@@ -1,5 +1,5 @@
 import { del, delWithFullResponse, get } from '../api';
-import { LOGIN_REDIRECT_PATH } from '../api/constants';
+import { redirectToLogin } from '../api/redirectToLogin';
 import {
   BAHMNI_USER_COOKIE_NAME,
   LOGOUT_COOKIES,
@@ -23,6 +23,7 @@ import {
   LoginCredentials,
   LoginSessionResponse,
   SessionLocationState,
+  SessionStatus,
 } from './models';
 
 /**
@@ -119,6 +120,27 @@ export const isSessionAuthenticated = async (): Promise<boolean> =>
   (await fetchSession()) !== null;
 
 /**
+ * What the server says about the current session. `expired` is a definitive
+ * answer only: a 401, or a 200 with `authenticated: false`. Network errors,
+ * timeouts and 5xx are `unknown`, so callers can neither log a valid user out
+ * on a flaky connection nor treat the failure as proof the session is still
+ * valid. Sent with `Cache-Control: no-cache` so the answer always comes from
+ * the server, never from a cached pre-logout response.
+ */
+export const getSessionStatus = async (): Promise<SessionStatus> => {
+  try {
+    const session = await get<LoginSessionResponse>(SESSION_URL, {
+      skipAuthRedirect: true,
+      timeout: SESSION_REQUEST_TIMEOUT_MS,
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+    return session?.authenticated === true ? 'authenticated' : 'expired';
+  } catch (error) {
+    return getErrorKind(error) === 'unauthorized' ? 'expired' : 'unknown';
+  }
+};
+
+/**
  * Whether the browser already holds an authenticated session, and whether that
  * session already has a login location attached. Used by the location page to
  * decide whether to send the user straight to Home (AC 15) instead of
@@ -139,6 +161,31 @@ export const getSessionLocationState =
     };
   };
 
+// Preferences that are not session data and must survive logout: the locale
+// (set by the legacy Angular UI, read by the login page) and the command
+// palette toggle.
+const LOGOUT_PRESERVED_STORAGE_KEYS = [
+  'NG_TRANSLATE_LANG_KEY',
+  'enableCommandPalette',
+];
+
+// Never throws: the server session is already gone by the time this runs, so
+// a storage failure (e.g. SecurityError) must not block the redirect.
+const clearLocalSessionState = (): void => {
+  try {
+    LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
+    const preserved = LOGOUT_PRESERVED_STORAGE_KEYS.flatMap((key) => {
+      const value = localStorage.getItem(key);
+      return value === null ? [] : [[key, value] as const];
+    });
+    localStorage.clear();
+    preserved.forEach(([key, value]) => localStorage.setItem(key, value));
+    sessionStorage.clear();
+  } catch {
+    // intentionally ignored
+  }
+};
+
 /**
  * Logs the user out by invalidating the server-side session first, then clearing
  * the local session cookies and redirecting to the login page. When the backend
@@ -158,14 +205,16 @@ export const logout = async (): Promise<void> => {
     // interceptor redirects to login on its own, but local cookies must still
     // be cleared here so no stale session state lingers after that redirect.
     if (getErrorKind(error) === 'unauthorized') {
-      LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
+      clearLocalSessionState();
     }
     throw error;
   }
-  LOGOUT_COOKIES.forEach((cookieName) => deleteCookie(cookieName));
-  globalThis.location.href = redirectUrl?.length
-    ? redirectUrl
-    : LOGIN_REDIRECT_PATH;
+  clearLocalSessionState();
+  if (redirectUrl?.length) {
+    globalThis.location.replace(redirectUrl);
+  } else {
+    redirectToLogin();
+  }
 };
 
 // Bahmni takes the logged-in identity from the bahmni.user cookie, while

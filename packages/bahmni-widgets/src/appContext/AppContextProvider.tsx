@@ -2,8 +2,14 @@ import {
   getDefaultDateFormat,
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
+  getSessionStatus,
+  redirectToLogin,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
+
+// How long a hidden restored page waits before asking the server again after
+// an inconclusive answer (offline, timeout, 5xx).
+const SESSION_RECHECK_DELAY_MS = 5000;
 
 interface AppContextProviderProps {
   children: ReactNode;
@@ -62,6 +68,58 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () =>
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [skipAuthenticatedCalls]);
+
+  // A bfcache restore runs no code, so the 401 redirect never fires. The
+  // previous user's page is already on screen, so hide it at once and re-check
+  // the session on `pageshow`. Only a definitive "authenticated" answer shows
+  // the page again and only a definitive "expired" one redirects. When the
+  // server cannot be reached the answer is unknown: the page stays hidden (it
+  // may belong to a user who has since logged out) and the check is retried,
+  // so a network blip neither logs a valid user out nor re-exposes the page.
+  useEffect(() => {
+    if (skipAuthenticatedCalls) {
+      return;
+    }
+    const root = document.documentElement;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+
+    const clearRetry = () => {
+      clearTimeout(retryTimer);
+      globalThis.removeEventListener('online', checkSession);
+    };
+
+    function checkSession() {
+      clearRetry();
+      getSessionStatus().then((status) => {
+        if (status === 'expired') {
+          redirectToLogin();
+        } else if (status === 'authenticated') {
+          root.style.visibility = '';
+        } else if (cancelled) {
+          return;
+        } else {
+          retryTimer = setTimeout(checkSession, SESSION_RECHECK_DELAY_MS);
+          globalThis.addEventListener('online', checkSession);
+        }
+      });
+    }
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) {
+        return;
+      }
+      root.style.visibility = 'hidden';
+      checkSession();
+    };
+
+    globalThis.addEventListener('pageshow', handlePageShow);
+    return () => {
+      cancelled = true;
+      clearRetry();
+      globalThis.removeEventListener('pageshow', handlePageShow);
+    };
   }, [skipAuthenticatedCalls]);
 
   return <>{children}</>;

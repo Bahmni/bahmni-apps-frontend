@@ -1,5 +1,6 @@
 export { get, post, put, patch, del } from './api';
 export { LOGIN_REDIRECT_PATH } from './api/constants';
+export { redirectToLogin } from './api/redirectToLogin';
 export {
   initAppI18n,
   useTranslation,
@@ -285,6 +286,7 @@ export {
 export {
   login,
   isSessionAuthenticated,
+  getSessionStatus,
   getSessionLocationState,
   logout,
   validateSessionUser,
@@ -292,6 +294,7 @@ export {
   type LoginCredentials,
   type LoginSessionResponse,
   type SessionLocationState,
+  type SessionStatus,
 } from './authService';
 export { getLoginBranding, type LoginBranding } from './brandingService';
 export {

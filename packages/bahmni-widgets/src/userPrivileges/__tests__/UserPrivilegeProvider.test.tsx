@@ -2,6 +2,7 @@ import {
   getCurrentUserPrivileges,
   UserPrivilege,
   getFormattedError,
+  redirectToLogin,
 } from '@bahmni/services';
 import { render, screen, waitFor } from '@testing-library/react';
 
@@ -14,7 +15,7 @@ import { useUserPrivilege } from '../useUserPrivilege';
 jest.mock('@bahmni/services', () => ({
   getCurrentUserPrivileges: jest.fn(),
   getFormattedError: jest.fn(),
-  LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
+  redirectToLogin: jest.fn(),
   notificationService: {
     showError: jest.fn(),
   },
@@ -175,26 +176,15 @@ describe('UserPrivilegeProvider', () => {
     it('should redirect to login when getCurrentUserPrivileges returns null', async () => {
       mockGetCurrentUserPrivileges.mockResolvedValueOnce(null);
 
-      const originalLocation = globalThis.location;
-      delete (globalThis as unknown as { location: unknown }).location;
-      (globalThis as unknown as { location: { href: string } }).location = {
-        href: '',
-      };
+      render(
+        <UserPrivilegeProvider>
+          <TestComponent />
+        </UserPrivilegeProvider>,
+      );
 
-      try {
-        render(
-          <UserPrivilegeProvider>
-            <TestComponent />
-          </UserPrivilegeProvider>,
-        );
-
-        await waitFor(() => {
-          expect(globalThis.location.href).toBe('/bahmni-v2/home/login');
-        });
-      } finally {
-        (globalThis as unknown as { location: Location }).location =
-          originalLocation;
-      }
+      await waitFor(() => {
+        expect(redirectToLogin).toHaveBeenCalled();
+      });
     });
 
     it('should handle malformed response error', async () => {
