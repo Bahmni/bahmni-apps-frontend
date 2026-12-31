@@ -58,15 +58,6 @@ yarn nx serve distro
 
 This will start the development server at [http://localhost:3000](http://localhost:3000).
 
-### Manual testing against bahmni-docker
-
-BAH-5451 (phone number sort) needed these steps to test a frontend change locally:
-
-1. Build only the projects you changed plus the distro, for example `yarn nx run-many --target=build --projects=@bahmni/design-system,@bahmni/services,@bahmni/widgets,@bahmni/registration-app --skip-nx-cache`, then `yarn nx run @bahmni/distro:build --excludeTaskDependencies --skip-nx-cache`. `yarn build` (all projects) can fail on `@bahmni/clinical-app` if the sibling `form2-controls` build is out of date.
-2. Build the image: `docker build -t bahmni/bahmni-apps-frontend:latest -f docker/Dockerfile .`
-3. From `bahmni-docker/bahmni-standard`, recreate only the frontend: `docker compose up -d --no-deps --force-recreate bahmni-apps-frontend`
-4. Hard-refresh the browser (Cmd+Shift+R) before testing.
-
 ### Linting
 
 ```bash
