@@ -16,6 +16,7 @@ import {
   formatUrl,
   useTranslation,
 } from '@bahmni/services';
+import { DataTableProps } from '@carbon/react';
 import { useNavigate } from 'react-router';
 import { useNotification } from '../../../notification';
 import { useUserPrivilege } from '../../../userPrivileges/useUserPrivilege';
@@ -33,6 +34,25 @@ const CELL_IDS = {
   GENDER: 'gender',
   ACTIONS: 'actions',
 } as const;
+
+const PHONE_CELL_IDS: string[] = ['phoneNumber', 'alternatePhoneNumber'];
+
+const toDigits = (value: unknown): string =>
+  String(value ?? '').replace(/\D/g, '');
+
+const sortPatientSearchRow: NonNullable<
+  DataTableProps<unknown, unknown[]>['sortRow']
+> = (cellA, cellB, { key, sortDirection, sortStates, locale, compare }) => {
+  const [first, second] =
+    sortDirection === sortStates.ASC ? [cellA, cellB] : [cellB, cellA];
+  if (!PHONE_CELL_IDS.includes(key)) {
+    return compare(first, second, locale);
+  }
+  const a = toDigits(first);
+  const b = toDigits(second);
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
 
 const INTERNAL_PATH_PATTERN = /^\//;
 const EXTERNAL_OR_HASH_PATTERN = /^(https?:\/\/|#)/i;
@@ -262,6 +282,7 @@ const PatientSearchResults = ({
         ariaLabel="patient-search-sortable-data-table"
         loading={isLoading}
         rows={formatPatientSearchResult(data, searchFields)}
+        sortRow={sortPatientSearchRow}
         renderCell={renderPatientSearchResult}
         emptyStateMessage={emptyMessage}
         className={styles.patientSearchTableBody}
