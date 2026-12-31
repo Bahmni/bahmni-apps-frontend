@@ -372,6 +372,42 @@ describe('AddServicePage', () => {
         message: 'Failed to create service. Please try again.',
       },
     },
+    {
+      scenario: 'duplicate (409)',
+      setupMock: () =>
+        jest.mocked(createAppointmentService).mockRejectedValue(
+          new Error('Request failed with status code 409', {
+            cause: {
+              response: {
+                status: 409,
+                data: {
+                  message: "The service 'Test Service' is already present",
+                },
+              },
+            },
+          }),
+        ),
+      expectedNotification: {
+        type: 'error',
+        title: 'Save Failed',
+        message:
+          'A service with this name already exists. Please use a different name.',
+      },
+    },
+    {
+      scenario: 'non-409 server error',
+      setupMock: () =>
+        jest.mocked(createAppointmentService).mockRejectedValue(
+          new Error('Request failed with status code 500', {
+            cause: { response: { status: 500 } },
+          }),
+        ),
+      expectedNotification: {
+        type: 'error',
+        title: 'Save Failed',
+        message: 'Failed to create service. Please try again.',
+      },
+    },
   ])(
     'should show $scenario notification after save',
     async ({ setupMock, expectedNotification }) => {
