@@ -9,6 +9,7 @@ import {
   TableCell,
   DataTableHeader,
   DataTableSkeleton,
+  DataTableProps,
 } from '@carbon/react';
 import classnames from 'classnames';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -18,6 +19,7 @@ export interface SortableDataTableProps<T> {
   headers: DataTableHeader[];
   rows: T[];
   sortable?: { key: string; sortable: boolean }[];
+  sortRow?: DataTableProps<unknown, unknown[]>['sortRow'];
   ariaLabel: string;
   loading?: boolean;
   errorStateMessage?: string | null;
@@ -37,6 +39,7 @@ export const SortableDataTable = <T extends { id: string }>({
   rows,
   ariaLabel,
   sortable = headers.map((header) => ({ key: header.key, sortable: true })),
+  sortRow,
   loading = false,
   errorStateMessage = null,
   emptyStateMessage = 'No data available',
@@ -126,7 +129,13 @@ export const SortableDataTable = <T extends { id: string }>({
       className={classnames(className, styles.sortableDataTableBody)}
       data-testid={dataTestId}
     >
-      <DataTable rows={rows} headers={headers} isSortable size="md">
+      <DataTable
+        rows={rows}
+        headers={headers}
+        isSortable
+        size="md"
+        sortRow={sortRow}
+      >
         {({
           rows: tableRows,
           headers: tableHeaders,
