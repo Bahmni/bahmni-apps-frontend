@@ -14,7 +14,7 @@ jest.mock('@bahmni/services', () => ({
   DEFAULT_DATE_FORMAT_STORAGE_KEY: 'bahmni.defaultDateFormat',
   validateSessionUser: jest.fn(),
   getSessionStatus: jest.fn(),
-  LOGIN_REDIRECT_PATH: '/bahmni-v2/home/login',
+  redirectToLogin: () => globalThis.location.replace('/bahmni-v2/home/login'),
 }));
 
 const mockGetDefaultDateFormat = getDefaultDateFormat as jest.MockedFunction<

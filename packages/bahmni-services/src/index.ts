@@ -1,5 +1,6 @@
 export { get, post, put, patch, del } from './api';
 export { LOGIN_REDIRECT_PATH } from './api/constants';
+export { redirectToLogin } from './api/redirectToLogin';
 export {
   initAppI18n,
   useTranslation,

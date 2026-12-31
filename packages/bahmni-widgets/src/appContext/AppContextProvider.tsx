@@ -3,7 +3,7 @@ import {
   DEFAULT_DATE_FORMAT_STORAGE_KEY,
   validateSessionUser,
   getSessionStatus,
-  LOGIN_REDIRECT_PATH,
+  redirectToLogin,
 } from '@bahmni/services';
 import React, { ReactNode, useEffect } from 'react';
 
@@ -94,7 +94,7 @@ export const AppContextProvider: React.FC<AppContextProviderProps> = ({
       clearRetry();
       getSessionStatus().then((status) => {
         if (status === 'expired') {
-          globalThis.location.replace(LOGIN_REDIRECT_PATH);
+          redirectToLogin();
         } else if (status === 'authenticated') {
           root.style.visibility = '';
         } else if (cancelled) {
