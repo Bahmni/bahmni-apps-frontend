@@ -506,6 +506,7 @@ export {
 } from './events';
 
 export {
+  deleteDocumentReference,
   getDocumentReferences,
   getFormattedDocumentReferences,
   getDocumentReferencePage,

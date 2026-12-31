@@ -1,8 +1,9 @@
 import { Bundle, DocumentReference } from 'fhir/r4';
-import { get } from '../../api';
+import { del, get } from '../../api';
 import { OPENMRS_REST_V1 } from '../../constants/app';
 import { DOCUMENT_UPLOAD_MAX_SIZE_URL } from '../constants';
 import {
+  deleteDocumentReference,
   getDocumentReferences,
   getFormattedDocumentReferences,
   getDocumentReferencePage,
@@ -14,6 +15,7 @@ import {
 jest.mock('../../api');
 
 const mockedGet = get as jest.MockedFunction<typeof get>;
+const mockedDel = del as jest.MockedFunction<typeof del>;
 
 const PATIENT_UUID = 'test-patient-uuid';
 const BASE_URL = `/openmrs/ws/fhir2/R4/DocumentReference?patient=${PATIENT_UUID}&_sort=-_lastUpdated&_count=100&_getpagesoffset=0`;
@@ -599,6 +601,36 @@ describe('documentReferenceService', () => {
       mockedGet.mockResolvedValueOnce({ results: [{ value: 'abc' }] });
 
       expect(await getDocumentUploadMaxSizeMb()).toBeUndefined();
+    });
+  });
+
+  describe('deleteDocumentReference', () => {
+    it('calls DELETE on the DocumentReference resource', async () => {
+      mockedDel.mockResolvedValueOnce(undefined);
+
+      await deleteDocumentReference('doc-1');
+
+      expect(mockedDel).toHaveBeenCalledWith(
+        '/openmrs/ws/fhir2/R4/DocumentReference/doc-1',
+      );
+    });
+
+    it('url-encodes the id', async () => {
+      mockedDel.mockResolvedValueOnce(undefined);
+
+      await deleteDocumentReference('a/b c');
+
+      expect(mockedDel).toHaveBeenCalledWith(
+        '/openmrs/ws/fhir2/R4/DocumentReference/a%2Fb%20c',
+      );
+    });
+
+    it('rejects when the request fails', async () => {
+      mockedDel.mockRejectedValueOnce(new Error('Forbidden'));
+
+      await expect(deleteDocumentReference('doc-1')).rejects.toThrow(
+        'Forbidden',
+      );
     });
   });
 });

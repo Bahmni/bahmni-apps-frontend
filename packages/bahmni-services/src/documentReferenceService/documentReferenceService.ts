@@ -1,11 +1,12 @@
 import { Bundle, DocumentReference } from 'fhir/r4';
-import { get } from '../api';
+import { del, get } from '../api';
 import {
   getConceptById,
   searchConceptByName,
 } from '../conceptService/conceptService';
 import type { ConceptData } from '../conceptService/models';
 import {
+  DOCUMENT_REFERENCE_URL,
   DOCUMENT_UPLOAD_MAX_SIZE_URL,
   PATIENT_DOCUMENT_REFERENCES_URL,
 } from './constants';
@@ -100,6 +101,10 @@ export async function getFormattedDocumentReferences(
     (entry): entry is { resource: DocumentReference } => !!entry.resource,
   );
   return mapDocumentReferencesToViewModels(entries);
+}
+
+export async function deleteDocumentReference(id: string): Promise<void> {
+  await del<void>(`${DOCUMENT_REFERENCE_URL}/${encodeURIComponent(id)}`);
 }
 
 export interface DocumentReferencePage {

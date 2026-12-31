@@ -1,4 +1,5 @@
 export {
+  deleteDocumentReference,
   getDocumentReferences,
   getFormattedDocumentReferences,
   getDocumentReferencePage,
