@@ -25,6 +25,18 @@ import styles from './styles/index.module.scss';
 
 const toSqlTime = (time: string) => `${time}:00`;
 
+const HTTP_CONFLICT = 409;
+
+// The API client rethrows failures as Error with the original AxiosError as
+// `cause`; an unwrapped AxiosError is handled too.
+const isDuplicateServiceError = (error: unknown): boolean => {
+  const status =
+    (error as { cause?: { response?: { status?: number } } })?.cause?.response
+      ?.status ??
+    (error as { response?: { status?: number } })?.response?.status;
+  return status === HTTP_CONFLICT;
+};
+
 const AddServicePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -114,10 +126,12 @@ const AddServicePage: React.FC = () => {
         type: 'success',
         timeout: 5000,
       });
-    } catch {
+    } catch (error) {
       addNotification({
         title: t('ADMIN_ADD_SERVICE_ERROR_TITLE'),
-        message: t('ADMIN_ADD_SERVICE_ERROR_MESSAGE'),
+        message: isDuplicateServiceError(error)
+          ? t('ADMIN_ADD_SERVICE_ERROR_DUPLICATE_MESSAGE')
+          : t('ADMIN_ADD_SERVICE_ERROR_MESSAGE'),
         type: 'error',
       });
     } finally {
