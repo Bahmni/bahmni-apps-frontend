@@ -77,9 +77,11 @@ jest.mock('@bahmni/widgets', () => ({
 // cannot strip its return value out from under the other tests.
 const mockRouteParams: { patientUuid?: string } = {};
 
+const mockNavigate = jest.fn();
+
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
-  useNavigate: () => jest.fn(),
+  useNavigate: () => mockNavigate,
   useParams: () => mockRouteParams,
 }));
 
@@ -1152,6 +1154,69 @@ describe('PatientRegister', () => {
         }),
         window.location.origin,
       );
+    });
+
+    describe('when editing an existing applicant', () => {
+      // Whether the check runs before or after the save depends on the applicant
+      // being verified; that is decided inside useUpdatePatient.
+      it('should pass the duplicate check to the update when duplicate detection is enabled', async () => {
+        enableDuplicateDetection();
+        mockMatches();
+        mockRouteParams.patientUuid = 'patient-uuid-1';
+        (usePatientDetails as jest.Mock).mockReturnValue({
+          patientDetails: { resourceType: 'Patient', id: 'patient-uuid-1' },
+          profileInitialData: {
+            firstName: 'Johnny',
+            middleName: '',
+            lastName: 'Doe',
+          },
+          metadata: {
+            patientUuid: 'patient-uuid-1',
+            patientIdentifier: 'AB0001',
+            patientName: 'Johnny Doe',
+            registerDate: '',
+          },
+          isLoading: false,
+        });
+        mockMutateAsync.mockResolvedValue({ id: 'patient-uuid-1' });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
+        await waitFor(() => {
+          expect(mockMutateAsync).toHaveBeenCalled();
+        });
+
+        expect(mockMutateAsync.mock.calls[0][0].checkDuplicates).toEqual(
+          expect.any(Function),
+        );
+      });
+    });
+
+    it('should close the iframe and open the retained patient when it posts RELOAD', async () => {
+      enableDuplicateDetection();
+      mockMatches(duplicate);
+      renderComponent();
+      fireEvent.click(screen.getByText('CREATE_PATIENT_SAVE'));
+      const frame = (await screen.findByTestId(
+        'duplicate-patient-frame',
+      )) as HTMLIFrameElement;
+
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: 'RELOAD', retainedPatientUuid: 'retained-uuid' },
+            origin: window.location.origin,
+            source: frame.contentWindow,
+          }),
+        );
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        '/registration/patient/retained-uuid',
+      );
+      expect(
+        screen.queryByTestId('duplicate-patient-frame'),
+      ).not.toBeInTheDocument();
     });
 
     it('should block the save with an error notification and no iframe when the duplicate check fails', async () => {

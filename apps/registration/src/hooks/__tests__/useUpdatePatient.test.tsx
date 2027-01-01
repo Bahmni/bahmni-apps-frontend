@@ -1,5 +1,6 @@
 import {
   updateFhirPatient,
+  getEpisodesOfCareByPatientIds,
   createRelatedPerson,
   deleteRelatedPerson,
   dispatchAuditEvent,
@@ -22,6 +23,7 @@ jest.mock('@bahmni/services', () => ({
   createRelatedPerson: jest.fn(),
   deleteRelatedPerson: jest.fn(),
   dispatchAuditEvent: jest.fn(),
+  getEpisodesOfCareByPatientIds: jest.fn(),
   getUserLoginLocation: () => ({ uuid: 'loc-uuid', name: 'Test Location' }),
   AUDIT_LOG_EVENT_DETAILS: {
     EDIT_PATIENT_DETAILS: {
@@ -45,6 +47,7 @@ jest.mock('../useAdditionalIdentifiers', () => ({
 }));
 
 const mockUpdateFhirPatient = updateFhirPatient as jest.Mock;
+const mockGetEpisodesOfCare = getEpisodesOfCareByPatientIds as jest.Mock;
 const mockCreateRelatedPerson = createRelatedPerson as jest.Mock;
 const mockDeleteRelatedPerson = deleteRelatedPerson as jest.Mock;
 const mockUseNotification = useNotification as jest.Mock;
@@ -124,6 +127,8 @@ describe('useUpdatePatient', () => {
   };
 
   beforeEach(() => {
+    // by default the applicant is unverified (no episode of care)
+    mockGetEpisodesOfCare.mockResolvedValue({});
     jest.clearAllMocks();
     mockUseNotification.mockReturnValue({
       addNotification: mockAddNotification,
@@ -538,6 +543,100 @@ describe('useUpdatePatient', () => {
 
       expect(mockUpdateFhirPatient).not.toHaveBeenCalled();
       expect(mockAddNotification).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkDuplicates for a verified applicant (has an episode of care)', () => {
+    beforeEach(() => {
+      mockGetEpisodesOfCare.mockResolvedValue({
+        'patient-uuid-123': [{ id: 'eoc-1' }],
+      });
+    });
+
+    it('should save the edit first and then check for duplicates', async () => {
+      const order: string[] = [];
+      mockUpdateFhirPatient.mockImplementation(async () => {
+        order.push('save');
+        return mockFhirResponse;
+      });
+      const checkDuplicates = jest.fn().mockImplementation(async () => {
+        order.push('check');
+        return [];
+      });
+
+      const { result } = renderHook(() => useUpdatePatient(), {
+        wrapper: createWrapper(),
+      });
+      result.current.mutate({ ...mockFormData, checkDuplicates });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      expect(order).toEqual(['save', 'check']);
+      expect(checkDuplicates).toHaveBeenCalledWith(
+        expect.objectContaining({
+          resourceType: 'Patient',
+          id: 'patient-uuid-123',
+        }),
+      );
+    });
+
+    it('should not fail the save when duplicates are found after saving', async () => {
+      mockUpdateFhirPatient.mockResolvedValue(mockFhirResponse);
+      const checkDuplicates = jest
+        .fn()
+        .mockResolvedValue([{ resourceType: 'Patient', id: 'other-patient' }]);
+
+      const { result } = renderHook(() => useUpdatePatient(), {
+        wrapper: createWrapper(),
+      });
+      result.current.mutate({ ...mockFormData, checkDuplicates });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      expect(mockUpdateFhirPatient).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the saved edit when the duplicate check fails', async () => {
+      mockUpdateFhirPatient.mockResolvedValue(mockFhirResponse);
+      const checkDuplicates = jest
+        .fn()
+        .mockRejectedValue(new DuplicateCheckFailedError());
+
+      const { result } = renderHook(() => useUpdatePatient(), {
+        wrapper: createWrapper(),
+      });
+      result.current.mutate({ ...mockFormData, checkDuplicates });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      expect(mockUpdateFhirPatient).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('checkDuplicates when the episode lookup fails', () => {
+    it('should treat the applicant as unverified and check before saving', async () => {
+      mockGetEpisodesOfCare.mockRejectedValue(new Error('network'));
+      const checkDuplicates = jest
+        .fn()
+        .mockResolvedValue([{ resourceType: 'Patient', id: 'other-patient' }]);
+
+      const { result } = renderHook(() => useUpdatePatient(), {
+        wrapper: createWrapper(),
+      });
+      result.current.mutate({ ...mockFormData, checkDuplicates });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
+
+      expect(result.current.error).toBeInstanceOf(DuplicatesFoundError);
+      expect(mockUpdateFhirPatient).not.toHaveBeenCalled();
     });
   });
 });

@@ -157,6 +157,13 @@ const PatientRegister = () => {
     resolveDuplicateDecision.current = null;
   }, []);
   useEffect(() => () => resolveDuplicateDecision.current?.(false), []);
+  const handleReload = useCallback(
+    (retainedPatientUuid: string) => {
+      decideDuplicates(false);
+      navigate(getPatientUrl(retainedPatientUuid));
+    },
+    [decideDuplicates, navigate],
+  );
 
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
@@ -493,6 +500,7 @@ const PatientRegister = () => {
               isTrustedOrigin={isTrustedDuplicateOrigin}
               onClose={() => decideDuplicates(false)}
               onProceed={() => decideDuplicates(true)}
+              onReload={handleReload}
             />
           )}
         </div>
