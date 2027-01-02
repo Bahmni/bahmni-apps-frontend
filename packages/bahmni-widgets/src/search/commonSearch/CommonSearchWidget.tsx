@@ -23,14 +23,15 @@ import { useMemo, useRef, useState } from 'react';
 import { useActivePractitioner } from '../../activePractitioner';
 import { useNotification } from '../../notification';
 import { SearchWidgetProps } from '../models';
-import ResultsTable from './components/ResultsTable';
+import ResultsTable from '../shared/components/ResultsTable';
+import { CursorDirection } from '../shared/models';
+import { validateConfigForActions } from '../shared/utils';
 import SearchForm from './components/SearchForm';
 import SearchSummary from './components/SearchSummary';
 import {
   CurrentSearchState,
   CommonSearchWidgetConfig,
   CriterionRow,
-  CursorDirection,
   RecentCommonSearch,
   SearchContextConfig,
   SearchResponse,
@@ -45,7 +46,6 @@ import {
   processContextConfigs,
   resolveRows,
   toSearchAuditEventType,
-  validateConfigForActions,
   validateConfigForCriteria,
   validateRows,
 } from './utils';

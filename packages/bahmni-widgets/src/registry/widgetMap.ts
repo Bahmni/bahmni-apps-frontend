@@ -32,7 +32,7 @@ export const builtInWidgets: WidgetConfig[] = [
   },
   {
     type: 'labOrders',
-    component: lazy(() => import('../labinvestigation/LabInvestigation')),
+    component: lazy(() => import('../labinvestigation/LabInvestigationTable')),
   },
   {
     type: 'disposition',

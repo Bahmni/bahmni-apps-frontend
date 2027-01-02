@@ -1,3 +1,5 @@
+import { FULFILMENT_ACTION_DISPENSE } from '../../../constants/medications';
+import type { MedicationInputEntry } from '../../../models/medication';
 import type { EncounterContext } from '../models';
 import { registerInputControl } from '../registry';
 import {
@@ -8,6 +10,17 @@ import MedicationRequestForm from './MedicationRequestForm';
 import { MedicationRequestStoreKey } from './models';
 import { getMedicationRequestStore } from './store';
 import { createMedicationRequestEntries } from './utils';
+
+const withFulfilmentActions = (
+  key: MedicationRequestStoreKey,
+  entries: MedicationInputEntry[],
+): MedicationInputEntry[] =>
+  key === VACCINATIONS_INPUT_CONTROL_KEY
+    ? entries.map((entry) => ({
+        ...entry,
+        actions: [FULFILMENT_ACTION_DISPENSE],
+      }))
+    : entries;
 
 const registerMedicationRequestControl = (
   key: MedicationRequestStoreKey,
@@ -24,8 +37,10 @@ const registerMedicationRequestControl = (
     subscribe: (cb: () => void) => store().subscribe(cb),
     createBundleEntries: (ctx: EncounterContext) =>
       createMedicationRequestEntries({
-        selectedMedicationRequests:
+        selectedMedicationRequests: withFulfilmentActions(
+          key,
           store().getState().selectedMedicationRequests,
+        ),
         encounterSubject: ctx.encounterSubject,
         encounterReference: ctx.encounterReference,
         practitionerUUID: ctx.practitionerUUID,

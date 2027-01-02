@@ -1,5 +1,5 @@
 export { get, post, put, patch, del } from './api';
-export { LEGACY_LOGIN_REDIRECT_PATH } from './api/constants';
+export { LOGIN_REDIRECT_PATH } from './api/constants';
 export {
   initAppI18n,
   useTranslation,

@@ -44,6 +44,7 @@ export interface MedicationRequestState {
   updateDispenseUnit: (id: string, unit: Concept) => void;
   updateNote: (id: string, note: string) => void;
   updateMedicationReason: (id: string, reason: MedicationReason | null) => void;
+  toggleAction: (id: string, action: string) => void;
   setPendingFhirEdits: (resources: FhirMedicationRequest[]) => void;
   loadMedicationsForEdit: (entries: MedicationInputEntry[]) => void;
   hasEditChanges: () => boolean;
@@ -258,7 +259,15 @@ function hasMedicationChanged(
   if ((current.note ?? '') !== (original.note ?? '')) return true;
   if (current.medicationReason?.uuid !== original.medicationReason?.uuid)
     return true;
+  if (!haveSameActions(current.actions, original.actions)) return true;
   return false;
+}
+
+function haveSameActions(current: string[] = [], original: string[] = []) {
+  return (
+    current.length === original.length &&
+    current.every((action) => original.includes(action))
+  );
 }
 
 type FieldValidationConfig = {
@@ -406,6 +415,7 @@ function createMedicationRequestStore(key: MedicationRequestStoreKey) {
         doseForm,
         note: noteDefault ? String(noteDefault) : '',
         medicationReason: null,
+        actions: [],
       };
       set((state) => ({
         selectedMedicationRequests: [
@@ -553,6 +563,22 @@ function createMedicationRequestStore(key: MedicationRequestStoreKey) {
       set((state) => ({
         selectedMedicationRequests:
           state.selectedMedicationRequests.map(applyUpdate),
+      }));
+    },
+
+    toggleAction: (id: string, action: string) => {
+      set((state) => ({
+        selectedMedicationRequests: state.selectedMedicationRequests.map(
+          (item) => {
+            if (item.id !== id) return item;
+
+            const actions = item.actions.includes(action)
+              ? item.actions.filter((a) => a !== action)
+              : [...item.actions, action];
+
+            return { ...item, actions };
+          },
+        ),
       }));
     },
 

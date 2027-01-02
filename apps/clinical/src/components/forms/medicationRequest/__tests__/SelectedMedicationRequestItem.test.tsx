@@ -850,4 +850,102 @@ describe('SelectedMedicationRequestItem', () => {
       ).toBeInTheDocument();
     });
   });
+  describe('Action field', () => {
+    const NOTE = 'Note: actions needed to fulfill the order';
+
+    const renderItem = (
+      actions?: string[],
+      entry = mockSelectedMedication,
+      store = makeMockStore(),
+    ) => {
+      mockUseMedicationRequestStore.mockReturnValue(store);
+      return render(
+        <SelectedMedicationRequestItem
+          entry={entry}
+          medicationConfig={mockMedicationConfig}
+          inputControlType="medication"
+          attributes={mockFullMedicationAttributes}
+          actions={actions}
+        />,
+      );
+    };
+
+    it('is hidden when no actions are configured', async () => {
+      await act(async () => {
+        renderItem(undefined);
+      });
+
+      expect(screen.queryByText('Action')).toBeNull();
+      expect(screen.queryByText(NOTE)).toBeNull();
+    });
+
+    it('is hidden when the configured list is empty', async () => {
+      await act(async () => {
+        renderItem([]);
+      });
+
+      expect(screen.queryByText('Action')).toBeNull();
+    });
+
+    it('renders unchecked checkboxes and the note when configured', async () => {
+      await act(async () => {
+        renderItem(['record-administration', 'dispense']);
+      });
+
+      expect(screen.getByText('Action')).toBeInTheDocument();
+      expect(screen.getByText(NOTE)).toBeInTheDocument();
+      const administration = screen.getByLabelText('record-administration');
+      const dispense = screen.getByLabelText('dispense');
+      expect(administration).not.toBeChecked();
+      expect(dispense).not.toBeChecked();
+    });
+
+    it('falls back to the raw string when no label key exists', async () => {
+      await act(async () => {
+        renderItem(['custom-action']);
+      });
+
+      expect(screen.getByLabelText('custom-action')).toBeInTheDocument();
+    });
+
+    it('reflects the selected actions of the entry only', async () => {
+      await act(async () => {
+        renderItem(['record-administration', 'dispense'], {
+          ...mockSelectedMedication,
+          actions: ['dispense'],
+        });
+      });
+
+      expect(screen.getByLabelText('dispense')).toBeChecked();
+      expect(screen.getByLabelText('record-administration')).not.toBeChecked();
+    });
+
+    it('toggles the action of this entry in the store', async () => {
+      const store = makeMockStore();
+      await act(async () => {
+        renderItem(['dispense'], mockSelectedMedication, store);
+      });
+
+      await userEvent.click(screen.getByLabelText('dispense'));
+
+      expect(store.toggleAction).toHaveBeenCalledWith(
+        mockSelectedMedication.id,
+        'dispense',
+      );
+    });
+
+    it('is shown in edit mode with the actions of the order ticked', async () => {
+      await act(async () => {
+        renderItem(['record-administration', 'dispense'], {
+          ...mockSelectedMedication,
+          fhirResourceId: 'existing-order',
+          actions: ['dispense'],
+        });
+      });
+
+      expect(screen.getByText('Action')).toBeInTheDocument();
+      expect(screen.getByLabelText('dispense')).toBeChecked();
+      expect(screen.getByLabelText('record-administration')).not.toBeChecked();
+    });
+  });
 });

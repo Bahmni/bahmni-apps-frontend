@@ -1,6 +1,11 @@
-import { OPENMRS_REST_V1, OPENMRS_FHIR_R4, TaskStatus } from '@bahmni/services';
+import {
+  BAHMNI_APP_BASE_PATH,
+  OPENMRS_REST_V1,
+  OPENMRS_FHIR_R4,
+  TaskStatus,
+} from '@bahmni/services';
 
-export const BAHMNI_CLINICAL_PATH = '/bahmni/clinical/';
+export const BAHMNI_CLINICAL_PATH = `${BAHMNI_APP_BASE_PATH}/clinical/`;
 export const ENCOUNTER_CONCEPTS_URL =
   OPENMRS_REST_V1 +
   '/bahmnicore/config/bahmniencounter?callerContext=REGISTRATION_CONCEPTS';
@@ -31,7 +36,6 @@ export const INITIATED_TASK_STATUSES: readonly string[] = [
   TaskStatus.Completed,
 ];
 
-export const STOP_REASON_VALUESET_TITLE = 'Stopped Order Reason';
 export const STOP_REASON_VALUESET_URL =
   OPENMRS_FHIR_R4 +
   `/ValueSet?title=${encodeURIComponent('Stopped Order Reason')}`;

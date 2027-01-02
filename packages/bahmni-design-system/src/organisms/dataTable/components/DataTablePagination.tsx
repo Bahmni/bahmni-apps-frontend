@@ -45,6 +45,7 @@ export const DataTablePagination = <T,>({
         pageSize={pageSize}
         pageSizes={effectivePageSizes}
         totalItems={totalItems}
+        {...pagination.labels}
         onChange={({ page: newPage, pageSize: newPageSize }) => {
           if (pagination.mode === 'manual') {
             pagination.onPageChange(newPage, newPageSize, table);

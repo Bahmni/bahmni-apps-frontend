@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { MemoryRouter } from 'react-router';
+import { BAHMNI_PATIENT_DOCUMENTS_QUEUE_PATH } from '../../constants/app';
 import { IndexPage } from '../Index';
 
 const mockHeaderProps = jest.fn();
@@ -61,7 +62,7 @@ describe('IndexPage', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it('builds breadcrumb search URL with encoded encounter and concept params', async () => {
+  it('links the search breadcrumb back to the patient documents queue', async () => {
     renderPage(
       '/patient-uuid?encounterType=Patient%20Document&topLevelConcept=Patient%20Document&defaultOption=Patient%20File',
     );
@@ -74,12 +75,6 @@ describe('IndexPage', () => {
     const searchBreadcrumb = headerProps.breadcrumbItems?.find(
       (item: any) => item.id === 'search',
     );
-    expect(searchBreadcrumb?.href).toContain(
-      'encounterType=Patient%20Document',
-    );
-    expect(searchBreadcrumb?.href).toContain(
-      'topLevelConcept=Patient%20Document',
-    );
-    expect(searchBreadcrumb?.href).toContain('defaultOption=Patient%20File');
+    expect(searchBreadcrumb?.href).toBe(BAHMNI_PATIENT_DOCUMENTS_QUEUE_PATH);
   });
 });

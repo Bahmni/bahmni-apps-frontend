@@ -1,8 +1,9 @@
 import { Link, OverflowMenu, OverflowMenuItem } from '@bahmni/design-system';
-import { hasPrivilege, useTranslation } from '@bahmni/services';
+import { useTranslation } from '@bahmni/services';
 import React, { useMemo, useState } from 'react';
 import { usePatientUUID } from '../../hooks/usePatientUUID';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../../userPrivileges/utils';
 import type { TaskConfig, TaskView, TaskViewModel } from '../models';
 import { isViewFormDataVisible } from '../utils';
 import { handleTaskView } from './viewHandlers';
@@ -31,13 +32,10 @@ const TaskViewResults: React.FC<TaskViewResultsProps> = ({
   const permittedViews = useMemo(() => {
     if (!matchingConfig?.views) return [];
 
-    return matchingConfig.views.filter((view) => {
-      if (!hasPrivilege(userPrivileges, view.requiredPrivileges)) {
-        return false;
-      }
-
-      return isViewFormDataVisible(view, task, userPrivileges);
-    });
+    return filterByRequiredPrivilege(
+      matchingConfig.views,
+      userPrivileges,
+    ).filter((view) => isViewFormDataVisible(view, task, userPrivileges));
   }, [matchingConfig, userPrivileges, task]);
 
   if (permittedViews.length === 0) {

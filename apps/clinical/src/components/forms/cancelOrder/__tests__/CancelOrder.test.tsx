@@ -35,6 +35,11 @@ jest.mock('@bahmni/services', () => ({
   get: jest.fn(),
 }));
 
+const mockAddNotification = jest.fn();
+jest.mock('@bahmni/widgets', () => ({
+  useNotification: () => ({ addNotification: mockAddNotification }),
+}));
+
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
   useQuery: jest.fn(),
@@ -129,11 +134,12 @@ const mockQueries = (
 interface SetupOptions {
   store?: Record<string, unknown>;
   inputControlConfig?: object;
+  startContext?: object;
 }
 
 const mountForm = async (
   resource: object,
-  { store = {}, inputControlConfig }: SetupOptions = {},
+  { store = {}, inputControlConfig, startContext }: SetupOptions = {},
 ) => {
   const storeMock = makeStoreMock(store);
   mockUseCancelOrderStore.mockReturnValue(storeMock as any);
@@ -141,6 +147,7 @@ const mountForm = async (
     <CancelOrder
       encounterSessionStartContext={
         {
+          context: startContext,
           action: { type: 'delete', resources: [res] },
         } as ConsultationEventPayload
       }
@@ -282,22 +289,60 @@ describe('CancelOrder', () => {
       expect(storeMock.setStopReason.mock.calls).toEqual([[null], [null]]);
     });
 
-    it('looks the reasons up by the concept set of the control config, else by the default title', async () => {
+    it('looks the reasons up by the concept set of the control config', async () => {
       await mountOrderForm({
         inputControlConfig: {
           metadata: { stoppedOrderReasonConceptSet: 'Custom Stop Reasons' },
         },
       });
-      await mountOrderForm();
 
       expect(mockUseQuery).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: ['stopReasons', 'Custom Stop Reasons'],
         }),
       );
+    });
+
+    it('does not look the reasons up, and shows an error for 5 seconds, when no concept set is configured for a service request', async () => {
+      await mountOrderForm();
+
       expect(mockUseQuery).toHaveBeenCalledWith(
         expect.objectContaining({
-          queryKey: ['stopReasons', 'Stopped Order Reason'],
+          queryKey: ['stopReasons', undefined],
+          enabled: false,
+        }),
+      );
+      expect(mockAddNotification).toHaveBeenCalledTimes(1);
+      expect(mockAddNotification).toHaveBeenCalledWith({
+        title: 'ERROR_DEFAULT_TITLE',
+        message: 'CANCEL_ORDER_REASON_CONFIG_MISSING_ERROR',
+        type: 'error',
+        timeout: 5000,
+      });
+    });
+
+    it('does not show the missing config error when a concept set is configured or for a medication', async () => {
+      await mountOrderForm({
+        inputControlConfig: {
+          metadata: { stoppedOrderReasonConceptSet: 'Custom Stop Reasons' },
+        },
+      });
+      await mountMedicationForm();
+
+      expect(mockAddNotification).not.toHaveBeenCalled();
+    });
+
+    it('prefers the concept set of the action over the one of the control config', async () => {
+      await mountOrderForm({
+        startContext: { stoppedOrderReasonConceptSet: 'Action Stop Reasons' },
+        inputControlConfig: {
+          metadata: { stoppedOrderReasonConceptSet: 'Custom Stop Reasons' },
+        },
+      });
+
+      expect(mockUseQuery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queryKey: ['stopReasons', 'Action Stop Reasons'],
         }),
       );
     });

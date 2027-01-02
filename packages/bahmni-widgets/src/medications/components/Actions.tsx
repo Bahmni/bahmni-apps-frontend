@@ -5,10 +5,11 @@ import {
   OverflowMenu,
   OverflowMenuItem,
 } from '@bahmni/design-system';
-import { hasPrivilege, useTranslation } from '@bahmni/services';
+import { useTranslation } from '@bahmni/services';
 import { MedicationRequest } from 'fhir/r4';
 import React, { useMemo } from 'react';
 import { useUserPrivilege } from '../../userPrivileges/useUserPrivilege';
+import { filterByRequiredPrivilege } from '../../userPrivileges/utils';
 import { MedicationAction } from '../models';
 import { handleAction } from './actionHandlers';
 
@@ -32,10 +33,7 @@ const Actions: React.FC<ActionsProps> = ({
 
   // Filter out actions the user doesn't have privilege for — completely hidden, not disabled
   const permittedActions = useMemo(
-    () =>
-      actions.filter((action) =>
-        hasPrivilege(userPrivileges, action.requiredPrivilege),
-      ),
+    () => filterByRequiredPrivilege(actions, userPrivileges),
     [actions, userPrivileges],
   );
 

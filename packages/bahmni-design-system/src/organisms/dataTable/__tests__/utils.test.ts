@@ -251,6 +251,51 @@ describe('buildTanStackColumns', () => {
     ).toBe('');
   });
 
+  describe('sortEmptyLast', () => {
+    const sortableColumn = (
+      key: 'name' | 'qty',
+      sortEmptyLast?: boolean,
+    ): DataTableColumn<Item>[] => [
+      { key, header: key, enableSorting: true, sortEmptyLast },
+    ];
+
+    it.each([null, undefined, ''])(
+      'reads %p as undefined and asks TanStack to sort it last',
+      (empty) => {
+        const built = buildTanStackColumns<Item>(
+          sortableColumn('name', true),
+          () => null,
+        );
+        const accessorFn = built[0].accessorFn as (row: Item) => unknown;
+        expect(
+          accessorFn({ id: '1', name: empty as unknown as string, qty: 1 }),
+        ).toBeUndefined();
+        expect(built[0].sortUndefined).toBe('last');
+      },
+    );
+
+    it('keeps real values, including zero', () => {
+      const built = buildTanStackColumns<Item>(
+        sortableColumn('qty', true),
+        () => null,
+      );
+      const accessorFn = built[0].accessorFn as (row: Item) => unknown;
+      expect(accessorFn({ id: '1', name: 'Aspirin', qty: 0 })).toBe(0);
+    });
+
+    it('leaves columns without the option reading empty values as an empty string', () => {
+      const built = buildTanStackColumns<Item>(
+        sortableColumn('name'),
+        () => null,
+      );
+      const accessorFn = built[0].accessorFn as (row: Item) => unknown;
+      expect(
+        accessorFn({ id: '1', name: null as unknown as string, qty: 1 }),
+      ).toBe('');
+      expect(built[0]).not.toHaveProperty('sortUndefined');
+    });
+  });
+
   it('resolves the text filter fn by default', () => {
     const columns: DataTableColumn<Item>[] = [
       { key: 'name', header: 'Name', enableFiltering: true },
