@@ -21,5 +21,4 @@ export const CLOSE_MESSAGE = 'CLOSE';
 export const READY_MESSAGE = 'READY';
 export const PROCEED_MESSAGE = 'PROCEED';
 export const RELOAD_MESSAGE = 'RELOAD';
-
 export const BLOCKED_BY_DUPLICATES = 'blockedByDuplicates';

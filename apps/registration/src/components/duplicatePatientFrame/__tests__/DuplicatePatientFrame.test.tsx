@@ -142,8 +142,8 @@ describe('DuplicatePatientFrame', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('calls onReload with the retained patient uuid, and not onProceed, when the iframe sends RELOAD', () => {
-    const { onProceed, onReload, contentWindow } = renderFrame();
+  it('calls onReload with the retained patient uuid when the iframe sends RELOAD', () => {
+    const { onReload, onClose, contentWindow } = renderFrame();
 
     dispatchMessage({
       data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'retained-uuid' },
@@ -152,10 +152,10 @@ describe('DuplicatePatientFrame', () => {
     });
 
     expect(onReload).toHaveBeenCalledWith('retained-uuid');
-    expect(onProceed).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('ignores RELOAD without a retainedPatientUuid', () => {
+  it('ignores RELOAD without a patient uuid, from another origin or from another window', () => {
     const { onReload, contentWindow } = renderFrame();
 
     dispatchMessage({
@@ -163,20 +163,13 @@ describe('DuplicatePatientFrame', () => {
       origin: HOST_ORIGIN,
       source: contentWindow,
     });
-
-    expect(onReload).not.toHaveBeenCalled();
-  });
-
-  it('ignores RELOAD from another window or an untrusted origin', () => {
-    const { onReload, contentWindow } = renderFrame(EXTERNAL_URL, () => false);
-
     dispatchMessage({
-      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'u' },
-      origin: FRAME_ORIGIN,
+      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'x' },
+      origin: OTHER_ORIGIN,
       source: contentWindow,
     });
     dispatchMessage({
-      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'u' },
+      data: { type: RELOAD_MESSAGE, retainedPatientUuid: 'x' },
       origin: HOST_ORIGIN,
       source: window,
     });

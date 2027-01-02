@@ -160,6 +160,19 @@ const PatientRegister = () => {
     },
     [finishDuplicateReview],
   );
+  const decideDuplicates = useCallback((proceed: boolean) => {
+    setDuplicateMatch(null);
+    resolveDuplicateDecision.current?.(proceed);
+    resolveDuplicateDecision.current = null;
+  }, []);
+  useEffect(() => () => resolveDuplicateDecision.current?.(false), []);
+  const handleReload = useCallback(
+    (retainedPatientUuid: string) => {
+      decideDuplicates(false);
+      navigate(getPatientUrl(retainedPatientUuid));
+    },
+    [decideDuplicates, navigate],
+  );
 
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
@@ -471,6 +484,7 @@ const PatientRegister = () => {
                 finishDuplicateReview(DuplicateReviewOutcome.PROCEED)
               }
               onReload={handleMergeReload}
+              onReload={handleReload}
             />
           )}
         </div>

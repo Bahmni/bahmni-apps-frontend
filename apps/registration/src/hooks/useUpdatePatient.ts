@@ -8,6 +8,7 @@ import {
   AuditEventType,
   dispatchAuditEvent,
   getUserLoginLocation,
+  getEpisodesOfCareByPatientIds,
   useTranslation,
 } from '@bahmni/services';
 import { useNotification } from '@bahmni/widgets';
@@ -29,6 +30,17 @@ import { usePersonAttributes } from './usePersonAttributes';
 const TRAILING_BRACKETED_SUFFIX = /\s\[.*\]$/;
 
 class RelationshipError extends Error {}
+
+// A verified applicant is one with an episode of care. If the lookup fails the
+// applicant is treated as unverified, which checks for duplicates before saving.
+const hasEpisodeOfCare = async (patientUuid: string): Promise<boolean> => {
+  try {
+    const episodes = await getEpisodesOfCareByPatientIds([patientUuid]);
+    return (episodes[patientUuid]?.length ?? 0) > 0;
+  } catch {
+    return false;
+  }
+};
 
 interface UpdatePatientFormData {
   patientUuid: string;
@@ -79,7 +91,13 @@ export const useUpdatePatient = () => {
         patientUuid: formData.patientUuid,
       });
 
-      if (formData.checkDuplicates) {
+      // Verified applicants are saved first and checked afterwards, everyone
+      // else is checked before saving.
+      const checkAfterSave =
+        !!formData.checkDuplicates &&
+        (await hasEpisodeOfCare(formData.patientUuid));
+
+      if (formData.checkDuplicates && !checkAfterSave) {
         const duplicates = await formData.checkDuplicates(payload);
 
         if (duplicates.length > 0)
@@ -113,6 +131,14 @@ export const useUpdatePatient = () => {
         ]);
         if (results.some((r) => r.status === 'rejected')) {
           throw new RelationshipError(t('ERROR_SAVING_RELATIONSHIPS_MESSAGE'));
+        }
+      }
+
+      if (formData.checkDuplicates && checkAfterSave) {
+        try {
+          await formData.checkDuplicates(payload);
+        } catch {
+          // The edit is already saved; a failed check was reported by the caller.
         }
       }
 
